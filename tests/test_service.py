@@ -95,3 +95,13 @@ def test_tre_fejl_giver_failed():
         result = repo.record_delivery(event_id)
     assert result["delivery_status"] == "failed"
     assert repo.fetch_pending_outbox() == []
+
+
+def test_risiko_og_dashboard():
+    case_id = opret()["case_id"]
+    result = service.get_risk(case_id)
+    assert set(result) == {"case_id", "risk_score", "at_risk", "method"}
+    assert 0 <= result["risk_score"] <= 1
+    dashboard = service.get_dashboard()
+    assert dashboard["meeting_load"] == [{"meeting_id": 7, "council_meeting_date": "2027-05-21", "cases": 0}]
+    assert dashboard["overdue_deadlines"] == 0

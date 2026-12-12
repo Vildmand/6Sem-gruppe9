@@ -7,7 +7,7 @@ from datetime import date
 from app.database import repository as repo
 from app.database.models import Case
 from app.domain import case as rules
-from app.domain import timeline
+from app.domain import risk, timeline
 
 
 # ---------- Små hjælpere ----------
@@ -101,3 +101,37 @@ def get_history(case_id):
     with repo.new_session() as db:
         repo.get_case(db, case_id)                     # KeyError hvis sagen ikke findes
         return [repo.event_to_dict(e) for e in repo.list_events(db, case_id)]
+
+
+# ---------- Udvidelser: risikovurdering (ML) og dashboard (se docs/planned-extensions.md) ----------
+
+def _risk(db, case):
+    """Beregn risikoen for én sag ud fra de tre tal modellen er trænet på."""
+    # Dage til fristen. Uden frist antager vi god tid (60 dage).
+    days_left = (case.deadline - date.today()).days if case.deadline else 60
+    # Hvor mange gange er ansøgningen sendt retur?
+    supplements = sum(e.event_type == "supplement_requested" for e in repo.list_events(db, case.case_id))
+    # Hvor langt er sagen nået (0-4)?
+    step = rules.STATUSES.index(case.status)
+    risk_score, at_risk, method = risk.predict(days_left, supplements, step)
+    return {"case_id": case.case_id, "risk_score": risk_score, "at_risk": at_risk, "method": method}
+
+
+def get_risk(case_id):
+    """GET /sager/{id}/risiko: risikerer sagen at misse sit rådsmøde?"""
+    with repo.new_session() as db:
+        return _risk(db, repo.get_case(db, case_id))
+
+
+def get_dashboard():
+    """GET /dashboard: de tre nøgletal til dashboardet."""
+    with repo.new_session() as db:
+        cases = repo.list_cases(db)
+        # Belægning: hvor mange sager er tilknyttet hvert rådsmøde?
+        meeting_load = [dict(repo.meeting_to_dict(m), cases=sum(c.meeting_id == m.meeting_id for c in cases))
+                        for m in repo.list_meetings(db)]
+        return {
+            "meeting_load": meeting_load,
+            "cases_at_risk": sum(_risk(db, c)["at_risk"] for c in cases),
+            "overdue_deadlines": sum(timeline.is_overdue(c.deadline) for c in cases),
+        }
