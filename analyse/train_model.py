@@ -22,9 +22,11 @@ X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_
 model = LogisticRegression()
 model.fit(X_train, y_train)
 
-# 4. Præcision = andelen af testsager modellen gætter rigtigt.
-print(f"Præcision på testdata: {model.score(X_test, y_test):.0%}")
+# 4. Accuracy = andelen af testsager modellen gætter rigtigt.
+# OBS: data er opdigtet ud fra vores egne antagelser, så tallet viser kun at kæden virker,
+# ikke at modellen kan forudsige rigtige sager.
+print(f"Accuracy på syntetiske testdata: {model.score(X_test, y_test):.0%}")
 
-# 5. Gem modellen. risk.py indlæser den. Filen committes ikke (står i .gitignore).
+# 5. Gem modellen. risk.py indlæser den, hvis filen findes. Filen committes ikke (står i .gitignore).
 joblib.dump(model, FOLDER / "model.joblib")
 print(f"Model gemt i {FOLDER / 'model.joblib'}")

@@ -12,7 +12,7 @@ Skal aftales, før de implementeres.
 |---|---|---|
 | GET /sager/{id}/risiko | get_risk(case_id) | `{"case_id", "risk_score", "at_risk", "method"}` |
 
-Eksempel: `{"case_id": 1, "risk_score": 0.12, "at_risk": false, "method": "model"}`. `method` er `"rule"`, hvis modellen ikke er trænet.
+Eksempel: `{"case_id": 1, "risk_score": 0.12, "at_risk": false, "method": "model"}`. `method` er `"rule"`, hvis modellen ikke er trænet. Har sagen ingen frist, er svaret `{"case_id": 1, "risk_score": null, "at_risk": null, "method": "none"}` (kan ikke vurderes).
 
 ## Dashboard
 
@@ -31,5 +31,5 @@ Eksempel: `{"case_id": 1, "risk_score": 0.12, "at_risk": false, "method": "model
 ```
 
 - `meeting_load`: antal sager pr. rådsmøde (belægning)
-- `cases_at_risk`: antal sager hvor `get_risk` giver `at_risk = true`
+- `cases_at_risk`: antal sager hvor `get_risk` giver `at_risk = true` (sager der ikke kan vurderes tæller ikke med)
 - `overdue_deadlines`: antal sager hvor fristen er passeret (status ændres ikke)

@@ -6,9 +6,9 @@ WORKDIR /code
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Kopiér koden og træn risikomodellen, så analyse/model.joblib findes i containeren.
+# Kopiér koden. ML-modellen trænes ikke her: uden analyse/model.joblib bruger
+# risk.py den simple regel, så kernedemoen altid kan køre.
 COPY . .
-RUN python analyse/generate_data.py && python analyse/train_model.py
 
 # Standard: start API'et på port 8000.
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
