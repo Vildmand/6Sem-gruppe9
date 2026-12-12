@@ -4,7 +4,7 @@ Dette dokument forklarer hele løsningen: hvilke lag der findes, hvad hver fil g
 
 Se også:
 - [ubiquitous-language.md](ubiquitous-language.md) for de fælles navne
-- [planned-extensions.md](planned-extensions.md) for risikovurdering og dashboard
+- [power-bi.md](power-bi.md) for de 100 fake sager, ressource-ML og Power BI-dashboardet
 
 ---
 
@@ -16,9 +16,10 @@ En koordinator i Medicinrådets sekretariat skal kunne følge en sag fra en anmo
 - **næste aktivitet**, fx "Validér materiale"
 - **frist**, fx datoen for rådsmødet
 - **historik**, dvs. alle hændelser på sagen
-- **risiko** for at sagen misser sit rådsmøde (ML)
 
 Hver ændring af en sag bliver også lagt i en **outbox**, så en worker bagefter kan journalisere den i GetOrganized.
+
+Ved siden af webappen ligger et **Power BI-dashboard**. Det bruger en ML-model til at forudsige, hvor mange timer de åbne sager vil kræve, og sammenligner det med kapaciteten pr. medarbejder og afdeling. Se [power-bi.md](power-bi.md).
 
 ---
 
@@ -26,15 +27,16 @@ Hver ændring af en sag bliver også lagt i en **outbox**, så en worker bagefte
 
 ```mermaid
 flowchart TD
-    FE[Frontend<br>index.html, dashboard.html, app.js] -->|HTTP + JSON| API[FastAPI<br>main.py, api/routes.py]
+    FE[Frontend<br>index.html, app.js] -->|HTTP + JSON| API[FastAPI<br>main.py, api/routes.py]
     MAP[Simuleret MAP] -->|HTTP + JSON| API
     API -->|kalder funktion| SVC[Service<br>service.py]
-    SVC -->|spørger om regler| DOM[Domæne<br>case.py, timeline.py, risk.py]
+    SVC -->|spørger om regler| DOM[Domæne<br>case.py, timeline.py]
     SVC -->|læs og gem| REPO[Repository<br>repository.py]
     REPO --> DB[(PostgreSQL<br>cases, meetings, events, outbox)]
     DB --> OUT[Outbox-rækker]
     OUT -->|fetch_pending_outbox| W[Worker<br>worker.py]
     W -->|journalize| GO[Simuleret GetOrganized]
+    CSV[analyse/data/*.csv<br>100 fake sager + forecast] --> PBI[Power BI-dashboard]
 ```
 
 **Hvorfor lag?** Hvert lag har ét ansvar, og et lag kalder kun laget under sig:
@@ -44,7 +46,7 @@ flowchart TD
 | Frontend | Viser data og sender klik til API'et | Nej | Ja |
 | API (FastAPI) | Modtager HTTP, tjekker input, laver fejl om til statuskoder | Nej | Ja |
 | Service | Koordinerer én handling fra start til slut | Via repository | Nej |
-| Domæne | Forretningsreglerne: lovlige statusskift, frister, risiko | Nej | Nej |
+| Domæne | Forretningsreglerne: lovlige statusskift og frister | Nej | Nej |
 | Repository | Al læsning og skrivning i databasen | Ja | Nej |
 
 Domænet er ren Python. Derfor kan reglerne testes på et splitsekund uden database og API (`tests/test_domain.py`). Det er idéen i **DDD** (Domain-Driven Design): reglerne om sagen ligger samlet ét sted og bruger de samme navne som fagfolkene (ubiquitous language).
@@ -98,14 +100,6 @@ Koordinatoren trykker **"Godkend materiale"** på sag 1.
 - `next_activity(status)` returnerer teksten.
 - `deadline(status, application_date, council_meeting_date)` giver kun en frist i to tilfælde. I `awaiting_application` er fristen den aftalte indsendelse (`application_date`). I `meeting_scheduled` er fristen rådsmødets dato (`council_meeting_date`). Ellers er der ingen frist (`None`).
 - `is_overdue(deadline_date, today)` er `True`, hvis fristen er passeret. Den **ændrer ikke status**. Den bruges kun til markering på dashboardet.
-
-#### `risk.py`: risikovurdering
-
-- `predict(days_left, supplements, step)` returnerer `(risk_score, at_risk, method)`.
-- Findes `analyse/model.joblib`, bruges den trænede ML-model (`method = "model"`).
-- Mangler filen, bruges `rule_score()`, som er en simpel regel (`method = "rule"`). Så virker appen altid, også uden ML.
-- `at_risk` er `True`, når scoren er mindst 0,5.
-- Har sagen ingen frist, regner `service.py` slet ikke risiko. Svaret bliver `risk_score: null`, `at_risk: null` og `method: "none"`, og frontend viser "kan ikke vurderes". Vi gætter hellere ikke end at kalde en ukendt sag for lav risiko.
 
 ### 4.2 Database (`app/database/`)
 
@@ -164,8 +158,6 @@ Service er "dirigenten". Hver funktion svarer til ét HTTP-kald i kontrakten.
 | GET /raadsmoeder | `list_meetings()` | Alle rådsmøder |
 | POST /sager/{id}/raadsmoede | `assign_meeting(case_id, meeting_id)` | Tilknyt rådsmøde, fristen bliver mødedatoen |
 | GET /sager/{id}/historik | `get_history(case_id)` | Sagens hændelser, ældste først |
-| GET /sager/{id}/risiko | `get_risk(case_id)` | Risikoscore (udvidelse) |
-| GET /dashboard | `get_dashboard()` | Tre nøgletal (udvidelse) |
 
 Hjælpefunktioner:
 - `_text()` trimmer tekst og kræver, at der er noget tilbage.
@@ -175,43 +167,28 @@ Hjælpefunktioner:
 
 **Fejlregel:** `KeyError` betyder ukendt sag eller møde og giver 404. `ValueError` betyder dublet eller ulovlig overgang og giver 409. API'et oversætter dem. Et afvist kald ændrer hverken sagen eller skaber hændelser, fordi fejlen sker før `commit()`.
 
-### 4.4 ML (`analyse/`)
+### 4.4 ML og Power BI (`analyse/`)
 
-Formålet er at forudsige, om en sag risikerer at misse sit rådsmøde.
+ML'en forudsiger **ressourcebehov**: hvor mange timer hver åben sag vil kræve. Resultatet lægges sammen pr. medarbejder og afdeling i Power BI.
 
-**Data (`generate_data.py`)**: Vi har ingen rigtige data, så vi laver 1000 **syntetiske** sager. Hver sag har tre tal (features):
+- `generate_data.py` laver 100 fake sager og 12 medarbejdere i 4 afdelinger. Afsluttede sager har kendt timeforbrug (`actual_hours`), åbne sager har ikke.
+- `train_model.py` træner en **lineær regression** på de afsluttede sager med tre features (`supplements`, `health_economic_model`, `expert_committee_meeting_2`). Den udskriver den gennemsnitlige fejl (MAE, ca. 5 timer) og hvor mange timer hver feature koster. Til sidst skriver den `forecast.csv` med forventede timer for de åbne sager.
+- CSV-filerne i `analyse/data/` indlæses i Power BI.
 
-| Feature | Betydning |
-|---|---|
-| `days_left` | Dage til sagens frist (negativ betyder overskredet) |
-| `supplements` | Antal gange ansøgningen er sendt retur |
-| `step` | Hvor langt sagen er (0 = afventer ansøgning ... 4 = møde fastsat) |
+Hele forklaringen, inklusive hvordan dashboardet bygges, står i [power-bi.md](power-bi.md).
 
-Svaret (label) er `missed_meeting` (0 eller 1). Det beregnes med vores antagelse: kort tid, mange suppleringer og et tidligt trin giver større risiko. Vi tilføjer tilfældig støj, så data ikke er perfekte. `random.seed(42)` gør, at data er de samme hver gang.
-
-**Træning (`train_model.py`)**
-1. Læs CSV'en ind som X (features) og y (svar).
-2. Del i 80 % træning og 20 % test, så vi måler på sager, modellen ikke har set.
-3. Træn en **logistisk regression**. Det er en simpel model, der giver en sandsynlighed mellem 0 og 1.
-4. Udskriv **accuracy**, dvs. andelen af testsager modellen gætter rigtigt (cirka 84 %). Det er ikke det samme som *precision*, som kun ser på de sager, modellen siger er i risiko.
-5. Gem modellen som `analyse/model.joblib`. Den committes ikke og trænes ikke i Docker. Uden filen bruger appen den simple regel, så demoen altid virker. Vil man vise ML, kører man de to scripts lokalt først.
-
-**Brug i appen:** `service._risk()` regner de tre features ud for en rigtig sag ud fra fristen, antal `supplement_requested`-hændelser og status. Derefter kalder den `risk.predict()`.
-
-**Ærlig begrænsning (godt at sige til eksamen):** Modellen lærer kun vores egen antagelse tilbage, fordi data er syntetiske. De 84 % siger derfor intet om rigtige sager. Pointen er at vise hele kæden fra data til træning, model og brug i appen. Med rigtige historiske sager fra Medicinrådet kunne samme kode trænes på virkelige data.
+**Hvorfor ikke i webappen?** Webappen er til at behandle én sag. Planlægning af ressourcer på tværs af medarbejdere er en analyseopgave, og den passer bedre i Power BI. Webappen bliver samtidig mindre.
 
 ### 4.5 Frontend (`frontend/`)
 
-- `index.html` har formularen "Opret sag", tabellen med sager og sektionen med sagsdetaljer.
-- `dashboard.html` viser sager i risiko, overskredne frister og belægning pr. rådsmøde.
-- `style.css` er enkel styling uden frameworks.
-- `app.js` bruges af begge sider:
-  - `api(path, method, body)` er ét sted til alle kald. Ved fejl vises en dansk besked: 404 "findes ikke", 409 serverens egen tekst og 422 "Udfyld felterne korrekt".
+- `index.html` har en **sidebar** med links og et indholdsområde med "Opret sag", tabellen med alle sager og sagsdetaljer. Sagsdetaljerne har **fire farvede nøglekort** (sag, næste aktivitet og frist, status og rådsmøde), knapperne og historikken som tabel.
+- `style.css` er enkel styling uden frameworks: mørkegrøn som hovedfarve og lyse kort.
+- `app.js`:
+  - `api(path, method, body)` er ét sted til alle kald. Ved fejl vises en dansk besked: 404 "findes ikke", 409 serverens egen tekst, 422 "Udfyld felterne korrekt" og "Kan ikke få kontakt til API'et", hvis serveren ikke svarer.
   - `loadCases()` henter `GET /sager` og tegner tabellen.
   - `createCase()` sender formularen som `POST /sager`.
-  - `showCase(id)` henter sag, historik og risiko og viser **kun de knapper, som status tillader**. Risiko hentes, så sagen stadig vises, hvis kaldet mangler. Har brugeren klikket på en anden sag, mens svarene var undervejs, stopper funktionen, så den gamle sag aldrig overskriver den nye.
-  - Kan API'et slet ikke nås, vises "Kan ikke få kontakt til API'et".
-  - `loadDashboard()` henter `GET /dashboard`.
+  - `showCase(id)` henter sag og historik, udfylder de fire kort med `setCard()` og viser **kun de knapper, som status tillader**. Har brugeren klikket på en anden sag, mens svarene var undervejs, stopper funktionen, så den gamle sag aldrig overskriver den nye.
+  - `STATUS_TEXT` og `EVENT_TEXT` oversætter de engelske navne fra koden til danske tekster.
   - `textContent` bruges i stedet for `innerHTML`, så tekst fra brugeren aldrig kan køre som kode (beskyttelse mod XSS).
 
 ### 4.6 Tests (`tests/`)
@@ -219,7 +196,7 @@ Svaret (label) er `missed_meeting` (0 eller 1). Det beregnes med vores antagelse
 | Fil | Tester | Database? |
 |---|---|---|
 | `test_domain.py` | Hele forløbet, alle ulovlige overgange (automatisk fundet), næste aktivitet og frist for alle fem statusser, overskredet frist | Nej |
-| `test_service.py` | Opret og hent, trimning, dublet (409), ukendt sag (404), rollback, **hele accepttesten** inkl. workerens fejl og genforsøg, tre fejl giver `failed`, risiko og dashboard | Ja |
+| `test_service.py` | Opret og hent, trimning, dublet (409), ukendt sag (404), rollback, **hele accepttesten** inkl. workerens fejl og genforsøg, tre fejl giver `failed`, afviste leveringer | Ja |
 
 Hver test i `test_service.py` får sin egen midlertidige SQLite-fil (pytests `tmp_path`). Testene kan derfor aldrig slette data i den database, som `DATABASE_URL` peger på, og de påvirker ikke hinanden.
 
@@ -312,10 +289,12 @@ docker compose exec db psql -U medicinraadet -c "select * from outbox;"
 
 **Hvorfor ændrer en leveringsfejl ikke sagens status?** Journalisering er en teknisk opgave, der kan prøves igen. Sagens faglige forløb må ikke blokeres, fordi GetOrganized er nede.
 
-**Hvorfor SQLite lokalt og PostgreSQL i Docker?** SQLAlchemy skjuler forskellen, så den samme kode virker på begge. SQLite gør det let at teste uden Docker. Testene er kørt grønt på begge.
+**Hvorfor SQLite lokalt og PostgreSQL i Docker?** SQLAlchemy skjuler forskellen, så den samme kode virker på begge. SQLite gør det let at teste uden Docker. Hele forløbet er afprøvet på begge.
 
-**Hvorfor logistisk regression?** Den er simpel, hurtig og giver en sandsynlighed, som er let at forklare. Til en MVP er det vigtigere at vise hele ML-kæden end at have den mest avancerede model.
+**Hvorfor lineær regression?** Svaret er et antal timer, altså et tal. Lineær regression er den simpleste model til at forudsige tal, og den kan forklares direkte: "hver supplering koster ca. 15 timer". Til en MVP er det vigtigere at vise hele kæden fra data til dashboard end at have den mest avancerede model.
+
+**Hvorfor ligger dashboardet i Power BI?** Power BI er lavet til overblik på tværs af mange sager og kan filtreres pr. afdeling uden ekstra kode. Webappen holdes til det, den skal: at behandle én sag.
 
 **Hvad sker der, hvis to koordinatorer ændrer samme sag samtidig?** Det håndterer MVP'en ikke. Begge kan læse samme status, før den ene gemmer. I produktion ville man låse rækken (`SELECT ... FOR UPDATE`). Vi har valgt det fra for at holde koden enkel, da demoen kun har én bruger.
 
-**Hvad mangler før produktion?** Rækkelåsning ved samtidige ændringer, rigtige integrationer til MAP og GetOrganized, login og roller, fulde 18-ugers frister med helligdage og clock-stop, ML trænet på rigtige data og automatisk udrulning.
+**Hvad mangler før produktion?** Rækkelåsning ved samtidige ændringer, rigtige integrationer til MAP og GetOrganized, login og roller, fulde 18-ugers frister med helligdage og clock-stop, medarbejder og timeregistrering på sagerne, så Power BI kan bruge rigtige data og automatisk udrulning.

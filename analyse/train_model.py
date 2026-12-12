@@ -1,32 +1,51 @@
-# Træner risikomodellen på de syntetiske sager og gemmer den som analyse/model.joblib.
+# Forudsiger ressourcebehov: hvor mange timer vil hver åben sag kræve?
+# Modellen lærer af de afsluttede sager (hvor timeforbruget er kendt) og forudsiger
+# timerne for de åbne sager. Power BI lægger dem sammen pr. medarbejder og afdeling.
 # Kør fra projektets rod (efter generate_data.py): python analyse/train_model.py
 import csv
 from pathlib import Path
 
-import joblib
-from sklearn.linear_model import LogisticRegression
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error
 from sklearn.model_selection import train_test_split
 
-FOLDER = Path(__file__).parent
+FOLDER = Path(__file__).parent / "data"
+FEATURES = ["supplements", "health_economic_model", "expert_committee_meeting_2"]
 
-# 1. Læs data: X = de tre tal om sagen, y = missede den rådsmødet (0/1).
-with open(FOLDER / "cases.csv") as f:
-    rows = list(csv.DictReader(f))
-X = [[int(r["days_left"]), int(r["supplements"]), int(r["step"])] for r in rows]
-y = [int(r["missed_meeting"]) for r in rows]
+# 1. Læs sagerne og del dem i afsluttede (kendt timeforbrug) og åbne (skal forudsiges).
+with open(FOLDER / "cases.csv", encoding="utf-8-sig") as f:
+    cases = list(csv.DictReader(f))
+finished = [c for c in cases if c["actual_hours"]]
+open_cases = [c for c in cases if not c["actual_hours"]]
 
-# 2. Del i træningsdata (80 %) og testdata (20 %), så vi kan måle på sager modellen ikke har set.
+
+def features(case):
+    """De tre tal modellen bruger for én sag."""
+    return [int(case[name]) for name in FEATURES]
+
+
+X = [features(c) for c in finished]
+y = [int(c["actual_hours"]) for c in finished]
+
+# 2. Test modellen: træn på 80 % af de afsluttede sager og mål på de sidste 20 %.
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+model = LinearRegression().fit(X_train, y_train)
+error = mean_absolute_error(y_test, model.predict(X_test))
+print(f"Afsluttede sager: {len(finished)}, åbne sager: {len(open_cases)}")
+print(f"Gennemsnitlig fejl (MAE) på testsager: {error:.1f} timer")
 
-# 3. Logistisk regression: en simpel model der giver en sandsynlighed mellem 0 og 1.
-model = LogisticRegression()
-model.fit(X_train, y_train)
+# 3. Træn igen på alle afsluttede sager, og vis hvad modellen har lært.
+#    Fx: "en ekstra supplering koster ca. 15 timer".
+model = LinearRegression().fit(X, y)
+print(f"Grundtimer: {model.intercept_:.0f}")
+for name, coefficient in zip(FEATURES, model.coef_):
+    print(f"  +{coefficient:.0f} timer pr. {name}")
 
-# 4. Accuracy = andelen af testsager modellen gætter rigtigt.
-# OBS: data er opdigtet ud fra vores egne antagelser, så tallet viser kun at kæden virker,
-# ikke at modellen kan forudsige rigtige sager.
-print(f"Accuracy på syntetiske testdata: {model.score(X_test, y_test):.0%}")
-
-# 5. Gem modellen. risk.py indlæser den, hvis filen findes. Filen committes ikke (står i .gitignore).
-joblib.dump(model, FOLDER / "model.joblib")
-print(f"Model gemt i {FOLDER / 'model.joblib'}")
+# 4. Forudsig timer for de åbne sager og gem dem til Power BI.
+# OBS: data er opdigtet ud fra vores egne antagelser, så modellen viser kun at kæden virker.
+with open(FOLDER / "forecast.csv", "w", newline="", encoding="utf-8-sig") as f:
+    writer = csv.writer(f)
+    writer.writerow(["case_id", "predicted_hours"])
+    for case in open_cases:
+        writer.writerow([case["case_id"], round(model.predict([features(case)])[0])])
+print(f"Forudsigelser gemt i {FOLDER / 'forecast.csv'}")

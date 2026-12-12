@@ -1,13 +1,36 @@
-/* Enkel, rolig styling. Ingen frameworks. */
-body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #222; }
-nav { margin-bottom: 1rem; }
-form, #actions { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0; }
-input, select, button { padding: .4rem .6rem; font: inherit; }
-button { cursor: pointer; background: #1d4e89; color: white; border: 0; border-radius: 4px; }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #ddd; }
-tbody tr:hover { background: #f2f6fb; cursor: pointer; }
+/* Enkel styling uden frameworks: sidebar til venstre, lyse kort og tabeller. */
+body { margin: 0; display: flex; min-height: 100vh; font-family: system-ui, sans-serif; color: #1f2937; background: #f4f6f8; }
+
+/* Sidebar */
+aside { width: 220px; background: white; border-right: 1px solid #e5e7eb; padding: 1.5rem 1rem; }
+.brand { font-weight: bold; color: #14532d; margin-bottom: 2rem; }
+.brand small { font-weight: normal; color: #6b7280; }
+nav a { display: block; padding: .6rem .8rem; border-radius: 6px; color: #374151; text-decoration: none; }
+nav a:hover { background: #ecfdf5; color: #14532d; }
+
+/* Indhold */
+main { flex: 1; padding: 2rem; max-width: 1100px; }
+h1 { margin-top: 0; color: #14532d; }
+.panel { background: white; border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
+form, #actions { display: flex; gap: .75rem; flex-wrap: wrap; align-items: end; margin: 1rem 0; }
+label { display: flex; flex-direction: column; font-size: .85rem; color: #4b5563; }
+input, select, button { padding: .45rem .6rem; font: inherit; border: 1px solid #d1d5db; border-radius: 6px; }
+button { cursor: pointer; background: #14532d; color: white; border: 0; }
+button:hover { background: #166534; }
 .error { color: #b00020; }
-.cards { display: flex; gap: 1rem; }
-.card { flex: 1; padding: 1rem; border: 1px solid #ddd; border-radius: 6px; }
-.card span { display: block; font-size: 2rem; font-weight: bold; }
+
+/* Tabeller */
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: .85rem; color: #6b7280; padding: .5rem; }
+td { padding: .6rem .5rem; border-top: 1px solid #f0f0f0; }
+#case-rows tr:hover { background: #f0fdf4; cursor: pointer; }
+
+/* De fire nøglekort i sagsdetaljer */
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+.card { border-radius: 10px; padding: 1rem; display: flex; flex-direction: column; gap: .3rem; }
+.card span { font-size: .8rem; color: #6b7280; }
+.card strong { font-size: 1.15rem; }
+.pink { background: #fde8ea; }
+.orange { background: #fff3e6; }
+.green { background: #e7f8ee; }
+.purple { background: #f1ecfd; }

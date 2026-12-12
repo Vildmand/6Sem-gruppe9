@@ -3,8 +3,6 @@
 .venv
 __pycache__
 *.db
-analyse/model.joblib
-analyse/cases.csv
 .env
 .env.*
 .pytest_cache

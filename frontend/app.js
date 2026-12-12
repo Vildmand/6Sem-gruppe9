@@ -1,5 +1,5 @@
 // Frontend-logik: almindelig JavaScript uden frameworks.
-// Alle data hentes fra FastAPI via fetch(). Bruges af både index.html og dashboard.html.
+// Alle data hentes fra FastAPI via fetch(). Dashboardet ligger i Power BI, ikke her.
 const API = "http://localhost:8000";
 
 // Danske tekster for statusserne (koden bruger engelske navne).
@@ -9,6 +9,15 @@ const STATUS_TEXT = {
   awaiting_supplement: "Afventer supplement",
   under_assessment: "Under vurdering",
   meeting_scheduled: "Rådsmøde fastsat",
+};
+
+// Danske tekster for hændelserne i historikken.
+const EVENT_TEXT = {
+  request_received: "Anmodning modtaget fra MAP",
+  application_received: "Ansøgning modtaget",
+  supplement_requested: "Supplement anmodet",
+  validation_approved: "Materiale godkendt",
+  meeting_assigned: "Rådsmøde tilknyttet",
 };
 
 // Kald API'et. Ved fejl vises en dansk besked, og der kastes en fejl så resten stopper.
@@ -55,7 +64,7 @@ function button(text, action) {
   return b;
 }
 
-// ---------- Sagsoversigt (index.html) ----------
+// ---------- Sagsoversigt ----------
 
 let selectedId = null;   // den sag der vises i detaljerne
 
@@ -79,30 +88,28 @@ async function createCase(event) {
   await loadCases();
 }
 
-// ---------- Sagsdetaljer (index.html) ----------
+// ---------- Sagsdetaljer ----------
 
-// Risiko som tekst. null = kaldet findes ikke, risk_score null = sagen har ingen frist at regne ud fra.
-function riskText(risk) {
-  if (!risk) return "ikke tilgængelig";
-  if (risk.risk_score === null) return "kan ikke vurderes";
-  return `${Math.round(risk.risk_score * 100)} % (demo)${risk.at_risk ? " – i risiko" : ""}`;
+// Udfyld ét af de fire nøglekort øverst i sagsdetaljerne (titel og undertekst).
+function setCard(id, title, subtitle) {
+  document.querySelector(`#${id} strong`).textContent = title;
+  document.querySelector(`#${id} small`).textContent = subtitle;
 }
 
 async function showCase(caseId) {
   selectedId = caseId;
   const c = await api(`/sager/${caseId}`);
   const history = await api(`/sager/${caseId}/historik`);
-  // Risiko er en udvidelse. Mangler kaldet eller fejler det, viser vi sagen alligevel.
-  const risk = await fetch(`${API}/sager/${caseId}/risiko`).then(r => r.ok ? r.json() : null).catch(() => null);
   // Har brugeren klikket på en anden sag imens, så stop her, så vi ikke viser den forkerte sag.
   if (selectedId !== caseId) return;
 
-  document.getElementById("details").hidden = false;
+  document.getElementById("detaljer").hidden = false;
   document.getElementById("details-title").textContent = `${c.reference} · ${c.medicine}`;
-  document.getElementById("details-info").textContent =
-    `Ansøger: ${c.applicant} · Status: ${STATUS_TEXT[c.status]} · Næste: ${c.next_activity}` +
-    ` · Frist: ${c.deadline ?? "-"} · Rådsmøde: ${c.meeting_id ?? "-"}` +
-    ` · Risiko: ${riskText(risk)}`;
+  setCard("card-case", c.reference, c.applicant);
+  setCard("card-next", c.next_activity, c.deadline ? `Frist ${c.deadline}` : "Ingen frist");
+  setCard("card-status", STATUS_TEXT[c.status], c.medicine);
+  setCard("card-meeting", c.meeting_id ? `Møde ${c.meeting_id}` : "Ikke tilknyttet",
+          c.meeting_id ? `Rådsmøde ${c.deadline}` : "Vælges efter validering");
 
   // Kun de handlinger som den aktuelle status tillader.
   const actions = document.getElementById("actions");
@@ -124,27 +131,12 @@ async function showCase(caseId) {
       () => api(`/sager/${caseId}/raadsmoede`, "POST", { meeting_id: Number(select.value) })));
   }
 
-  document.getElementById("history").replaceChildren(...history.map(e => {
-    const li = document.createElement("li");
-    li.textContent = `${e.created_at} · ${e.event_type}`;
-    return li;
-  }));
+  // Historik som tabel: tidspunkt (UTC) og hændelse på dansk, ældste først.
+  document.getElementById("history").replaceChildren(
+    ...history.map(e => row([e.created_at.replace("T", " ").replace("Z", " UTC"), EVENT_TEXT[e.event_type]])));
 }
 
-// ---------- Dashboard (dashboard.html) ----------
+// ---------- Start ----------
 
-async function loadDashboard() {
-  const d = await api("/dashboard");
-  document.getElementById("cases-at-risk").textContent = d.cases_at_risk;
-  document.getElementById("overdue-deadlines").textContent = d.overdue_deadlines;
-  document.getElementById("meeting-load").replaceChildren(
-    ...d.meeting_load.map(m => row([m.council_meeting_date, m.cases])));
-}
-
-// ---------- Start: se hvilken side vi er på ----------
-
-if (document.getElementById("create-form")) {
-  document.getElementById("create-form").onsubmit = createCase;
-  loadCases();
-}
-if (document.getElementById("dashboard")) loadDashboard();
+document.getElementById("create-form").onsubmit = createCase;
+loadCases();
