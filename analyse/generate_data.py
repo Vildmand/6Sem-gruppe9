@@ -1,32 +1,76 @@
-# Laver syntetiske (opdigtede) sager til at træne risikomodellen. Ingen rigtige data.
-# Kør fra projektets rod: python analyse/generate_data.py  ->  analyse/cases.csv
+# Laver en lille fake database til Power BI: 100 opdigtede sager og 12 medarbejdere.
+# Ingen rigtige data. Kør fra projektets rod: python analyse/generate_data.py
 #
-# Hver sag beskrives med tre tal (de samme som risk.py bruger):
-#   days_left    dage til sagens frist (negativ = fristen er overskredet)
-#   supplements  hvor mange gange ansøgningen er sendt retur til supplering
-#   step         hvor langt sagen er i forløbet (0 = venter på ansøgning ... 4 = møde tildelt)
-# og et svar:
-#   missed_meeting  1 hvis sagen missede sit rådsmøde, ellers 0
+# Resultat (kan indlæses direkte i Power BI):
+#   analyse/data/employees.csv  medarbejder, afdeling og kapacitet
+#   analyse/data/cases.csv      sager med medarbejder, afdeling, status og timeforbrug
 import csv
 import random
+from datetime import date, timedelta
 from pathlib import Path
 
-random.seed(42)                      # samme "tilfældige" data hver gang
-OUTPUT = Path(__file__).parent / "cases.csv"
+random.seed(42)                         # samme "tilfældige" data hver gang
+TODAY = date(2026, 12, 12)              # fast "i dag", så filerne altid bliver ens
+FOLDER = Path(__file__).parent / "data"
+FOLDER.mkdir(exist_ok=True)
 
-rows = []
-for _ in range(1000):
-    days_left = random.randint(-30, 120)
-    supplements = random.choice([0, 0, 0, 1, 1, 2, 3])
-    step = random.randint(0, 4)
-    # Vores antagelse: kort tid, mange suppleringer og et tidligt trin giver større risiko.
-    risk = 0.6 * (days_left < 30) + 0.25 * supplements + 0.15 * (step < 2) - 0.4 * (step == 4)
-    missed = 1 if risk + random.uniform(-0.3, 0.3) > 0.5 else 0   # lidt støj, så det ligner virkeligheden
-    rows.append([days_left, supplements, step, missed])
+# ---------- Medarbejdere: 3 i hver af 4 afdelinger (fagområder) ----------
+DEPARTMENTS = ["Onkologi", "Hæmatologi", "Neurologi", "Infektionssygdomme"]
+employees = []
+for i in range(12):
+    employees.append({
+        "employee_id": i + 1,
+        "employee_name": f"Sagsbehandler {i + 1:02d}",
+        "department": DEPARTMENTS[i // 3],
+        "capacity_hours": 360,          # timer til sagsarbejde i en 18-ugers periode (20 t/uge)
+    })
 
-with open(OUTPUT, "w", newline="") as f:
-    writer = csv.writer(f)
-    writer.writerow(["days_left", "supplements", "step", "missed_meeting"])
-    writer.writerows(rows)
+# ---------- Sager ----------
+APPLICANTS = ["Demo Pharma", "Nordic Bio", "Alfa Medical", "Beta Therapeutics", "Gamma Health"]
+OPEN_STATUSES = ["awaiting_application", "ready_for_validation", "awaiting_supplement", "under_assessment"]
 
-print(f"Gemte {len(rows)} syntetiske sager i {OUTPUT}")
+cases = []
+for i in range(100):
+    employee = random.choice(employees)
+    supplements = random.choice([0, 0, 0, 1, 1, 2])        # antal gange sendt retur
+    health_economic_model = random.choice([0, 1])          # kræver sundhedsøkonomisk model (1 = ja)
+    expert_committee_meeting_2 = random.choice([0, 0, 1])  # krævede et andet fagudvalgsmøde (1 = ja)
+    application_date = date(2026, 1, 1) + timedelta(days=random.randint(0, 540))
+    # Rådsmødet ligger ca. 18 uger efter ansøgningen, plus 2 uger pr. supplering.
+    council_meeting_date = application_date + timedelta(weeks=18 + 2 * supplements)
+
+    # Vores antagelse om timeforbrug: hver ekstra opgave koster timer, plus lidt tilfældig støj.
+    hours = (40 + 15 * supplements + 35 * health_economic_model
+             + 25 * expert_committee_meeting_2 + random.randint(-10, 10))
+
+    # Er rådsmødet overstået, er sagen afsluttet, og timeforbruget kendt.
+    # Ellers er sagen åben, og timerne skal forudsiges af modellen.
+    finished = council_meeting_date < TODAY
+    cases.append({
+        "case_id": i + 1,
+        "reference": f"MAP-{i + 1:03d}",
+        "applicant": random.choice(APPLICANTS),
+        "medicine": f"Lægemiddel {chr(65 + i % 26)}{i + 1}",
+        "department": employee["department"],
+        "employee_id": employee["employee_id"],
+        "status": "meeting_scheduled" if finished else random.choice(OPEN_STATUSES),
+        "application_date": application_date.isoformat(),
+        "council_meeting_date": council_meeting_date.isoformat(),
+        "supplements": supplements,
+        "health_economic_model": health_economic_model,
+        "expert_committee_meeting_2": expert_committee_meeting_2,
+        "actual_hours": hours if finished else "",          # tom = endnu ikke kendt
+    })
+
+
+def save(name, rows):
+    """Gem en liste af dicts som CSV. utf-8-sig gør, at æøå vises rigtigt i Excel og Power BI."""
+    with open(FOLDER / name, "w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.DictWriter(f, fieldnames=rows[0].keys())
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+save("employees.csv", employees)
+save("cases.csv", cases)
+print(f"Gemte {len(employees)} medarbejdere og {len(cases)} sager i {FOLDER}")

@@ -10,8 +10,3 @@ venv/
 .env.*
 *.db
 
-# Trænet model (genereres lokalt)
-analyse/model.joblib
-
-# Syntetiske træningsdata (genereres af analyse/generate_data.py)
-analyse/cases.csv
