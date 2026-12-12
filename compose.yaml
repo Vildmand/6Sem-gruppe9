@@ -4,13 +4,14 @@
 services:
   db:                                   # PostgreSQL-databasen
     image: postgres:16
+    volumes: ["pgdata:/var/lib/postgresql/data"]   # data overlever genstart af containeren
     environment:
       POSTGRES_DB: medicinraadet
       POSTGRES_USER: ${POSTGRES_USER:-medicinraadet}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-medicinraadet}
-    ports: ["5432:5432"]
+    ports: ["127.0.0.1:5432:5432"]       # kun tilgængelig fra egen computer
     healthcheck:                        # API og worker venter til databasen svarer
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-medicinraadet}"]
+      test: ["CMD-SHELL", "pg_isready -d medicinraadet -U ${POSTGRES_USER:-medicinraadet}"]
       interval: 2s
       retries: 15
 
@@ -18,7 +19,7 @@ services:
     build: .
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-medicinraadet}:${POSTGRES_PASSWORD:-medicinraadet}@db:5432/medicinraadet
-    ports: ["8000:8000"]
+    ports: ["127.0.0.1:8000:8000"]
     depends_on:
       db: {condition: service_healthy}
 
@@ -33,4 +34,7 @@ services:
   frontend:                             # De statiske HTML/CSS/JS-filer på http://localhost:3000
     image: nginx:alpine
     volumes: ["./frontend:/usr/share/nginx/html:ro"]
-    ports: ["3000:80"]
+    ports: ["127.0.0.1:3000:80"]
+
+volumes:
+  pgdata:                               # navngivet volumen til databasens filer
