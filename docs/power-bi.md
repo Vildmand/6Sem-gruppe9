@@ -29,9 +29,10 @@ python analyse/generate_data.py
 | `cases.csv` | 100 sager med de samme felter som webappen: reference, ansøger, lægemiddel, `status`, næste aktivitet, frist (`deadline`) og `meeting_id`. Desuden sagsbehandler, afdeling og tre oplysninger til ML. |
 | `meetings.csv` | 9 rådsmøder. Møde 7 (21. maj 2027) er det samme som i webappen. Det sidste møde har ingen sager endnu, så man kan se et møde med 0 sager. |
 | `employees.csv` | 12 sagsbehandlere, 3 i hver af 4 afdelinger, med 360 timers kapacitet. |
-| `history.csv` | 200 afsluttede sager med kendt timeforbrug. Kun til at træne ML-modellen. |
+| `history.csv` | 360 afsluttede sager fra de sidste 2 år med afdeling, afslutningsdato og kendt timeforbrug. Bruges til ML og historik. |
 | `forecast.csv` | ML-modellens forventede timer pr. sag (lavet af `train_model.py`). |
-| `team_capacity.csv` | Timebehov og timer til rådighed pr. team frem til hvert rådsmøde (lavet af `capacity.py`). |
+| `department_load.csv` | Belastning nu pr. afdeling (lavet af `capacity.py`). |
+| `department_history.csv` | Belastning pr. kvartal pr. afdeling (lavet af `capacity.py`). |
 
 Status, næste aktivitet og frist beregnes med webappens egne domæneregler (`app/domain/case.py` og `timeline.py`), så tallene i Power BI betyder det samme som i appen. "I dag" er fastsat til 12. december 2026 i scriptet, så filerne altid bliver ens.
 
@@ -62,9 +63,14 @@ Fire beregnede kolonner i `cases` gør tabellen og filtrene lette at læse: `mee
 
 Lys grågrøn baggrund (`#F4F7F6`), hvide visuals, mørkegrøn (`#005B50`) til titel og søjler, og dæmpet rød (`#B42318`) kun når en frist er overskredet.
 
-## 4. Siden "Ressourcer pr. team"
+## 4. Siden "Ressourcer pr. afdeling"
 
-Siden svarer på: **Har hvert team (afdeling) timer nok til at nå sit arbejde inden fristerne?**
+Siden sammenligner afdelingerne, så alle kan se, hvem der er presset:
+
+- **På kort sigt:** Afdeling A har for meget på bordet lige nu. Kan afdeling B tage over?
+- **På lang sigt:** Er afdeling A altid mere presset end B? Så skal Medicinrådet måske give A flere folk, end man troede.
+
+**Belastning** = timer der skal bruges ÷ timer til rådighed. Over 100 % betyder, at afdelingen har for lidt tid.
 
 Tre scripts laver tallene, i denne rækkefølge:
 
@@ -74,21 +80,19 @@ python analyse/train_model.py
 python analyse/capacity.py
 ```
 
-1. `train_model.py` træner en lineær regression på de 200 afsluttede sager og forudsiger, hvor mange timer hver af de 100 nuværende sager kræver i alt. Den bruger tre oplysninger: antal suppleringer, om der kræves en sundhedsøkonomisk model, og om der kræves et ekstra fagudvalgsmøde. Den rammer i gennemsnit cirka 5 timer ved siden af (MAE).
-2. `capacity.py` regner, hvor meget af arbejdet der er **tilbage**. Det afhænger af status (vores antagelse): afventer ansøgning 100 %, klar til validering 90 %, afventer supplement 80 %, under vurdering 60 %, rådsmøde fastsat 30 %.
-3. Hver sag får en frist for arbejdet: rådsmødet, hvis den har et, ellers 18 uger efter ansøgningen (Medicinrådets tidsbegrænsning).
-4. For hvert team og hvert kommende rådsmøde sammenlignes:
-   - **Timebehov**: timer tilbage på teamets sager med frist senest den dag.
-   - **Timer til rådighed**: antal medarbejdere × 20 timer om ugen × uger fra i dag til den dag.
-   - **Overskud/underskud**: rådighed minus behov. Negativ betyder, at teamet mangler tid.
-
-Begge tal summeres fra i dag, så et team kan godt mangle tid til januar-mødet, men have indhentet det til marts.
+1. `train_model.py` træner en lineær regression på de 360 afsluttede sager og forudsiger, hvor mange timer hver nuværende sag kræver i alt. Den bruger antal suppleringer, om der kræves en sundhedsøkonomisk model, og om der kræves et ekstra fagudvalgsmøde. Den rammer i gennemsnit cirka 5 timer ved siden af (MAE).
+2. `capacity.py` laver to tabeller:
+   - `department_load.csv`, **belastning nu**: timer der er tilbage på afdelingens åbne sager ÷ (medarbejdere × 20 timer om ugen × 18 uger). De 18 uger er Medicinrådets tidsbegrænsning. Hvor meget der er tilbage af en sag, afhænger af status (vores antagelse): afventer ansøgning 100 %, klar til validering 90 %, afventer supplement 80 %, under vurdering 60 %, rådsmøde fastsat 30 %.
+   - `department_history.csv`, **belastning pr. kvartal**: brugte timer på sager afsluttet i kvartalet ÷ (medarbejdere × 20 timer × 13 uger).
 
 | Visual | Viser |
 |---|---|
-| Kort | Teams der mangler tid, største mangel i timer, og forventede timer i alt. |
-| Matrix | Team × rådsmøde med overskud/underskud. Underskud står med rødt. |
-| Linjediagram | Timebehov mod timer til rådighed over tid. Vælg et team i filteret øverst. |
+| Kort | Mest presset afdeling, antal afdelinger over 100 %, og belastningen samlet. |
+| Søjler | Belastning nu pr. afdeling, højest øverst. Over 100 % står med rødt. |
+| 100 %-søjler | Hvor langt afdelingens sager er: andel i hver status. |
+| Linjer | Belastning pr. kvartal de sidste 2 år, én linje pr. afdeling. Her ses, om en afdeling altid er presset. |
+
+I de fake data er Onkologi og Infektionssygdomme med vilje gjort mere pressede end Hæmatologi og Neurologi, så mønsteret kan ses.
 
 Tallene er en demonstration på syntetiske data, ikke en dokumenteret forudsigelse. Derfor ligger de på deres egen side og ikke blandt de fire tal på overblikssiden.
 
@@ -98,4 +102,4 @@ Kør de tre scripts igen og klik **Opdater** i Power BI.
 
 ## 6. Forbindelse til den rigtige database (senere)
 
-I stedet for CSV-filer kan Power BI hente direkte fra PostgreSQL (**Hent data → PostgreSQL-database**, server `localhost:5432`, database `medicinraadet`) og bruge tabellerne `cases` og `meetings`. Medarbejder og afdeling findes ikke i webappen endnu, så siden om teams kræver fortsat CSV-filerne.
+I stedet for CSV-filer kan Power BI hente direkte fra PostgreSQL (**Hent data → PostgreSQL-database**, server `localhost:5432`, database `medicinraadet`) og bruge tabellerne `cases` og `meetings`. Medarbejder og afdeling findes ikke i webappen endnu, så ressourcesiden kræver fortsat CSV-filerne.

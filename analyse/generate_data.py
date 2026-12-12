@@ -6,7 +6,8 @@
 #                  plus medarbejder og tre oplysninger, ML-modellen bruger
 #   meetings.csv   rådsmøderne
 #   employees.csv  12 sagsbehandlere i 4 afdelinger med kapacitet
-#   history.csv    200 afsluttede sager med kendt timeforbrug (træningsdata til ML)
+#   history.csv    360 afsluttede sager fra de sidste 2 år med kendt timeforbrug
+#                  (træningsdata til ML og historik over afdelingernes belastning)
 import csv
 import random
 import sys
@@ -92,11 +93,16 @@ for i in range(100):
         **workload(),
     })
 
-# ---------- 200 afsluttede sager med kendt timeforbrug (kun til ML) ----------
+# ---------- 360 afsluttede sager fra de sidste 2 år (ML-træning og historik) ----------
+# Nogle afdelinger får flere sager end andre, så historikken viser et fast mønster:
+# Infektionssygdomme og Onkologi er oftere pressede end Hæmatologi og Neurologi.
+DEPARTMENT_WEIGHTS = [1.2, 0.8, 0.7, 1.4]          # samme rækkefølge som DEPARTMENTS
 history = []
-for i in range(200):
+for i in range(360):
     w = workload()
-    history.append({"department": random.choice(DEPARTMENTS), **w, "actual_hours": hours(w)})
+    history.append({"department": random.choices(DEPARTMENTS, DEPARTMENT_WEIGHTS)[0],
+                    "finished_date": (TODAY - timedelta(days=random.randint(12, 730))).isoformat(),
+                    **w, "actual_hours": hours(w)})
 
 
 def save(name, rows):

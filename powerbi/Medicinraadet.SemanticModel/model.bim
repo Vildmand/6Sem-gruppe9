@@ -347,7 +347,7 @@
         ]
       },
       {
-        "name": "team_capacity",
+        "name": "department_load",
         "columns": [
           {
             "name": "department",
@@ -356,23 +356,15 @@
             "summarizeBy": "none"
           },
           {
-            "name": "horizon",
-            "dataType": "dateTime",
-            "sourceColumn": "horizon",
-            "summarizeBy": "none",
-            "formatString": "d. mmm yyyy"
+            "name": "employees",
+            "dataType": "int64",
+            "sourceColumn": "employees",
+            "summarizeBy": "none"
           },
           {
-            "name": "horizon_order",
+            "name": "remaining_hours",
             "dataType": "int64",
-            "sourceColumn": "horizon_order",
-            "summarizeBy": "none",
-            "isHidden": true
-          },
-          {
-            "name": "needed_hours",
-            "dataType": "int64",
-            "sourceColumn": "needed_hours",
+            "sourceColumn": "remaining_hours",
             "summarizeBy": "none"
           },
           {
@@ -382,31 +374,23 @@
             "summarizeBy": "none"
           },
           {
-            "name": "balance_hours",
-            "dataType": "int64",
-            "sourceColumn": "balance_hours",
+            "name": "utilization",
+            "dataType": "double",
+            "sourceColumn": "utilization",
             "summarizeBy": "none"
-          },
-          {
-            "type": "calculated",
-            "name": "horizon_label",
-            "dataType": "string",
-            "expression": "FORMAT('team_capacity'[horizon], \"d. mmm yyyy\")",
-            "summarizeBy": "none",
-            "sortByColumn": "horizon"
           }
         ],
         "partitions": [
           {
-            "name": "team_capacity",
+            "name": "department_load",
             "mode": "import",
             "source": {
               "type": "m",
               "expression": [
                 "let",
-                "    Source = Csv.Document(File.Contents(DataFolder & \"team_capacity.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Source = Csv.Document(File.Contents(DataFolder & \"department_load.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
                 "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
-                "    Typed = Table.TransformColumnTypes(Headers, {{\"department\", type text}, {\"horizon\", type date}, {\"horizon_order\", Int64.Type}, {\"needed_hours\", Int64.Type}, {\"available_hours\", Int64.Type}, {\"balance_hours\", Int64.Type}})",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"department\", type text}, {\"employees\", Int64.Type}, {\"remaining_hours\", Int64.Type}, {\"available_hours\", Int64.Type}, {\"utilization\", type number}})",
                 "in",
                 "    Typed"
               ]
@@ -415,33 +399,94 @@
         ],
         "measures": [
           {
-            "name": "Timebehov",
-            "expression": "SUM('team_capacity'[needed_hours])",
-            "formatString": "#,0"
+            "name": "Belastning nu",
+            "expression": "DIVIDE(SUM('department_load'[remaining_hours]), SUM('department_load'[available_hours]))",
+            "formatString": "0%"
           },
           {
-            "name": "Timer til rådighed",
-            "expression": "SUM('team_capacity'[available_hours])",
-            "formatString": "#,0"
+            "name": "Belastning farve",
+            "expression": "IF([Belastning nu] > 1, \"#B42318\", \"#005B50\")"
           },
           {
-            "name": "Overskud/underskud",
-            "expression": "SUM('team_capacity'[balance_hours])",
-            "formatString": "+#,0;-#,0;0"
+            "name": "Mest presset afdeling",
+            "expression": "FIRSTNONBLANK(TOPN(1, VALUES('department_load'[department]), [Belastning nu]), 1)"
           },
           {
-            "name": "Balance farve",
-            "expression": "IF([Overskud/underskud] < 0, \"#B42318\", \"#005B50\")"
-          },
-          {
-            "name": "Teams der mangler tid",
-            "expression": "COUNTROWS(FILTER(VALUES('team_capacity'[department]), CALCULATE(MIN('team_capacity'[balance_hours])) < 0)) + 0",
+            "name": "Afdelinger over 100 %",
+            "expression": "COUNTROWS(FILTER(VALUES('department_load'[department]), [Belastning nu] > 1)) + 0",
             "formatString": "0"
+          }
+        ]
+      },
+      {
+        "name": "department_history",
+        "columns": [
+          {
+            "name": "department",
+            "dataType": "string",
+            "sourceColumn": "department",
+            "summarizeBy": "none"
           },
           {
-            "name": "Største mangel (timer)",
-            "expression": "MAX(0, -MIN('team_capacity'[balance_hours]))",
-            "formatString": "#,0"
+            "name": "quarter_start",
+            "dataType": "dateTime",
+            "sourceColumn": "quarter_start",
+            "summarizeBy": "none",
+            "formatString": "d. mmm yyyy"
+          },
+          {
+            "name": "quarter",
+            "dataType": "string",
+            "sourceColumn": "quarter",
+            "summarizeBy": "none",
+            "sortByColumn": "quarter_start"
+          },
+          {
+            "name": "used_hours",
+            "dataType": "int64",
+            "sourceColumn": "used_hours",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "available_hours",
+            "dataType": "int64",
+            "sourceColumn": "available_hours",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "utilization",
+            "dataType": "double",
+            "sourceColumn": "utilization",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "department_history",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(DataFolder & \"department_history.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"department\", type text}, {\"quarter_start\", type date}, {\"quarter\", type text}, {\"used_hours\", Int64.Type}, {\"available_hours\", Int64.Type}, {\"utilization\", type number}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Belastning pr. kvartal",
+            "expression": "DIVIDE(SUM('department_history'[used_hours]), SUM('department_history'[available_hours]))",
+            "formatString": "0%"
+          },
+          {
+            "name": "Belastning i gennemsnit",
+            "expression": "AVERAGEX(VALUES('department_history'[quarter]), [Belastning pr. kvartal])",
+            "formatString": "0%"
           }
         ]
       },
