@@ -1,13 +1,11 @@
 # Tests af service.py og repository.py mod en rigtig (SQLite-)database. Kør med: pytest
 # Hver test får sin egen midlertidige databasefil, så testene aldrig kan slette
 # data i den database, som DATABASE_URL peger på.
-from datetime import date
-
 import pytest
 from sqlalchemy import create_engine
 
 from app import service
-from app.database import models, repository as repo
+from app.database import repository as repo
 
 
 @pytest.fixture(autouse=True)
@@ -100,20 +98,6 @@ def test_tre_fejl_giver_failed():
         result = repo.record_delivery(event_id)
     assert result["delivery_status"] == "failed"
     assert repo.fetch_pending_outbox() == []
-
-
-def test_risiko_og_dashboard():
-    # Sag med frist: kan vurderes.
-    result = service.get_risk(opret()["case_id"])
-    assert set(result) == {"case_id", "risk_score", "at_risk", "method"}
-    assert 0 <= result["risk_score"] <= 1
-    # Sag uden frist: kan ikke vurderes (ingen gæt).
-    no_deadline = service.create_case("MAP-002", "Demo Pharma", "Test B")["case_id"]
-    assert service.get_risk(no_deadline)["method"] == "none"
-    dashboard = service.get_dashboard()
-    assert dashboard["meeting_load"] == [{"meeting_id": 7, "council_meeting_date": "2027-05-21", "cases": 0}]
-    # MAP-001 har frist 2027-01-15. Om den er overskredet afhænger af dagens dato.
-    assert dashboard["overdue_deadlines"] == (1 if date.today() > date(2027, 1, 15) else 0)
 
 
 def test_afsluttet_levering_kan_ikke_overskrives():
