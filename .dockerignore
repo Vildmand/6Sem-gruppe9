@@ -1,0 +1,7 @@
+# Filer der ikke skal med ind i Docker-imaget
+.git
+.venv
+__pycache__
+*.db
+analyse/model.joblib
+analyse/cases.csv
