@@ -347,6 +347,105 @@
         ]
       },
       {
+        "name": "team_capacity",
+        "columns": [
+          {
+            "name": "department",
+            "dataType": "string",
+            "sourceColumn": "department",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "horizon",
+            "dataType": "dateTime",
+            "sourceColumn": "horizon",
+            "summarizeBy": "none",
+            "formatString": "d. mmm yyyy"
+          },
+          {
+            "name": "horizon_order",
+            "dataType": "int64",
+            "sourceColumn": "horizon_order",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "needed_hours",
+            "dataType": "int64",
+            "sourceColumn": "needed_hours",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "available_hours",
+            "dataType": "int64",
+            "sourceColumn": "available_hours",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "balance_hours",
+            "dataType": "int64",
+            "sourceColumn": "balance_hours",
+            "summarizeBy": "none"
+          },
+          {
+            "type": "calculated",
+            "name": "horizon_label",
+            "dataType": "string",
+            "expression": "FORMAT('team_capacity'[horizon], \"d. mmm yyyy\")",
+            "summarizeBy": "none",
+            "sortByColumn": "horizon"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "team_capacity",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(DataFolder & \"team_capacity.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"department\", type text}, {\"horizon\", type date}, {\"horizon_order\", Int64.Type}, {\"needed_hours\", Int64.Type}, {\"available_hours\", Int64.Type}, {\"balance_hours\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Timebehov",
+            "expression": "SUM('team_capacity'[needed_hours])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Timer til rådighed",
+            "expression": "SUM('team_capacity'[available_hours])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Overskud/underskud",
+            "expression": "SUM('team_capacity'[balance_hours])",
+            "formatString": "+#,0;-#,0;0"
+          },
+          {
+            "name": "Balance farve",
+            "expression": "IF([Overskud/underskud] < 0, \"#B42318\", \"#005B50\")"
+          },
+          {
+            "name": "Teams der mangler tid",
+            "expression": "COUNTROWS(FILTER(VALUES('team_capacity'[department]), CALCULATE(MIN('team_capacity'[balance_hours])) < 0)) + 0",
+            "formatString": "0"
+          },
+          {
+            "name": "Største mangel (timer)",
+            "expression": "MAX(0, -MIN('team_capacity'[balance_hours]))",
+            "formatString": "#,0"
+          }
+        ]
+      },
+      {
         "name": "opdatering",
         "isHidden": false,
         "columns": [
