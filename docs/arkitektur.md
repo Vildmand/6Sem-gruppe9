@@ -1,0 +1,321 @@
+# Arkitektur og kodegennemgang
+
+Dette dokument forklarer hele løsningen: hvilke lag der findes, hvad hver fil gør, hvordan et klik bevæger sig gennem systemet, og hvordan man selv tester det. Det er skrevet, så man kan bruge det som forberedelse til den mundtlige eksamen.
+
+Se også:
+- [ubiquitous-language.md](ubiquitous-language.md) for de fælles navne
+- [planned-extensions.md](planned-extensions.md) for risikovurdering og dashboard
+
+---
+
+## 1. Hvad løsningen gør
+
+En koordinator i Medicinrådets sekretariat skal kunne følge en sag fra en anmodning i Medicinrådets Ansøgerportal (MAP) til et tilknyttet rådsmøde. Løsningen viser for hver sag:
+
+- **status**, fx "Afventer ansøgning"
+- **næste aktivitet**, fx "Validér materiale"
+- **frist**, fx datoen for rådsmødet
+- **historik**, dvs. alle hændelser på sagen
+- **risiko** for at sagen misser sit rådsmøde (ML)
+
+Hver ændring af en sag bliver også lagt i en **outbox**, så en worker bagefter kan journalisere den i GetOrganized.
+
+---
+
+## 2. Lagene og hvordan de hænger sammen
+
+```mermaid
+flowchart TD
+    FE[Frontend<br>index.html, dashboard.html, app.js] -->|HTTP + JSON| API[FastAPI<br>main.py, api/routes.py]
+    MAP[Simuleret MAP] -->|HTTP + JSON| API
+    API -->|kalder funktion| SVC[Service<br>service.py]
+    SVC -->|spørger om regler| DOM[Domæne<br>case.py, timeline.py, risk.py]
+    SVC -->|læs og gem| REPO[Repository<br>repository.py]
+    REPO --> DB[(PostgreSQL<br>cases, meetings, events, outbox)]
+    DB --> OUT[Outbox-rækker]
+    OUT -->|fetch_pending_outbox| W[Worker<br>worker.py]
+    W -->|journalize| GO[Simuleret GetOrganized]
+```
+
+**Hvorfor lag?** Hvert lag har ét ansvar, og et lag kalder kun laget under sig:
+
+| Lag | Ansvar | Kender til database? | Kender til HTTP? |
+|---|---|---|---|
+| Frontend | Viser data og sender klik til API'et | Nej | Ja |
+| API (FastAPI) | Modtager HTTP, tjekker input, laver fejl om til statuskoder | Nej | Ja |
+| Service | Koordinerer én handling fra start til slut | Via repository | Nej |
+| Domæne | Forretningsreglerne: lovlige statusskift, frister, risiko | Nej | Nej |
+| Repository | Al læsning og skrivning i databasen | Ja | Nej |
+
+Domænet er ren Python. Derfor kan reglerne testes på et splitsekund uden database og API (`tests/test_domain.py`). Det er idéen i **DDD** (Domain-Driven Design): reglerne om sagen ligger samlet ét sted og bruger de samme navne som fagfolkene (ubiquitous language).
+
+**API-first** betyder, at frontend og backend blev bygget parallelt efter samme aftalte kontrakt (URL'er, funktionsnavne og JSON-felter). Derfor kunne hver halvdel udvikles og testes, før den anden var færdig.
+
+---
+
+## 3. Eksempel: ét klik hele vejen igennem
+
+Koordinatoren trykker **"Godkend materiale"** på sag 1.
+
+1. **Frontend** (`app.js`) sender `POST http://localhost:8000/sager/1/validering` med body `{"approved": true}`.
+2. **API** (`api/routes.py`) validerer body med Pydantic og kalder `service.validate_application(1, True)`.
+3. **Service** (`service.py`) åbner en databaseforbindelse og henter sagen med `repository.get_case(db, 1)`.
+4. Service spørger **domænet** (`case.py`): hvilken hændelse er det? `validation_event(True)` giver `"validation_approved"`.
+5. Domænet tjekker overgangen: `next_status("ready_for_validation", "validation_approved")` giver `"under_assessment"`. Er sagen i en anden status, rejses `ValueError`, og intet gemmes.
+6. Service spørger **timeline.py** om næste aktivitet ("Vælg rådsmøde") og frist (ingen).
+7. **Repository** (`save_change`) gemmer sagen, én hændelse og én outbox-række og committer dem samlet.
+8. Service returnerer sagen som en dict. API'et sender den som JSON med status 200. Frontend tegner siden igen.
+9. Lidt senere henter **workeren** outbox-rækken (`fetch_pending_outbox`), kalder GetOrganized og registrerer resultatet (`record_delivery`).
+
+---
+
+## 4. Filerne én for én
+
+### 4.1 Domæne (`app/domain/`)
+
+#### `case.py`: statusovergange
+
+- `STATUSES` er listen over de fem statusser i forløbets rækkefølge.
+- `START_STATUS` og `START_EVENT` angiver, at en ny sag starter i `awaiting_application` og får hændelsen `request_received`.
+- `TRANSITIONS` er en ordbog med alle **lovlige** overgange: `(nuværende status, hændelse) -> ny status`. Det, der ikke står her, er ulovligt.
+- `next_status(status, event_type)` slår op i ordbogen. Findes overgangen ikke, rejses `ValueError`, som API'et laver om til **409 Conflict**.
+- `validation_event(approved)` oversætter teknisk validering: `True` giver `validation_approved`, og `False` giver `supplement_requested`.
+
+| Fra | Hændelse | Til |
+|---|---|---|
+| (ny sag) | request_received | awaiting_application |
+| awaiting_application | application_received | ready_for_validation |
+| awaiting_supplement | application_received | ready_for_validation |
+| ready_for_validation | supplement_requested | awaiting_supplement |
+| ready_for_validation | validation_approved | under_assessment |
+| under_assessment | meeting_assigned | meeting_scheduled |
+
+**Hvorfor en tabel og ikke en masse `if`-sætninger?** Tabellen kan læses som kontraktens tabel. En ny regel er én ny linje, og testen kan automatisk finde alle ulovlige kombinationer.
+
+#### `timeline.py`: næste aktivitet og frist
+
+- `NEXT_ACTIVITY` er en ordbog fra status til dansk tekst.
+- `next_activity(status)` returnerer teksten.
+- `deadline(status, application_date, council_meeting_date)` giver kun en frist i to tilfælde. I `awaiting_application` er fristen den aftalte indsendelse (`application_date`). I `meeting_scheduled` er fristen rådsmødets dato (`council_meeting_date`). Ellers er der ingen frist (`None`).
+- `is_overdue(deadline_date, today)` er `True`, hvis fristen er passeret. Den **ændrer ikke status**. Den bruges kun til markering på dashboardet.
+
+#### `risk.py`: risikovurdering
+
+- `predict(days_left, supplements, step)` returnerer `(risk_score, at_risk, method)`.
+- Findes `analyse/model.joblib`, bruges den trænede ML-model (`method = "model"`).
+- Mangler filen, bruges `rule_score()`, som er en simpel regel (`method = "rule"`). Så virker appen altid, også uden ML.
+- `at_risk` er `True`, når scoren er mindst 0,5.
+
+### 4.2 Database (`app/database/`)
+
+#### `models.py`: tabellerne
+
+| Tabel | Kolonner | Bemærkning |
+|---|---|---|
+| `meetings` | meeting_id (PK), council_meeting_date | Rådsmøder |
+| `cases` | case_id (PK), reference (unik), applicant, medicine, application_date, status, next_activity, deadline, meeting_id (FK) | Samme felter som Case-JSON'en |
+| `events` | event_id (PK), case_id (FK), event_type, created_at (UTC) | Historikken |
+| `outbox` | event_id (PK og FK), delivery_status, attempts, journal_reference | Det, workeren skal journalisere |
+
+- **PK** (primærnøgle) er rækkens unikke id. **FK** (fremmednøgle) peger på en række i en anden tabel.
+- `Base = declarative_base()` er fælles forælder. `Base.metadata.create_all()` opretter alle tabeller.
+- Vi gemmer `next_activity` og `deadline` på sagen, så de ikke skal regnes ud ved hver visning.
+
+#### `repository.py`: al kontakt med databasen
+
+**Opsætning**
+- `DATABASE_URL` læses fra en miljøvariabel. I Docker peger den på PostgreSQL. Uden variablen bruges en lokal SQLite-fil, så man kan teste i VS Code uden Docker.
+- `engine` er forbindelsen til databasen.
+- `init_db()` opretter tabellerne og indlæser **testmøde 7** (2027-05-21). Den skal kaldes én gang ved opstart.
+- `new_session()` åbner en ny "samtale" med databasen. Den bruges med `with`, så den altid lukkes. Lukkes den uden `commit()`, rulles alt tilbage.
+
+**Læsning**
+- `get_case`, `get_meeting` henter én række og rejser `KeyError`, hvis den ikke findes. Det giver **404** i API'et.
+- `reference_exists` tjekker for dubletter.
+- `list_cases`, `list_meetings` (sorteret efter dato) og `list_events` (sorteret efter event_id, ældste først).
+
+**Skrivning: outbox-mønstret**
+- `save_change(db, case, event_type)` gemmer **tre ting i én transaktion**: sagen, én hændelse og én outbox-række (`pending`, 0 forsøg, ingen journalreference).
+- `flush()` sender ændringerne til databasen, så vi får id'er (case_id, event_id). Først `commit()` gør dem permanente.
+- Fejler noget før `commit()`, bliver **alle tre** rullet tilbage. Testen `test_fejl_foer_commit_ruller_alt_tilbage` viser det.
+
+**Hvorfor outbox?** Hvis vi kaldte GetOrganized direkte, mens sagen blev gemt, kunne to ting gå galt. Sagen kunne blive gemt, mens journaliseringen fejlede, eller omvendt. Med outbox gemmes "der skal journaliseres" i samme transaktion som ændringen. Derfor bliver intet glemt, og en worker kan prøve igen, hvis GetOrganized er nede. En gemt sag og en journaliseret hændelse er altså to særskilte ting.
+
+**Til workeren**
+- `fetch_pending_outbox()` returnerer alle hændelser, der stadig er `pending`.
+- `record_delivery(event_id, journal_reference=None)` registrerer ét forsøg. Med en journalreference sættes `sent`. Uden reference er det en fejl, og efter **tredje** fejl sættes `failed`. Forsøgene tælles altid. Sagens status ændres aldrig.
+
+**Fra række til JSON**
+- `case_to_dict`, `meeting_to_dict` og `event_to_dict` laver databaserækker om til dicts med præcis kontraktens feltnavne. Datoer bliver til `"YYYY-MM-DD"`, og tidspunkter bliver til `"YYYY-MM-DDTHH:MM:SSZ"`, hvor Z betyder UTC.
+
+### 4.3 Service (`app/service.py`)
+
+Service er "dirigenten". Hver funktion svarer til ét HTTP-kald i kontrakten.
+
+| HTTP | Funktion | Hvad sker der |
+|---|---|---|
+| POST /sager | `create_case(reference, applicant, medicine, application_date)` | Trimmer tekst, afviser tomme felter og dubletter, opretter sagen i `awaiting_application` |
+| GET /sager | `list_cases()` | Alle sager, `[]` hvis der ingen er |
+| GET /sager/{id} | `get_case(case_id)` | Én sag |
+| POST /sager/{id}/ansoegning | `receive_application(case_id)` | Ansøgning eller supplement modtaget |
+| POST /sager/{id}/validering | `validate_application(case_id, approved)` | Godkend eller afvis materialet |
+| GET /raadsmoeder | `list_meetings()` | Alle rådsmøder |
+| POST /sager/{id}/raadsmoede | `assign_meeting(case_id, meeting_id)` | Tilknyt rådsmøde, fristen bliver mødedatoen |
+| GET /sager/{id}/historik | `get_history(case_id)` | Sagens hændelser, ældste først |
+| GET /sager/{id}/risiko | `get_risk(case_id)` | Risikoscore (udvidelse) |
+| GET /dashboard | `get_dashboard()` | Tre nøgletal (udvidelse) |
+
+Hjælpefunktioner:
+- `_text()` trimmer tekst og kræver, at der er noget tilbage.
+- `_date()` accepterer både `"2027-01-15"` og et `date`-objekt fra Pydantic.
+- `_refresh()` sætter næste aktivitet og frist ud fra status.
+- `_change()` er fælles for alle statusskift. Den tjekker reglen, opdaterer og gemmer. Fordi alle tre skift går gennem samme funktion, gemmes de altid på samme måde.
+
+**Fejlregel:** `KeyError` betyder ukendt sag eller møde og giver 404. `ValueError` betyder dublet eller ulovlig overgang og giver 409. API'et oversætter dem. Et afvist kald ændrer hverken sagen eller skaber hændelser, fordi fejlen sker før `commit()`.
+
+### 4.4 ML (`analyse/`)
+
+Formålet er at forudsige, om en sag risikerer at misse sit rådsmøde.
+
+**Data (`generate_data.py`)**: Vi har ingen rigtige data, så vi laver 1000 **syntetiske** sager. Hver sag har tre tal (features):
+
+| Feature | Betydning |
+|---|---|
+| `days_left` | Dage til sagens frist (negativ betyder overskredet) |
+| `supplements` | Antal gange ansøgningen er sendt retur |
+| `step` | Hvor langt sagen er (0 = afventer ansøgning ... 4 = møde fastsat) |
+
+Svaret (label) er `missed_meeting` (0 eller 1). Det beregnes med vores antagelse: kort tid, mange suppleringer og et tidligt trin giver større risiko. Vi tilføjer tilfældig støj, så data ikke er perfekte. `random.seed(42)` gør, at data er de samme hver gang.
+
+**Træning (`train_model.py`)**
+1. Læs CSV'en ind som X (features) og y (svar).
+2. Del i 80 % træning og 20 % test, så vi måler på sager, modellen ikke har set.
+3. Træn en **logistisk regression**. Det er en simpel model, der giver en sandsynlighed mellem 0 og 1.
+4. Udskriv præcisionen (cirka 84 %).
+5. Gem modellen som `analyse/model.joblib`. Den committes ikke, men Dockerfile træner den under build.
+
+**Brug i appen:** `service._risk()` regner de tre features ud for en rigtig sag ud fra fristen, antal `supplement_requested`-hændelser og status. Derefter kalder den `risk.predict()`.
+
+**Ærlig begrænsning (godt at sige til eksamen):** Modellen lærer kun vores egen antagelse tilbage, fordi data er syntetiske. Pointen er at vise hele kæden fra data til træning, model og brug i appen. Med rigtige historiske sager fra Medicinrådet kunne samme kode trænes på virkelige data.
+
+### 4.5 Frontend (`frontend/`)
+
+- `index.html` har formularen "Opret sag", tabellen med sager og sektionen med sagsdetaljer.
+- `dashboard.html` viser sager i risiko, overskredne frister og belægning pr. rådsmøde.
+- `style.css` er enkel styling uden frameworks.
+- `app.js` bruges af begge sider:
+  - `api(path, method, body)` er ét sted til alle kald. Ved fejl vises en dansk besked: 404 "findes ikke", 409 serverens egen tekst og 422 "Udfyld felterne korrekt".
+  - `loadCases()` henter `GET /sager` og tegner tabellen.
+  - `createCase()` sender formularen som `POST /sager`.
+  - `showCase(id)` henter sag, historik og risiko og viser **kun de knapper, som status tillader**.
+  - `loadDashboard()` henter `GET /dashboard`.
+  - `textContent` bruges i stedet for `innerHTML`, så tekst fra brugeren aldrig kan køre som kode (beskyttelse mod XSS).
+
+### 4.6 Tests (`tests/`)
+
+| Fil | Tester | Database? |
+|---|---|---|
+| `test_domain.py` | Hele forløbet, alle ulovlige overgange (automatisk fundet), næste aktivitet og frist for alle fem statusser, overskredet frist | Nej |
+| `test_service.py` | Opret og hent, trimning, dublet (409), ukendt sag (404), rollback, **hele accepttesten** inkl. workerens fejl og genforsøg, tre fejl giver `failed`, risiko og dashboard | Ja |
+
+`test_service.py` sletter og genopretter tabellerne før hver test, så testene ikke påvirker hinanden.
+
+### 4.7 Docker
+
+- `Dockerfile` bygger ét image med Python 3.12. Det installerer pakkerne, kopierer koden og træner ML-modellen. Som standard starter det API'et på port 8000.
+- `compose.yaml` starter fire containere:
+  - `db`: PostgreSQL 16 på port 5432 med en healthcheck, så de andre venter, til databasen er klar.
+  - `api`: FastAPI på port 8000.
+  - `worker`: samme image, men kører `python -m app.worker`.
+  - `frontend`: nginx, der serverer mappen `frontend/` på port 3000.
+- Brugernavn og adgangskode kan sættes i en lokal `.env`-fil, som ikke committes.
+- `.dockerignore` holder `.venv`, databaser og genererede filer ude af imaget.
+
+---
+
+## 5. Accepttesten trin for trin
+
+| Trin | Kald | Forventet |
+|---|---|---|
+| 1 | Opret MAP-001 | 201, status `awaiting_application`, frist 2027-01-15 |
+| 1 | Opret MAP-001 igen | 409 "Referencen findes allerede", stadig én sag |
+| 2 | Registrér ansøgning | `ready_for_validation` |
+| 2 | Valider med approved=false | `awaiting_supplement` |
+| 2 | Valider med approved=true direkte | 409, intet ændres |
+| 3 | Registrér ansøgning igen | `ready_for_validation` |
+| 3 | Valider med approved=true | `under_assessment` |
+| 3 | Tilknyt møde 7 | `meeting_scheduled`, frist 2027-05-21 |
+| 4 | Hent historik | 6 hændelser |
+| 4 | Én leveringsfejl og ét vellykket forsøg | 2 forsøg, `sent`, én journalreference |
+
+Alle trin køres automatisk i `test_accepttesten` i `tests/test_service.py`.
+
+---
+
+## 6. Sådan kører og tester man det (Windows, VS Code)
+
+Åbn mappen `medicinraadet` i VS Code og åbn en terminal (PowerShell).
+
+**Første gang:**
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+**Kør alle tests** (bruger SQLite, ingen Docker nødvendig):
+```powershell
+pytest -v
+```
+
+**Træn ML-modellen lokalt:**
+```powershell
+python analyse/generate_data.py
+python analyse/train_model.py
+```
+
+**Kør testene mod PostgreSQL** (kræver at Docker Desktop kører):
+```powershell
+docker compose up -d db
+$env:DATABASE_URL = "postgresql+psycopg://medicinraadet:medicinraadet@localhost:5432/medicinraadet"
+pytest -v
+```
+
+**Start hele løsningen:**
+```powershell
+docker compose up --build
+```
+Derefter: frontend på http://localhost:3000, API på http://localhost:8000 og Swagger på http://localhost:8000/docs.
+
+**Se databasen under demoen:**
+```powershell
+docker compose exec db psql -U medicinraadet -c "select * from outbox;"
+```
+
+---
+
+## 7. Grænsefladen til API- og worker-delen
+
+| Hvad | Hvordan |
+|---|---|
+| Opstart | `main.py` kalder `repository.init_db()` én gang ved start |
+| CORS | API'et skal tillade origin `http://localhost:3000` |
+| Fejl | `KeyError` → 404, `ValueError` → 409 |
+| Worker henter | `repository.fetch_pending_outbox()` → liste af Event-dicts |
+| Worker registrerer | `repository.record_delivery(event_id, journal_reference)` (uden reference = fejl) |
+
+---
+
+## 8. Spørgsmål man kan få til eksamen
+
+**Hvorfor ligger reglerne i domænet og ikke i API'et?** Så de kan testes uden server og database, og så der kun er ét sted at ændre en regel.
+
+**Hvad sker der, hvis databasen fejler midt i en gemning?** Intet bliver gemt. Sag, hændelse og outbox-række committes samlet, så en fejl ruller alle tre tilbage.
+
+**Hvorfor ændrer en leveringsfejl ikke sagens status?** Journalisering er en teknisk opgave, der kan prøves igen. Sagens faglige forløb må ikke blokeres, fordi GetOrganized er nede.
+
+**Hvorfor SQLite lokalt og PostgreSQL i Docker?** SQLAlchemy skjuler forskellen, så den samme kode virker på begge. SQLite gør det let at teste uden Docker. Testene er kørt grønt på begge.
+
+**Hvorfor logistisk regression?** Den er simpel, hurtig og giver en sandsynlighed, som er let at forklare. Til en MVP er det vigtigere at vise hele ML-kæden end at have den mest avancerede model.
+
+**Hvad mangler før produktion?** Rigtige integrationer til MAP og GetOrganized, login og roller, fulde 18-ugers frister med helligdage og clock-stop, ML trænet på rigtige data og automatisk udrulning.
