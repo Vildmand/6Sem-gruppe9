@@ -2,7 +2,7 @@
 
 En lille løsning, hvor sekretariatet kan følge en sag fra anmodning i MAP til et tilknyttet rådsmøde.
 
-**Stack:** Python, FastAPI, SQLAlchemy, PostgreSQL, almindelig HTML/CSS/JavaScript, scikit-learn og Docker.
+**Stack:** Python, FastAPI, SQLAlchemy, PostgreSQL, almindelig HTML/CSS/JavaScript, scikit-learn, Power BI og Docker.
 
 ## Kom i gang
 
@@ -27,4 +27,4 @@ pytest -v
 
 - [docs/arkitektur.md](docs/arkitektur.md): lagene, hver fil, et klik hele vejen igennem og hvordan man tester
 - [docs/ubiquitous-language.md](docs/ubiquitous-language.md): fælles navne
-- [docs/planned-extensions.md](docs/planned-extensions.md): risikovurdering (ML) og dashboard
+- [docs/power-bi.md](docs/power-bi.md): 100 fake sager, ressource-ML og Power BI-dashboard
