@@ -1,66 +1,102 @@
-# Laver en lille fake database til Power BI: 100 opdigtede sager og 12 medarbejdere.
-# Ingen rigtige data. Kør fra projektets rod: python analyse/generate_data.py
+# Laver en lille fake database til Power BI. Ingen rigtige data.
+# Kør fra projektets rod: python analyse/generate_data.py
 #
-# Resultat (kan indlæses direkte i Power BI):
-#   analyse/data/employees.csv  medarbejder, afdeling og kapacitet
-#   analyse/data/cases.csv      sager med medarbejder, afdeling, status og timeforbrug
+# Resultat i analyse/data/ (kan indlæses direkte i Power BI):
+#   cases.csv      100 nuværende sager med de samme felter som webappen (status, næste aktivitet, frist, rådsmøde)
+#                  plus medarbejder og tre oplysninger, ML-modellen bruger
+#   meetings.csv   rådsmøderne
+#   employees.csv  12 sagsbehandlere i 4 afdelinger med kapacitet
+#   history.csv    200 afsluttede sager med kendt timeforbrug (træningsdata til ML)
 import csv
 import random
+import sys
 from datetime import date, timedelta
 from pathlib import Path
+
+# Gør det muligt at importere app/ og genbruge domænereglerne, så status, næste aktivitet
+# og frist i de fake data følger præcis de samme regler som webappen.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from app.domain import case as rules, timeline  # noqa: E402
 
 random.seed(42)                         # samme "tilfældige" data hver gang
 TODAY = date(2026, 12, 12)              # fast "i dag", så filerne altid bliver ens
 FOLDER = Path(__file__).parent / "data"
 FOLDER.mkdir(exist_ok=True)
 
+# Danske statusnavne og procesrækkefølge til Power BI (samme tekster som i frontend).
+STATUS_TEXT = {
+    "awaiting_application": "Afventer ansøgning",
+    "ready_for_validation": "Klar til validering",
+    "awaiting_supplement": "Afventer supplement",
+    "under_assessment": "Under vurdering",
+    "meeting_scheduled": "Rådsmøde fastsat",
+}
+
+# ---------- Rådsmøder (møde 7 er det samme testmøde som i webappen) ----------
+MEETING_DATES = ["2026-11-19", "2026-12-17", "2027-01-21", "2027-02-18", "2027-03-18",
+                 "2027-04-22", "2027-05-21", "2027-06-17", "2027-08-19"]
+meetings = [{"meeting_id": i + 1, "council_meeting_date": d} for i, d in enumerate(MEETING_DATES)]
+# Sager kan kun få et kommende møde. Det sidste møde får ingen sager endnu (vises med 0).
+upcoming = [m for m in meetings[:-1] if date.fromisoformat(m["council_meeting_date"]) > TODAY]
+
 # ---------- Medarbejdere: 3 i hver af 4 afdelinger (fagområder) ----------
 DEPARTMENTS = ["Onkologi", "Hæmatologi", "Neurologi", "Infektionssygdomme"]
-employees = []
-for i in range(12):
-    employees.append({
-        "employee_id": i + 1,
-        "employee_name": f"Sagsbehandler {i + 1:02d}",
-        "department": DEPARTMENTS[i // 3],
-        "capacity_hours": 360,          # timer til sagsarbejde i en 18-ugers periode (20 t/uge)
-    })
+employees = [{"employee_id": i + 1, "employee_name": f"Sagsbehandler {i + 1:02d}",
+              "department": DEPARTMENTS[i // 3],
+              "capacity_hours": 360}                  # timer til sagsarbejde i en 18-ugers periode
+             for i in range(12)]
 
-# ---------- Sager ----------
+
+def workload():
+    """Tre oplysninger der påvirker timeforbruget (bruges af ML-modellen)."""
+    return {"supplements": random.choice([0, 0, 0, 1, 1, 2]),          # antal gange sendt retur
+            "health_economic_model": random.choice([0, 1]),            # kræver sundhedsøkonomisk model
+            "expert_committee_meeting_2": random.choice([0, 0, 1])}    # kræver andet fagudvalgsmøde
+
+
+def hours(w):
+    """Vores antagelse om timeforbrug, plus lidt tilfældig støj."""
+    return (40 + 15 * w["supplements"] + 35 * w["health_economic_model"]
+            + 25 * w["expert_committee_meeting_2"] + random.randint(-10, 10))
+
+
+# ---------- 100 nuværende sager ----------
 APPLICANTS = ["Demo Pharma", "Nordic Bio", "Alfa Medical", "Beta Therapeutics", "Gamma Health"]
-OPEN_STATUSES = ["awaiting_application", "ready_for_validation", "awaiting_supplement", "under_assessment"]
-
 cases = []
 for i in range(100):
     employee = random.choice(employees)
-    supplements = random.choice([0, 0, 0, 1, 1, 2])        # antal gange sendt retur
-    health_economic_model = random.choice([0, 1])          # kræver sundhedsøkonomisk model (1 = ja)
-    expert_committee_meeting_2 = random.choice([0, 0, 1])  # krævede et andet fagudvalgsmøde (1 = ja)
-    application_date = date(2026, 1, 1) + timedelta(days=random.randint(0, 540))
-    # Rådsmødet ligger ca. 18 uger efter ansøgningen, plus 2 uger pr. supplering.
-    council_meeting_date = application_date + timedelta(weeks=18 + 2 * supplements)
-
-    # Vores antagelse om timeforbrug: hver ekstra opgave koster timer, plus lidt tilfældig støj.
-    hours = (40 + 15 * supplements + 35 * health_economic_model
-             + 25 * expert_committee_meeting_2 + random.randint(-10, 10))
-
-    # Er rådsmødet overstået, er sagen afsluttet, og timeforbruget kendt.
-    # Ellers er sagen åben, og timerne skal forudsiges af modellen.
-    finished = council_meeting_date < TODAY
+    status = random.choice(rules.STATUSES)
+    # Afventer ansøgning: aftalt indsendelse fra lidt før i dag til et par måneder frem,
+    # så nogle sager har overskredet fristen. Andre sager har allerede sendt.
+    if status == "awaiting_application":
+        application_date = TODAY + timedelta(days=random.randint(-20, 80))
+    else:
+        application_date = TODAY - timedelta(days=random.randint(10, 120))
+    meeting = random.choice(upcoming) if status == "meeting_scheduled" else None
+    council_meeting_date = date.fromisoformat(meeting["council_meeting_date"]) if meeting else None
+    deadline = timeline.deadline(status, application_date, council_meeting_date)   # samme regel som appen
     cases.append({
         "case_id": i + 1,
         "reference": f"MAP-{i + 1:03d}",
         "applicant": random.choice(APPLICANTS),
         "medicine": f"Lægemiddel {chr(65 + i % 26)}{i + 1}",
-        "department": employee["department"],
-        "employee_id": employee["employee_id"],
-        "status": "meeting_scheduled" if finished else random.choice(OPEN_STATUSES),
         "application_date": application_date.isoformat(),
-        "council_meeting_date": council_meeting_date.isoformat(),
-        "supplements": supplements,
-        "health_economic_model": health_economic_model,
-        "expert_committee_meeting_2": expert_committee_meeting_2,
-        "actual_hours": hours if finished else "",          # tom = endnu ikke kendt
+        "status": status,
+        "status_text": STATUS_TEXT[status],
+        "status_order": rules.STATUSES.index(status) + 1,   # 1-5 i procesrækkefølge
+        "next_activity": timeline.next_activity(status),
+        "deadline": deadline.isoformat() if deadline else "",
+        "meeting_id": meeting["meeting_id"] if meeting else "",
+        "employee_id": employee["employee_id"],
+        "department": employee["department"],
+        **workload(),
     })
+
+# ---------- 200 afsluttede sager med kendt timeforbrug (kun til ML) ----------
+history = []
+for i in range(200):
+    w = workload()
+    history.append({"department": random.choice(DEPARTMENTS), **w, "actual_hours": hours(w)})
 
 
 def save(name, rows):
@@ -71,6 +107,9 @@ def save(name, rows):
         writer.writerows(rows)
 
 
-save("employees.csv", employees)
 save("cases.csv", cases)
-print(f"Gemte {len(employees)} medarbejdere og {len(cases)} sager i {FOLDER}")
+save("meetings.csv", meetings)
+save("employees.csv", employees)
+save("history.csv", history)
+print(f"Gemte {len(cases)} sager, {len(meetings)} rådsmøder, {len(employees)} medarbejdere "
+      f"og {len(history)} afsluttede sager i {FOLDER}")
