@@ -59,14 +59,29 @@ En sag med én supplering og sundhedsøkonomisk model forventes altså at tage c
 
 ---
 
-## 3. Byg dashboardet i Power BI Desktop
+## 3. Åbn det færdige dashboard
 
-### 3.1 Hent data
+Dashboardet ligger klar som et Power BI-projekt i `powerbi/`.
+
+1. Dobbeltklik på `powerbi/Medicinraadet.pbip`, så åbner Power BI Desktop det.
+2. Klik **Opdater** (eller "Refresh now" i den gule bjælke), så hentes de tre CSV-filer.
+
+Projektet indeholder datamodellen (tabeller, relationer og målinger) og rapportsiden "Ressourcer" med fire nøgletal, to søjlediagrammer, en afdelingsfilter og en tabel over åbne sager.
+
+**Ligger projektet et andet sted?** Stien til CSV-filerne står i parameteren `DataFolder`. Ret den under **Transformér data → Administrer parametre**, så den peger på din `analyse\data\`-mappe (husk `\` til sidst).
+
+**Hvorfor .pbip og ikke .pbix?** En `.pbip` er tekstfiler (JSON), så Git kan vise ændringerne. En `.pbix` er én binær fil, som Git ikke kan læse.
+
+Afsnit 4 forklarer, hvordan man bygger det samme selv fra bunden, hvis man vil vise det til eksamen.
+
+## 4. Byg dashboardet selv i Power BI Desktop
+
+### 4.1 Hent data
 1. **Hent data → Tekst/CSV** og vælg `analyse/data/employees.csv`. Klik **Indlæs**.
 2. Gentag for `cases.csv` og `forecast.csv`.
 3. Tjek datatyper under **Transformér data**: `application_date` og `council_meeting_date` skal være *Dato*, og alle tal skal være *Heltal*. Tomme `actual_hours` er normale.
 
-### 3.2 Relationer (Modelvisning)
+### 4.2 Relationer (Modelvisning)
 | Fra | Til | Type |
 |---|---|---|
 | `cases[employee_id]` | `employees[employee_id]` | Mange-til-én |
@@ -74,7 +89,7 @@ En sag med én supplering og sundhedsøkonomisk model forventes altså at tage c
 
 Brug altid `employees[department]` og `employees[employee_name]` til at gruppere. Så passer kapaciteten, fordi den ligger i employees-tabellen.
 
-### 3.3 Målinger (DAX)
+### 4.3 Målinger (DAX)
 Opret dem med **Ny måling**:
 
 ```DAX
@@ -87,7 +102,7 @@ Brugte timer = SUM(cases[actual_hours])
 
 Formatér `Belastning` som procent.
 
-### 3.4 Visuals
+### 4.4 Visuals
 1. **Fire kort** øverst: Åbne sager, Forventede timer, Kapacitet og Belastning.
 2. **Grupperet søjlediagram pr. medarbejder:** akse `employees[employee_name]`, værdier `Forventede timer` og `Kapacitet`.
 3. **Grupperet søjlediagram pr. afdeling:** akse `employees[department]`, værdier `Forventede timer` og `Kapacitet`.
@@ -95,7 +110,7 @@ Formatér `Belastning` som procent.
 5. **Udsnitsværktøj (slicer):** `employees[department]`.
 6. **Betinget formatering:** farv `Belastning` rød over 100 %.
 
-### 3.5 Det burde du se
+### 4.5 Det burde du se
 | Tal | Værdi |
 |---|---|
 | Åbne sager | 65 |
@@ -108,8 +123,8 @@ Konklusionen til eksamen kunne være, at Neurologi bør have flere medarbejdere 
 
 ---
 
-## 4. Opdatér data
+## 5. Opdatér data
 Kør de to scripts igen, og tryk **Opdater** i Power BI. Da `random.seed(42)` og en fast dato bruges, giver scripts altid de samme filer.
 
-## 5. Forbindelse til den rigtige database (senere)
+## 6. Forbindelse til den rigtige database (senere)
 I dag bruger Power BI de fake CSV-filer. Webappens PostgreSQL har endnu ingen medarbejder eller timer på sagerne. Vil man koble Power BI på den rigtige database, skal sagen have en tildelt medarbejder, og det kræver en udvidelse af den fælles kontrakt.

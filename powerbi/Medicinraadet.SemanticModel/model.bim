@@ -1,0 +1,247 @@
+{
+  "compatibilityLevel": 1567,
+  "model": {
+    "culture": "da-DK",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "expressions": [
+      {
+        "name": "DataFolder",
+        "kind": "m",
+        "expression": "\"C:\\Users\\nickl\\Desktop\\Kea\\Sem6\\Eksamen\\6Sem-gruppe9-upload\\medicinraadet\\analyse\\data\\\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      }
+    ],
+    "tables": [
+      {
+        "name": "employees",
+        "columns": [
+          {
+            "name": "employee_id",
+            "dataType": "int64",
+            "sourceColumn": "employee_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "employee_name",
+            "dataType": "string",
+            "sourceColumn": "employee_name",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "department",
+            "dataType": "string",
+            "sourceColumn": "department",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "capacity_hours",
+            "dataType": "int64",
+            "sourceColumn": "capacity_hours",
+            "summarizeBy": "sum"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "employees",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(DataFolder & \"employees.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"employee_id\", Int64.Type}, {\"employee_name\", type text}, {\"department\", type text}, {\"capacity_hours\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Kapacitet",
+            "expression": "SUM(employees[capacity_hours])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Belastning",
+            "expression": "DIVIDE([Forventede timer], [Kapacitet])",
+            "formatString": "0%"
+          }
+        ]
+      },
+      {
+        "name": "cases",
+        "columns": [
+          {
+            "name": "case_id",
+            "dataType": "int64",
+            "sourceColumn": "case_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "reference",
+            "dataType": "string",
+            "sourceColumn": "reference",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "applicant",
+            "dataType": "string",
+            "sourceColumn": "applicant",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "medicine",
+            "dataType": "string",
+            "sourceColumn": "medicine",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "department",
+            "dataType": "string",
+            "sourceColumn": "department",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "employee_id",
+            "dataType": "int64",
+            "sourceColumn": "employee_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "status",
+            "dataType": "string",
+            "sourceColumn": "status",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "application_date",
+            "dataType": "dateTime",
+            "sourceColumn": "application_date",
+            "summarizeBy": "none",
+            "formatString": "yyyy-mm-dd"
+          },
+          {
+            "name": "council_meeting_date",
+            "dataType": "dateTime",
+            "sourceColumn": "council_meeting_date",
+            "summarizeBy": "none",
+            "formatString": "yyyy-mm-dd"
+          },
+          {
+            "name": "supplements",
+            "dataType": "int64",
+            "sourceColumn": "supplements",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "health_economic_model",
+            "dataType": "int64",
+            "sourceColumn": "health_economic_model",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "expert_committee_meeting_2",
+            "dataType": "int64",
+            "sourceColumn": "expert_committee_meeting_2",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "actual_hours",
+            "dataType": "int64",
+            "sourceColumn": "actual_hours",
+            "summarizeBy": "sum"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "cases",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(DataFolder & \"cases.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"case_id\", Int64.Type}, {\"reference\", type text}, {\"applicant\", type text}, {\"medicine\", type text}, {\"department\", type text}, {\"employee_id\", Int64.Type}, {\"status\", type text}, {\"application_date\", type date}, {\"council_meeting_date\", type date}, {\"supplements\", Int64.Type}, {\"health_economic_model\", Int64.Type}, {\"expert_committee_meeting_2\", Int64.Type}, {\"actual_hours\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Brugte timer",
+            "expression": "SUM(cases[actual_hours])",
+            "formatString": "#,0"
+          }
+        ]
+      },
+      {
+        "name": "forecast",
+        "columns": [
+          {
+            "name": "case_id",
+            "dataType": "int64",
+            "sourceColumn": "case_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "predicted_hours",
+            "dataType": "int64",
+            "sourceColumn": "predicted_hours",
+            "summarizeBy": "sum"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "forecast",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(DataFolder & \"forecast.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"case_id\", Int64.Type}, {\"predicted_hours\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Forventede timer",
+            "expression": "SUM(forecast[predicted_hours])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Åbne sager",
+            "expression": "COUNTROWS(forecast)",
+            "formatString": "#,0"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "cases_employees",
+        "fromTable": "cases",
+        "fromColumn": "employee_id",
+        "toTable": "employees",
+        "toColumn": "employee_id"
+      },
+      {
+        "name": "forecast_cases",
+        "fromTable": "forecast",
+        "fromColumn": "case_id",
+        "toTable": "cases",
+        "toColumn": "case_id",
+        "fromCardinality": "one",
+        "crossFilteringBehavior": "bothDirections"
+      }
+    ]
+  }
+}
