@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!-- Dashboard med tre nøgletal fra GET /dashboard. Logikken ligger i app.js. -->
+<html lang="da">
+<head>
+  <meta charset="UTF-8">
+  <title>Medicinrådet · Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav><a href="index.html">Sager</a> · <a href="dashboard.html">Dashboard</a></nav>
+  <h1>Dashboard</h1>
+  <p id="error" class="error"></p>
+
+  <div id="dashboard" class="cards">
+    <div class="card"><span id="cases-at-risk">-</span>Sager i risiko for at misse rådsmødet</div>
+    <div class="card"><span id="overdue-deadlines">-</span>Overskredne frister</div>
+  </div>
+
+  <h2>Belægning pr. rådsmøde</h2>
+  <table>
+    <thead><tr><th>Rådsmøde</th><th>Antal sager</th></tr></thead>
+    <tbody id="meeting-load"></tbody>
+  </table>
+
+  <script src="app.js"></script>
+</body>
+</html>

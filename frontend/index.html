@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!-- Sagsoversigt og sagsdetaljer for sekretariatets koordinator. Logikken ligger i app.js. -->
+<html lang="da">
+<head>
+  <meta charset="UTF-8">
+  <title>Medicinrådet · Sager</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav><a href="index.html">Sager</a> · <a href="dashboard.html">Dashboard</a></nav>
+  <h1>Sager</h1>
+
+  <!-- Fejl fra API'et vises her på dansk -->
+  <p id="error" class="error"></p>
+
+  <!-- Opret sag: sender POST /sager -->
+  <form id="create-form">
+    <input name="reference" placeholder="Reference (fx MAP-001)" required>
+    <input name="applicant" placeholder="Ansøger" required>
+    <input name="medicine" placeholder="Lægemiddel" required>
+    <label>Aftalt indsendelse <input name="application_date" type="date"></label>
+    <button>Opret sag</button>
+  </form>
+
+  <!-- Sagsoversigt: udfyldes fra GET /sager. Klik på en række for at se detaljer. -->
+  <table>
+    <thead><tr><th>Reference</th><th>Lægemiddel</th><th>Status</th><th>Næste aktivitet</th><th>Frist</th></tr></thead>
+    <tbody id="case-rows"></tbody>
+  </table>
+
+  <!-- Sagsdetaljer: vises når en sag er valgt -->
+  <section id="details" hidden>
+    <h2 id="details-title"></h2>
+    <p id="details-info"></p>
+    <div id="actions"></div>
+    <h3>Historik</h3>
+    <ul id="history"></ul>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
