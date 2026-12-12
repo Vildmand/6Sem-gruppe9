@@ -105,6 +105,7 @@ Koordinatoren trykker **"Godkend materiale"** på sag 1.
 - Findes `analyse/model.joblib`, bruges den trænede ML-model (`method = "model"`).
 - Mangler filen, bruges `rule_score()`, som er en simpel regel (`method = "rule"`). Så virker appen altid, også uden ML.
 - `at_risk` er `True`, når scoren er mindst 0,5.
+- Har sagen ingen frist, regner `service.py` slet ikke risiko. Svaret bliver `risk_score: null`, `at_risk: null` og `method: "none"`, og frontend viser "kan ikke vurderes". Vi gætter hellere ikke end at kalde en ukendt sag for lav risiko.
 
 ### 4.2 Database (`app/database/`)
 
@@ -138,12 +139,13 @@ Koordinatoren trykker **"Godkend materiale"** på sag 1.
 - `save_change(db, case, event_type)` gemmer **tre ting i én transaktion**: sagen, én hændelse og én outbox-række (`pending`, 0 forsøg, ingen journalreference).
 - `flush()` sender ændringerne til databasen, så vi får id'er (case_id, event_id). Først `commit()` gør dem permanente.
 - Fejler noget før `commit()`, bliver **alle tre** rullet tilbage. Testen `test_fejl_foer_commit_ruller_alt_tilbage` viser det.
+- Kolonnen `reference` er UNIQUE. Hvis to oprettelser med samme reference kommer samtidig og begge når forbi tjekket i service, afviser databasen den ene. `save_change` fanger fejlen (`IntegrityError`) og laver den om til `ValueError("Referencen findes allerede")`, altså 409.
 
 **Hvorfor outbox?** Hvis vi kaldte GetOrganized direkte, mens sagen blev gemt, kunne to ting gå galt. Sagen kunne blive gemt, mens journaliseringen fejlede, eller omvendt. Med outbox gemmes "der skal journaliseres" i samme transaktion som ændringen. Derfor bliver intet glemt, og en worker kan prøve igen, hvis GetOrganized er nede. En gemt sag og en journaliseret hændelse er altså to særskilte ting.
 
 **Til workeren**
 - `fetch_pending_outbox()` returnerer alle hændelser, der stadig er `pending`.
-- `record_delivery(event_id, journal_reference=None)` registrerer ét forsøg. Med en journalreference sættes `sent`. Uden reference er det en fejl, og efter **tredje** fejl sættes `failed`. Forsøgene tælles altid. Sagens status ændres aldrig.
+- `record_delivery(event_id, journal_reference=None)` registrerer ét forsøg. Med en journalreference sættes `sent`. Uden reference er det en fejl, og efter **tredje** fejl sættes `failed`. Forsøgene tælles altid. Sagens status ændres aldrig. En ukendt hændelse giver `KeyError`, og en levering der allerede er `sent` eller `failed`, giver `ValueError`, så en afsluttet levering ikke kan overskrives.
 
 **Fra række til JSON**
 - `case_to_dict`, `meeting_to_dict` og `event_to_dict` laver databaserækker om til dicts med præcis kontraktens feltnavne. Datoer bliver til `"YYYY-MM-DD"`, og tidspunkter bliver til `"YYYY-MM-DDTHH:MM:SSZ"`, hvor Z betyder UTC.
@@ -191,12 +193,12 @@ Svaret (label) er `missed_meeting` (0 eller 1). Det beregnes med vores antagelse
 1. Læs CSV'en ind som X (features) og y (svar).
 2. Del i 80 % træning og 20 % test, så vi måler på sager, modellen ikke har set.
 3. Træn en **logistisk regression**. Det er en simpel model, der giver en sandsynlighed mellem 0 og 1.
-4. Udskriv præcisionen (cirka 84 %).
-5. Gem modellen som `analyse/model.joblib`. Den committes ikke, men Dockerfile træner den under build.
+4. Udskriv **accuracy**, dvs. andelen af testsager modellen gætter rigtigt (cirka 84 %). Det er ikke det samme som *precision*, som kun ser på de sager, modellen siger er i risiko.
+5. Gem modellen som `analyse/model.joblib`. Den committes ikke og trænes ikke i Docker. Uden filen bruger appen den simple regel, så demoen altid virker. Vil man vise ML, kører man de to scripts lokalt først.
 
 **Brug i appen:** `service._risk()` regner de tre features ud for en rigtig sag ud fra fristen, antal `supplement_requested`-hændelser og status. Derefter kalder den `risk.predict()`.
 
-**Ærlig begrænsning (godt at sige til eksamen):** Modellen lærer kun vores egen antagelse tilbage, fordi data er syntetiske. Pointen er at vise hele kæden fra data til træning, model og brug i appen. Med rigtige historiske sager fra Medicinrådet kunne samme kode trænes på virkelige data.
+**Ærlig begrænsning (godt at sige til eksamen):** Modellen lærer kun vores egen antagelse tilbage, fordi data er syntetiske. De 84 % siger derfor intet om rigtige sager. Pointen er at vise hele kæden fra data til træning, model og brug i appen. Med rigtige historiske sager fra Medicinrådet kunne samme kode trænes på virkelige data.
 
 ### 4.5 Frontend (`frontend/`)
 
@@ -207,7 +209,8 @@ Svaret (label) er `missed_meeting` (0 eller 1). Det beregnes med vores antagelse
   - `api(path, method, body)` er ét sted til alle kald. Ved fejl vises en dansk besked: 404 "findes ikke", 409 serverens egen tekst og 422 "Udfyld felterne korrekt".
   - `loadCases()` henter `GET /sager` og tegner tabellen.
   - `createCase()` sender formularen som `POST /sager`.
-  - `showCase(id)` henter sag, historik og risiko og viser **kun de knapper, som status tillader**.
+  - `showCase(id)` henter sag, historik og risiko og viser **kun de knapper, som status tillader**. Risiko hentes, så sagen stadig vises, hvis kaldet mangler. Har brugeren klikket på en anden sag, mens svarene var undervejs, stopper funktionen, så den gamle sag aldrig overskriver den nye.
+  - Kan API'et slet ikke nås, vises "Kan ikke få kontakt til API'et".
   - `loadDashboard()` henter `GET /dashboard`.
   - `textContent` bruges i stedet for `innerHTML`, så tekst fra brugeren aldrig kan køre som kode (beskyttelse mod XSS).
 
@@ -218,18 +221,20 @@ Svaret (label) er `missed_meeting` (0 eller 1). Det beregnes med vores antagelse
 | `test_domain.py` | Hele forløbet, alle ulovlige overgange (automatisk fundet), næste aktivitet og frist for alle fem statusser, overskredet frist | Nej |
 | `test_service.py` | Opret og hent, trimning, dublet (409), ukendt sag (404), rollback, **hele accepttesten** inkl. workerens fejl og genforsøg, tre fejl giver `failed`, risiko og dashboard | Ja |
 
-`test_service.py` sletter og genopretter tabellerne før hver test, så testene ikke påvirker hinanden.
+Hver test i `test_service.py` får sin egen midlertidige SQLite-fil (pytests `tmp_path`). Testene kan derfor aldrig slette data i den database, som `DATABASE_URL` peger på, og de påvirker ikke hinanden.
 
 ### 4.7 Docker
 
-- `Dockerfile` bygger ét image med Python 3.12. Det installerer pakkerne, kopierer koden og træner ML-modellen. Som standard starter det API'et på port 8000.
+- `Dockerfile` bygger ét image med Python 3.12. Det installerer pakkerne, og kopierer koden. ML-modellen trænes ikke i imaget, så appen bruger den simple regel. Som standard starter det API'et på port 8000.
 - `compose.yaml` starter fire containere:
   - `db`: PostgreSQL 16 på port 5432 med en healthcheck, så de andre venter, til databasen er klar.
   - `api`: FastAPI på port 8000.
   - `worker`: samme image, men kører `python -m app.worker`.
   - `frontend`: nginx, der serverer mappen `frontend/` på port 3000.
 - Brugernavn og adgangskode kan sættes i en lokal `.env`-fil, som ikke committes.
-- `.dockerignore` holder `.venv`, databaser og genererede filer ude af imaget.
+- `.dockerignore` holder `.venv`, `.env`, databaser og genererede filer ude af imaget.
+- Databasens filer ligger i det navngivne volumen `pgdata`, så data overlever en genstart. `docker compose down -v` sletter dem.
+- Portene er bundet til `127.0.0.1`, så kun ens egen computer kan nå dem.
 
 ---
 
@@ -274,13 +279,6 @@ python analyse/generate_data.py
 python analyse/train_model.py
 ```
 
-**Kør testene mod PostgreSQL** (kræver at Docker Desktop kører):
-```powershell
-docker compose up -d db
-$env:DATABASE_URL = "postgresql+psycopg://medicinraadet:medicinraadet@localhost:5432/medicinraadet"
-pytest -v
-```
-
 **Start hele løsningen:**
 ```powershell
 docker compose up --build
@@ -318,4 +316,6 @@ docker compose exec db psql -U medicinraadet -c "select * from outbox;"
 
 **Hvorfor logistisk regression?** Den er simpel, hurtig og giver en sandsynlighed, som er let at forklare. Til en MVP er det vigtigere at vise hele ML-kæden end at have den mest avancerede model.
 
-**Hvad mangler før produktion?** Rigtige integrationer til MAP og GetOrganized, login og roller, fulde 18-ugers frister med helligdage og clock-stop, ML trænet på rigtige data og automatisk udrulning.
+**Hvad sker der, hvis to koordinatorer ændrer samme sag samtidig?** Det håndterer MVP'en ikke. Begge kan læse samme status, før den ene gemmer. I produktion ville man låse rækken (`SELECT ... FOR UPDATE`). Vi har valgt det fra for at holde koden enkel, da demoen kun har én bruger.
+
+**Hvad mangler før produktion?** Rækkelåsning ved samtidige ændringer, rigtige integrationer til MAP og GetOrganized, login og roller, fulde 18-ugers frister med helligdage og clock-stop, ML trænet på rigtige data og automatisk udrulning.
