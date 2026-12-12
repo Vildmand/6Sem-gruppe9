@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Hemmeligheder og lokale filer
+.env
+.env.*
+*.db
+
+# Trænet model (genereres lokalt)
+analyse/model.joblib
