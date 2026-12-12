@@ -107,8 +107,10 @@ def get_history(case_id):
 
 def _risk(db, case):
     """Beregn risikoen for én sag ud fra de tre tal modellen er trænet på."""
-    # Dage til fristen. Uden frist antager vi god tid (60 dage).
-    days_left = (case.deadline - date.today()).days if case.deadline else 60
+    # Uden frist har vi ingen dato at regne ud fra. Så gætter vi ikke, men svarer "kan ikke vurderes".
+    if case.deadline is None:
+        return {"case_id": case.case_id, "risk_score": None, "at_risk": None, "method": "none"}
+    days_left = (case.deadline - date.today()).days      # dage til fristen
     # Hvor mange gange er ansøgningen sendt retur?
     supplements = sum(e.event_type == "supplement_requested" for e in repo.list_events(db, case.case_id))
     # Hvor langt er sagen nået (0-4)?
@@ -118,7 +120,7 @@ def _risk(db, case):
 
 
 def get_risk(case_id):
-    """GET /sager/{id}/risiko: risikerer sagen at misse sit rådsmøde?"""
+    """GET /sager/{id}/risiko: demoscore for om sagen risikerer at misse sin frist (syntetiske data)."""
     with repo.new_session() as db:
         return _risk(db, repo.get_case(db, case_id))
 
@@ -132,6 +134,6 @@ def get_dashboard():
                         for m in repo.list_meetings(db)]
         return {
             "meeting_load": meeting_load,
-            "cases_at_risk": sum(_risk(db, c)["at_risk"] for c in cases),
+            "cases_at_risk": sum(_risk(db, c)["at_risk"] is True for c in cases),   # "kan ikke vurderes" tæller ikke med
             "overdue_deadlines": sum(timeline.is_overdue(c.deadline) for c in cases),
         }

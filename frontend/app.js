@@ -15,8 +15,15 @@ const STATUS_TEXT = {
 async function api(path, method = "GET", body = null) {
   const options = { method, headers: { "Content-Type": "application/json" } };
   if (body) options.body = JSON.stringify(body);
-  const response = await fetch(API + path, options);
-  const data = await response.json();
+  let response, data;
+  try {
+    response = await fetch(API + path, options);
+    data = await response.json();
+  } catch (error) {
+    // Ingen forbindelse eller intet JSON-svar, fx hvis API'et ikke kører.
+    document.getElementById("error").textContent = "Kan ikke få kontakt til API'et. Prøv igen.";
+    throw error;
+  }
   if (!response.ok) {
     const messages = { 404: "Sagen eller mødet findes ikke", 422: "Udfyld felterne korrekt" };
     // 409 har allerede en dansk tekst fra service.py (fx "Referencen findes allerede").
@@ -74,18 +81,28 @@ async function createCase(event) {
 
 // ---------- Sagsdetaljer (index.html) ----------
 
+// Risiko som tekst. null = kaldet findes ikke, risk_score null = sagen har ingen frist at regne ud fra.
+function riskText(risk) {
+  if (!risk) return "ikke tilgængelig";
+  if (risk.risk_score === null) return "kan ikke vurderes";
+  return `${Math.round(risk.risk_score * 100)} % (demo)${risk.at_risk ? " – i risiko" : ""}`;
+}
+
 async function showCase(caseId) {
   selectedId = caseId;
   const c = await api(`/sager/${caseId}`);
   const history = await api(`/sager/${caseId}/historik`);
-  const risk = await api(`/sager/${caseId}/risiko`);
+  // Risiko er en udvidelse. Mangler kaldet eller fejler det, viser vi sagen alligevel.
+  const risk = await fetch(`${API}/sager/${caseId}/risiko`).then(r => r.ok ? r.json() : null).catch(() => null);
+  // Har brugeren klikket på en anden sag imens, så stop her, så vi ikke viser den forkerte sag.
+  if (selectedId !== caseId) return;
 
   document.getElementById("details").hidden = false;
   document.getElementById("details-title").textContent = `${c.reference} · ${c.medicine}`;
   document.getElementById("details-info").textContent =
     `Ansøger: ${c.applicant} · Status: ${STATUS_TEXT[c.status]} · Næste: ${c.next_activity}` +
     ` · Frist: ${c.deadline ?? "-"} · Rådsmøde: ${c.meeting_id ?? "-"}` +
-    ` · Risiko: ${Math.round(risk.risk_score * 100)} %${risk.at_risk ? " (i risiko)" : ""}`;
+    ` · Risiko: ${riskText(risk)}`;
 
   // Kun de handlinger som den aktuelle status tillader.
   const actions = document.getElementById("actions");
@@ -100,7 +117,9 @@ async function showCase(caseId) {
   }
   if (c.status === "under_assessment") {
     const select = document.createElement("select");
-    for (const m of await api("/raadsmoeder")) select.add(new Option(m.council_meeting_date, m.meeting_id));
+    const meetings = await api("/raadsmoeder");
+    if (selectedId !== caseId) return;            // samme tjek: brugeren kan have skiftet sag
+    for (const m of meetings) select.add(new Option(m.council_meeting_date, m.meeting_id));
     actions.append(select, button("Tilknyt rådsmøde",
       () => api(`/sager/${caseId}/raadsmoede`, "POST", { meeting_id: Number(select.value) })));
   }
