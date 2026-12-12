@@ -4,6 +4,7 @@ import os
 from datetime import date
 
 from sqlalchemy import create_engine
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database.models import Base, Case, Event, Meeting, Outbox
@@ -78,7 +79,13 @@ def save_change(db, case, event_type):
     flush() sender ændringerne til databasen (så vi får id'er), men først commit()
     gør dem permanente. Fejler noget før commit, rulles alle tre skrivninger tilbage."""
     db.add(case)
-    db.flush()                                    # nu har sagen et case_id
+    try:
+        db.flush()                                # nu har sagen et case_id
+    except IntegrityError:
+        # Databasen afviser en dublet på reference (UNIQUE). Det kan ske, hvis to
+        # oprettelser kommer samtidig og begge når forbi tjekket i service.py.
+        db.rollback()
+        raise ValueError("Referencen findes allerede")
     event = Event(case_id=case.case_id, event_type=event_type)
     db.add(event)
     db.flush()                                    # nu har hændelsen et event_id
@@ -104,6 +111,10 @@ def record_delivery(event_id, journal_reference=None):
     Efter tredje mislykkede forsøg sættes 'failed'. Sagens status røres aldrig."""
     with new_session() as db:
         outbox = db.get(Outbox, event_id)
+        if outbox is None:
+            raise KeyError("Hændelsen findes ikke i outbox")
+        if outbox.delivery_status != "pending":
+            raise ValueError("Leveringen er allerede afsluttet")   # sent/failed røres ikke igen
         outbox.attempts += 1
         if journal_reference:
             outbox.delivery_status = "sent"

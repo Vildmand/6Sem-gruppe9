@@ -1,20 +1,25 @@
-# Tests af service.py og repository.py mod en rigtig database.
-# Uden DATABASE_URL bruges en lokal SQLite-fil (test.db). Kør med: pytest
-import os
-
-os.environ.setdefault("DATABASE_URL", "sqlite:///./test.db")   # skal sættes FØR app importeres
+# Tests af service.py og repository.py mod en rigtig (SQLite-)database. Kør med: pytest
+# Hver test får sin egen midlertidige databasefil, så testene aldrig kan slette
+# data i den database, som DATABASE_URL peger på.
+from datetime import date
 
 import pytest
+from sqlalchemy import create_engine
 
 from app import service
 from app.database import models, repository as repo
 
 
 @pytest.fixture(autouse=True)
-def tom_database():
-    """Hver test starter med en tom database, hvor kun testmøde 7 er indlæst."""
-    models.Base.metadata.drop_all(repo.engine)
+def tom_database(monkeypatch, tmp_path):
+    """Hver test starter med en tom database, hvor kun testmøde 7 er indlæst.
+    tmp_path er en midlertidig mappe fra pytest. monkeypatch skifter repository'ets
+    engine ud med en ny database i den mappe, kun mens testen kører."""
+    engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}")
+    monkeypatch.setattr(repo, "engine", engine)
     repo.init_db()
+    yield
+    engine.dispose()                                     # luk forbindelsen igen
 
 
 def opret():
@@ -98,10 +103,27 @@ def test_tre_fejl_giver_failed():
 
 
 def test_risiko_og_dashboard():
-    case_id = opret()["case_id"]
-    result = service.get_risk(case_id)
+    # Sag med frist: kan vurderes.
+    result = service.get_risk(opret()["case_id"])
     assert set(result) == {"case_id", "risk_score", "at_risk", "method"}
     assert 0 <= result["risk_score"] <= 1
+    # Sag uden frist: kan ikke vurderes (ingen gæt).
+    no_deadline = service.create_case("MAP-002", "Demo Pharma", "Test B")["case_id"]
+    assert service.get_risk(no_deadline)["method"] == "none"
     dashboard = service.get_dashboard()
     assert dashboard["meeting_load"] == [{"meeting_id": 7, "council_meeting_date": "2027-05-21", "cases": 0}]
-    assert dashboard["overdue_deadlines"] == 0
+    # MAP-001 har frist 2027-01-15. Om den er overskredet afhænger af dagens dato.
+    assert dashboard["overdue_deadlines"] == (1 if date.today() > date(2027, 1, 15) else 0)
+
+
+def test_afsluttet_levering_kan_ikke_overskrives():
+    opret()
+    event_id = repo.fetch_pending_outbox()[0]["event_id"]
+    repo.record_delivery(event_id, "GO-1")
+    with pytest.raises(ValueError):                     # allerede sent
+        repo.record_delivery(event_id)
+
+
+def test_ukendt_levering():
+    with pytest.raises(KeyError):
+        repo.record_delivery(999)
