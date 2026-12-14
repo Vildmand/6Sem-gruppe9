@@ -1,0 +1,77 @@
+from datetime import date, datetime
+from pydantic import BaseModel, StringConstraints
+from typing import Annotated
+
+
+# Genanvendelig datatype, der fjerner overflødige mellemrum i starten og slutningen af en tekst og sikrer, at teksten ikke er tom.
+NonEmptyString = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1)
+]
+
+
+# ---------- Request-modeller (indgående data) ----------
+# Definerer og validerer de data, som frontend og eksterne
+# systemer sender til API'et gennem HTTP-requests.
+
+
+class CaseCreate(BaseModel):
+    # De nødvendige oplysninger til oprettelse af en sag.
+    reference: NonEmptyString
+    applicant: NonEmptyString
+    medicine: NonEmptyString
+
+    # Ansøgningsdatoen er valgfri og kan derfor være None.
+    application_date: date | None = None
+
+
+class ApplicationValidation(BaseModel):
+    # Angiver, om ansøgningsmaterialet er godkendt.
+    # True = godkendt, False = ikke godkendt.
+    approved: bool
+
+
+class MeetingAssignment(BaseModel):
+    # Identificerer det rådsmøde, som sagen skal tilknyttes.
+    meeting_id: int
+
+
+# ---------- Response-modeller (udgående data) ----------
+# Definerer strukturen på de data, som API'et returnerer.
+# Modellerne fungerer som DTO'er (Data Transfer Objects)
+# og følger gruppens fælles API-kontrakt.
+
+
+class Case(BaseModel):
+    # Den samlede repræsentation af en lægemiddelsag.
+    case_id: int
+    reference: str
+    applicant: str
+    medicine: str
+    application_date: date | None
+
+    # Oplysninger om sagens aktuelle tilstand,
+    # som håndteres af den underliggende forretningslogik.
+    status: str
+    next_activity: str
+    deadline: date | None
+
+    # Kan være None, hvis sagen endnu ikke er
+    # blevet tilknyttet et rådsmøde.
+    meeting_id: int | None
+
+
+class Meeting(BaseModel):
+    # Repræsenterer et rådsmøde med ID og mødedato.
+    meeting_id: int
+    council_meeting_date: date
+
+
+class Event(BaseModel):
+    # Repræsenterer en hændelse i sagens historik.
+    event_id: int
+    case_id: int
+    event_type: str
+
+    # Tidspunktet for registreringen af hændelsen.
+    created_at: datetime

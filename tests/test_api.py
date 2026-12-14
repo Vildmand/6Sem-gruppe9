@@ -1,0 +1,236 @@
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+
+from app.main import app
+from app.database import repository
+
+
+# Opretter en isoleret testdatabase før hver test.
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+
+    # Opretter en midlertidig SQLite-database.
+    test_engine = create_engine(
+        f"sqlite:///{tmp_path / 'test.db'}"
+    )
+
+    # Erstatter repositorys normale databaseforbindelse.
+    monkeypatch.setattr(repository, "engine", test_engine)
+
+    # Starter FastAPI i et isoleret testmiljø.
+    with TestClient(app) as test_client:
+        yield test_client
+
+    # Frigiver databaseforbindelser efter testen.
+    test_engine.dispose()
+
+# Fælles testdata til oprettelse af sager.
+CASE_DATA = {
+    "reference": "MAP-TEST-001",
+    "applicant": "Demo Pharma",
+    "medicine": "Test A",
+    "application_date": "2027-01-15"
+}
+
+
+# Tester succesfuld oprettelse af en sag.
+def test_create_case(client):
+
+    response = client.post("/sager", json=CASE_DATA)
+
+    assert response.status_code == 201
+    assert response.json()["status"] == "awaiting_application"
+    assert response.json()["reference"] == CASE_DATA["reference"]
+
+
+# Tester, at dubletter afvises.
+def test_duplicate_case(client):
+
+    first = client.post("/sager", json=CASE_DATA)
+    second = client.post("/sager", json=CASE_DATA)
+
+    assert first.status_code == 201
+    assert second.status_code == 409
+
+    # Kontrollerer, at der kun er oprettet én sag.
+    assert len(client.get("/sager").json()) == 1
+
+
+# Tester hentning af alle sager.
+def test_list_cases(client):
+
+    client.post("/sager", json=CASE_DATA)
+    response = client.get("/sager")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+
+
+# Tester hentning af en bestemt sag.
+def test_get_case(client):
+
+    created = client.post("/sager", json=CASE_DATA)
+    case_id = created.json()["case_id"]
+
+    response = client.get(f"/sager/{case_id}")
+
+    assert response.status_code == 200
+    assert response.json()["case_id"] == case_id
+
+
+# Tester hentning af en ukendt sag.
+def test_unknown_case(client):
+
+    response = client.get("/sager/999")
+
+    assert response.status_code == 404
+
+
+# Tester Pydantics validering af ugyldigt input.
+def test_invalid_input(client):
+
+    response = client.post(
+        "/sager",
+        json={"reference": ""}
+    )
+
+    assert response.status_code == 422
+
+# Tester det samlede forretningsflow og sagens historik.
+def test_case_workflow(client):
+
+    # Opretter en sag.
+    response = client.post("/sager", json=CASE_DATA)
+    case_id = response.json()["case_id"]
+
+    # Registrerer modtagelse af ansøgning.
+    response = client.post(f"/sager/{case_id}/ansoegning")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ready_for_validation"
+
+    # Anmoder om supplerende materiale.
+    response = client.post(
+        f"/sager/{case_id}/validering",
+        json={"approved": False}
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "awaiting_supplement"
+
+    # Kontrollerer, at en ulovlig statusovergang afvises.
+    response = client.post(
+        f"/sager/{case_id}/validering",
+        json={"approved": True}
+    )
+    assert response.status_code == 409
+
+    # Registrerer modtagelse af supplerende materiale.
+    response = client.post(f"/sager/{case_id}/ansoegning")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ready_for_validation"
+
+    # Godkender ansøgningsmaterialet.
+    response = client.post(
+        f"/sager/{case_id}/validering",
+        json={"approved": True}
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "under_assessment"
+
+    # Kontrollerer, at rådsmødet findes.
+    response = client.get("/raadsmoeder")
+    assert response.status_code == 200
+    assert any(
+        meeting["meeting_id"] == 7
+        for meeting in response.json()
+    )
+
+    # Tildeler sagen et rådsmøde.
+    response = client.post(
+        f"/sager/{case_id}/raadsmoede",
+        json={"meeting_id": 7}
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "meeting_scheduled"
+    assert response.json()["deadline"] == "2027-05-21"
+
+    # Kontrollerer sagens historik.
+    response = client.get(f"/sager/{case_id}/historik")
+    assert response.status_code == 200
+
+    events = response.json()
+
+    # Verificerer antal og rækkefølge af hændelser.
+    assert len(events) == 6
+    assert [event["event_type"] for event in events] == [
+        "request_received",
+        "application_received",
+        "supplement_requested",
+        "application_received",
+        "validation_approved",
+        "meeting_assigned"
+    ]
+
+
+# Tester genforsøg efter en midlertidig leveringsfejl.
+def test_worker_retry(client):
+
+    from app.worker import process_outbox
+    from app.database.models import Outbox
+
+    # Opretter en sag og en tilhørende outbox-hændelse.
+    response = client.post("/sager", json=CASE_DATA)
+    assert response.status_code == 201
+    case_id = response.json()["case_id"]
+
+    # Simulerer et mislykket leveringsforsøg.
+    process_outbox(simulate_failure=True)
+
+    # Kontrollerer, at hændelsen stadig afventer levering.
+    with repository.new_session() as db:
+        row = db.query(Outbox).one()
+
+        assert row.attempts == 1
+        assert row.delivery_status == "pending"
+        assert row.journal_reference is None
+
+    # Gennemfører et succesfuldt genforsøg.
+    process_outbox()
+
+    # Kontrollerer, at leveringen er registreret korrekt.
+    with repository.new_session() as db:
+        row = db.query(Outbox).one()
+
+        assert row.attempts == 2
+        assert row.delivery_status == "sent"
+        assert row.journal_reference == f"GO-{row.event_id}"
+
+    # Kontrollerer, at sagens status ikke er påvirket.
+    response = client.get(f"/sager/{case_id}")
+    assert response.json()["status"] == "awaiting_application"
+
+
+# Tester permanent leveringsfejl efter tre forsøg.
+def test_worker_failed_delivery(client):
+
+    from app.worker import process_outbox
+    from app.database.models import Outbox
+
+    # Opretter en hændelse til journalisering.
+    response = client.post("/sager", json=CASE_DATA)
+    assert response.status_code == 201
+
+    # Simulerer tre mislykkede leveringsforsøg.
+    for _ in range(3):
+        process_outbox(simulate_failure=True)
+
+    # Forsøger normal behandling igen.
+    process_outbox()
+
+    # Kontrollerer, at hændelsen ikke genbehandles.
+    with repository.new_session() as db:
+        row = db.query(Outbox).one()
+
+        assert row.attempts == 3
+        assert row.delivery_status == "failed"
+        assert row.journal_reference is None
