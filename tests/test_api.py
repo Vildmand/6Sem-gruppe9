@@ -2,8 +2,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 
-from app.main import app
 from app.database import repository
+from app.main import app
 
 
 # Opretter en isoleret testdatabase før hver test.
@@ -85,6 +85,8 @@ def test_unknown_case(client):
     response = client.get("/sager/999")
 
     assert response.status_code == 404
+    # Fejlteksten er ren dansk tekst uden ekstra citationstegn.
+    assert response.json()["detail"] == "Sagen findes ikke"
 
 
 # Tester Pydantics validering af ugyldigt input.
@@ -175,8 +177,8 @@ def test_case_workflow(client):
 # Tester genforsøg efter en midlertidig leveringsfejl.
 def test_worker_retry(client):
 
-    from app.worker import process_outbox
     from app.database.models import Outbox
+    from app.worker import process_outbox
 
     # Opretter en sag og en tilhørende outbox-hændelse.
     response = client.post("/sager", json=CASE_DATA)
@@ -213,8 +215,8 @@ def test_worker_retry(client):
 # Tester permanent leveringsfejl efter tre forsøg.
 def test_worker_failed_delivery(client):
 
-    from app.worker import process_outbox
     from app.database.models import Outbox
+    from app.worker import process_outbox
 
     # Opretter en hændelse til journalisering.
     response = client.post("/sager", json=CASE_DATA)

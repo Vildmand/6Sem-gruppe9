@@ -1,14 +1,7 @@
 from fastapi import APIRouter, HTTPException
-from app import service
-from app.api.schemas import (
-    CaseCreate,
-    ApplicationValidation,
-    MeetingAssignment,
-    Case,
-    Meeting,
-    Event
-)
 
+from app import service
+from app.api.schemas import ApplicationValidation, Case, CaseCreate, Event, Meeting, MeetingAssignment
 
 # Opretter en router, som samler API'ets endpoints.
 # Routeren registreres i main.py, så routing og
@@ -57,7 +50,8 @@ def get_case(id: int):
         return service.get_case(case_id=id)
     except KeyError as e:
         # Hvis sagen ikke eksisterer, returneres HTTP 404 Not Found.
-        raise HTTPException(status_code=404, detail=str(e))
+        # e.args[0] giver den rene tekst; str(e) på en KeyError tilføjer citationstegn.
+        raise HTTPException(status_code=404, detail=e.args[0])
 
 
 # Henter alle tilgængelige rådsmøder.
@@ -81,7 +75,7 @@ def receive_application(id: int):
         return service.receive_application(case_id=id)
     except KeyError as e:
         # Sagen eksisterer ikke.
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=404, detail=e.args[0])
     except ValueError as e:
         # Handlingen er i konflikt med sagens aktuelle tilstand.
         raise HTTPException(status_code=409, detail=str(e))
@@ -101,7 +95,7 @@ def validate_application(id: int, data: ApplicationValidation):
         )
     except KeyError as e:
         # Sagen eksisterer ikke.
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=404, detail=e.args[0])
     except ValueError as e:
         # Validering er ikke tilladt i sagens nuværende tilstand.
         raise HTTPException(status_code=409, detail=str(e))
@@ -120,7 +114,7 @@ def assign_meeting(id: int, data: MeetingAssignment):
         )
     except KeyError as e:
         # Sagen eller rådsmødet eksisterer ikke.
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=404, detail=e.args[0])
     except ValueError as e:
         # Tildelingen strider mod en forretningsregel.
         raise HTTPException(status_code=409, detail=str(e))
@@ -139,4 +133,4 @@ def get_history(id: int):
         return service.get_history(case_id=id)
     except KeyError as e:
         # Sagen eksisterer ikke.
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=404, detail=e.args[0])

@@ -1,8 +1,7 @@
+import logging
 import os
 import time
-import logging
 
-from sqlalchemy import event
 from app.database import repository
 from app.integrations import getorganized
 
@@ -10,6 +9,10 @@ from app.integrations import getorganized
 # Kan konfigureres gennem en miljøvariabel.
 # Standardintervallet er 5 sekunder.
 POLL_INTERVAL = float(os.getenv("POLL_INTERVAL", "5"))
+
+# Fault Injection til demo: GETORGANIZED_FAIL=1 i compose.yaml får hvert
+# leveringsforsøg til at fejle, så retry og status "failed" kan vises live.
+SIMULATE_FAILURE = os.getenv("GETORGANIZED_FAIL", "0") == "1"
 
 # Opretter en logger specifikt til worker-modulet.
 logger = logging.getLogger(__name__)
@@ -92,7 +95,7 @@ def main():
     # Behandler kontinuerligt ventende hændelser.
     while True:
 
-        process_outbox()
+        process_outbox(simulate_failure=SIMULATE_FAILURE)
 
         # Venter inden næste gennemgang af Outbox.
         time.sleep(POLL_INTERVAL)
