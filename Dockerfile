@@ -6,8 +6,13 @@ WORKDIR /code
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Kopiér koden. ML-delen (analyse/) køres lokalt og bruges i Power BI, ikke i appen.
-COPY . .
+# Kun applikationskoden kommer med. analyse/ (ML til Power BI), tests og docs
+# køres lokalt eller i CI og hører ikke hjemme i det kørende image.
+COPY app/ app/
+
+# Kør ikke som root: en ny bruger uden rettigheder ud over /code (least privilege).
+RUN useradd --create-home --uid 10001 appuser
+USER appuser
 
 # Standard: start API'et på port 8000.
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

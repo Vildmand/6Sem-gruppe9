@@ -1,4 +1,4 @@
-name: Automated Tests
+name: CI
 
 # Starter workflowet ved push og pull requests.
 on:
@@ -7,28 +7,49 @@ on:
 
 jobs:
   test:
-
     # Anvender en virtuel Linux-maskine hos GitHub.
     runs-on: ubuntu-latest
 
     steps:
-
       # Henter projektets kildekode fra repository.
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # Installerer samme Python-version som lokalt.
+      # Samme Python-version som i Docker-imaget (python:3.12-slim).
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: "3.12"
 
-      # Installerer projektets dependencies.
+      # Installerer projektets låste dependencies og lint-værktøjet.
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.txt ruff
+
+      # Lint: fanger ubrugte imports/variabler og forkert import-rækkefølge.
+      - name: Lint (ruff)
+        run: ruff check .
 
       # Afvikler alle projektets automatiserede tests.
       - name: Run tests
         run: python -m pytest -v
+
+  docker:
+    # Bygger kun imaget, når testene er grønne.
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t medicinraadet-app:ci .
+
+      # Scanner imaget for kendte sårbarheder (HIGH/CRITICAL får jobbet til at fejle).
+      - name: Scan image (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: medicinraadet-app:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
