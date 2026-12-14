@@ -9,7 +9,6 @@ from app.database.models import Case
 from app.domain import case as rules
 from app.domain import timeline
 
-
 # ---------- Små hjælpere ----------
 
 def _text(value, name):
@@ -31,13 +30,18 @@ def _refresh(case, council_meeting_date=None):
     case.deadline = timeline.deadline(case.status, case.application_date, council_meeting_date)
 
 
+def _out(case):
+    """Sagen som dict til API'et, plus domænets markering af overskreden frist."""
+    return {**repo.case_to_dict(case), "overdue": timeline.is_overdue(case.deadline)}
+
+
 def _change(db, case, event_type, council_meeting_date=None):
     """Fælles for alle statusskift: tjek reglen, opdatér og gem sag + hændelse + outbox.
     Rejser domænet ValueError, gemmes intet."""
     case.status = rules.next_status(case.status, event_type)
     _refresh(case, council_meeting_date)
     repo.save_change(db, case, event_type)
-    return repo.case_to_dict(case)
+    return _out(case)
 
 
 # ---------- Funktionerne fra kontrakten ----------
@@ -54,19 +58,19 @@ def create_case(reference, applicant, medicine, application_date=None):
                     application_date=_date(application_date), status=rules.START_STATUS)
         _refresh(case)
         repo.save_change(db, case, rules.START_EVENT)   # hændelsen request_received
-        return repo.case_to_dict(case)
+        return _out(case)
 
 
 def list_cases():
     """GET /sager: alle sager ([] hvis der ingen er)."""
     with repo.new_session() as db:
-        return [repo.case_to_dict(c) for c in repo.list_cases(db)]
+        return [_out(c) for c in repo.list_cases(db)]
 
 
 def get_case(case_id):
     """GET /sager/{id}: én sag."""
     with repo.new_session() as db:
-        return repo.case_to_dict(repo.get_case(db, case_id))
+        return _out(repo.get_case(db, case_id))
 
 
 def receive_application(case_id):

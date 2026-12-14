@@ -30,7 +30,8 @@ def test_opret_og_hent_sag():
     assert case == {"case_id": case["case_id"], "reference": "MAP-001", "applicant": "Demo Pharma",
                     "medicine": "Test A", "application_date": "2027-01-15",
                     "status": "awaiting_application", "next_activity": "Indsend ansøgning",
-                    "deadline": "2027-01-15", "meeting_id": None}
+                    "deadline": "2027-01-15", "meeting_id": None,
+                    "overdue": False}
     assert service.get_case(case["case_id"]) == case
 
 
@@ -111,3 +112,10 @@ def test_afsluttet_levering_kan_ikke_overskrives():
 def test_ukendt_levering():
     with pytest.raises(KeyError):
         repo.record_delivery(999)
+
+
+def test_overskreden_frist_markeres():
+    # Aftalt indsendelse i fortiden: fristen er passeret, men status ændres ikke.
+    case = service.create_case("MAP-OLD", "Demo Pharma", "Test C", "2020-01-01")
+    assert case["overdue"] is True
+    assert case["status"] == "awaiting_application"

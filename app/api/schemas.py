@@ -1,9 +1,10 @@
 from datetime import date, datetime
-from pydantic import BaseModel, StringConstraints
 from typing import Annotated
 
+from pydantic import BaseModel, StringConstraints
 
-# Genanvendelig datatype, der fjerner overflødige mellemrum i starten og slutningen af en tekst og sikrer, at teksten ikke er tom.
+# Genanvendelig datatype, der fjerner overflødige mellemrum i starten og slutningen
+# af en tekst og sikrer, at teksten ikke er tom.
 NonEmptyString = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1)
@@ -59,6 +60,10 @@ class Case(BaseModel):
     # Kan være None, hvis sagen endnu ikke er
     # blevet tilknyttet et rådsmøde.
     meeting_id: int | None
+
+    # True hvis fristen er passeret (domænereglen timeline.is_overdue).
+    # Ændrer ikke status, det er kun en markering til koordinatoren.
+    overdue: bool
 
 
 class Meeting(BaseModel):
