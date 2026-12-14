@@ -1,71 +1,99 @@
 <!DOCTYPE html>
 <!-- Sagskoordinering for sekretariatet: sidebar til venstre, indhold til højre.
-     Logikken ligger i app.js. Ressource-dashboardet ligger i Power BI. -->
+     Logikken ligger i app.js. Farverne følger Power BI-dashboardet, så de to flader ligner hinanden. -->
 <html lang="da">
 <head>
   <meta charset="UTF-8">
-  <title>Medicinrådet · Sager</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Medicinrådet · Sagskoordinering</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- Sidebar: links springer ned til sektionerne på siden -->
   <aside>
-    <div class="brand">Medicinrådet<br><small>Sagskoordinering</small></div>
+    <div class="brand">
+      <span class="logo" aria-hidden="true">M</span>
+      <div>Medicinrådet<small>Sagskoordinering</small></div>
+    </div>
     <nav>
+      <a href="#overblik">Overblik</a>
       <a href="#sager">Sager</a>
       <a href="#opret">Opret sag</a>
-      <a href="#detaljer">Sagsdetaljer</a>
     </nav>
+    <p class="aside-note">MVP · syntetiske data<br>Ressourcer og prognoser ligger i Power BI.</p>
   </aside>
 
   <main>
-    <h1>Sager</h1>
+    <header class="page-head" id="overblik">
+      <div>
+        <p class="eyebrow">Fra anmodning i MAP til rådsmøde</p>
+        <h1>Sagsoverblik</h1>
+      </div>
+      <span id="api-status" class="api-status">Forbinder…</span>
+    </header>
+
     <!-- Fejl fra API'et vises her på dansk -->
-    <p id="error" class="error"></p>
+    <p id="error" class="error" role="alert" hidden></p>
 
-    <!-- Opret sag: sender POST /sager -->
-    <section id="opret" class="panel">
-      <h2>Opret sag</h2>
-      <form id="create-form">
-        <label>Reference <input name="reference" placeholder="MAP-001" required></label>
-        <label>Ansøger <input name="applicant" required></label>
-        <label>Lægemiddel <input name="medicine" required></label>
-        <label>Aftalt indsendelse <input name="application_date" type="date"></label>
-        <button>Opret sag</button>
-      </form>
+    <!-- Fire nøgletal, samme regler som de fire tal i Power BI-overblikket -->
+    <section class="kpis" aria-label="Nøgletal">
+      <div class="kpi"><span>Sager i alt</span><strong id="kpi-total">–</strong></div>
+      <div class="kpi"><span>Afventer materiale</span><strong id="kpi-waiting">–</strong></div>
+      <div class="kpi"><span>Klar til mødeplanlægning</span><strong id="kpi-ready">–</strong></div>
+      <div class="kpi alert"><span>Overskredet frist</span><strong id="kpi-overdue">–</strong></div>
     </section>
 
-    <!-- Sagsoversigt: udfyldes fra GET /sager. Klik på en række for at se detaljer. -->
-    <section id="sager" class="panel">
-      <h2>Alle sager</h2>
-      <table>
-        <thead><tr><th>Reference</th><th>Lægemiddel</th><th>Status</th><th>Næste aktivitet</th><th>Frist</th></tr></thead>
-        <tbody id="case-rows"></tbody>
-      </table>
-    </section>
+    <div class="layout">
+      <!-- Sagsoversigt: udfyldes fra GET /sager. Klik på en række for at se detaljer. -->
+      <section id="sager" class="panel">
+        <div class="panel-head">
+          <h2>Alle sager</h2>
+          <input id="search" type="search" placeholder="Søg reference, ansøger eller lægemiddel" aria-label="Søg i sager">
+        </div>
+        <table>
+          <thead><tr><th>Reference</th><th>Lægemiddel</th><th>Status</th><th>Næste aktivitet</th><th>Frist</th></tr></thead>
+          <tbody id="case-rows"></tbody>
+        </table>
+        <p id="empty" class="empty" hidden>Ingen sager endnu. Opret den første sag til højre.</p>
+      </section>
+
+      <!-- Opret sag: sender POST /sager -->
+      <section id="opret" class="panel">
+        <h2>Opret sag</h2>
+        <p class="hint">Normalt kommer anmodningen fra MAP. Her kan den oprettes manuelt.</p>
+        <form id="create-form">
+          <label>Reference <input name="reference" placeholder="MAP-001" required></label>
+          <label>Ansøger <input name="applicant" placeholder="Virksomhed" required></label>
+          <label>Lægemiddel <input name="medicine" required></label>
+          <label>Aftalt indsendelse <input name="application_date" type="date"></label>
+          <button class="primary">Opret sag</button>
+        </form>
+      </section>
+    </div>
 
     <!-- Sagsdetaljer: vises når en sag er valgt -->
-    <section id="detaljer" hidden>
-      <h2 id="details-title"></h2>
+    <section id="detaljer" class="panel details" hidden>
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow" id="details-applicant"></p>
+          <h2 id="details-title"></h2>
+        </div>
+        <span id="details-status" class="pill"></span>
+      </div>
 
-      <!-- Fire nøglekort. app.js skriver i <strong> (titel) og <small> (undertekst). -->
-      <div class="cards">
-        <div id="card-case" class="card pink"><span>Sag</span><strong></strong><small></small></div>
-        <div id="card-next" class="card orange"><span>Næste aktivitet</span><strong></strong><small></small></div>
-        <div id="card-status" class="card green"><span>Status</span><strong></strong><small></small></div>
-        <div id="card-meeting" class="card purple"><span>Rådsmøde</span><strong></strong><small></small></div>
+      <!-- Procestrin: hvor er sagen i forløbet? -->
+      <ol id="steps" class="steps"></ol>
+
+      <div class="facts">
+        <div><span>Næste aktivitet</span><strong id="fact-next"></strong></div>
+        <div><span>Frist</span><strong id="fact-deadline"></strong></div>
+        <div><span>Rådsmøde</span><strong id="fact-meeting"></strong></div>
       </div>
 
       <!-- Kun de knapper som sagens status tillader -->
-      <div id="actions"></div>
+      <div id="actions" class="actions"></div>
 
-      <div class="panel">
-        <h3>Historik</h3>
-        <table>
-          <thead><tr><th>Tidspunkt</th><th>Hændelse</th></tr></thead>
-          <tbody id="history"></tbody>
-        </table>
-      </div>
+      <h3>Historik</h3>
+      <ol id="history" class="timeline"></ol>
     </section>
   </main>
 

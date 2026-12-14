@@ -99,7 +99,7 @@ Koordinatoren trykker **"Godkend materiale"** på sag 1.
 - `NEXT_ACTIVITY` er en ordbog fra status til dansk tekst.
 - `next_activity(status)` returnerer teksten.
 - `deadline(status, application_date, council_meeting_date)` giver kun en frist i to tilfælde. I `awaiting_application` er fristen den aftalte indsendelse (`application_date`). I `meeting_scheduled` er fristen rådsmødets dato (`council_meeting_date`). Ellers er der ingen frist (`None`).
-- `is_overdue(deadline_date, today)` er `True`, hvis fristen er passeret. Den **ændrer ikke status**. Den bruges kun til markering på dashboardet.
+- `is_overdue(deadline_date, today)` er `True`, hvis fristen er passeret. Den **ændrer ikke status**. Servicelaget lægger resultatet i feltet `overdue` på sagen, så webappen kan markere en overskreden frist med rødt.
 
 ### 4.2 Database (`app/database/`)
 
@@ -250,10 +250,12 @@ pip install -r requirements.txt
 pytest -v
 ```
 
-**Træn ML-modellen lokalt:**
+**Lav data og træn ML-modellen lokalt (til Power BI):**
 ```powershell
+pip install -r analyse/requirements.txt
 python analyse/generate_data.py
 python analyse/train_model.py
+python analyse/capacity.py
 ```
 
 **Start hele løsningen:**
@@ -261,6 +263,13 @@ python analyse/train_model.py
 docker compose up --build
 ```
 Derefter: frontend på http://localhost:3000, API på http://localhost:8000 og Swagger på http://localhost:8000/docs.
+
+**Vis retry under demoen (GetOrganized "nede"):**
+```powershell
+$env:GETORGANIZED_FAIL=1; docker compose up -d worker
+docker compose logs -f worker      # 3 forsøg, derefter status failed
+$env:GETORGANIZED_FAIL=0; docker compose up -d worker
+```
 
 **Se databasen under demoen:**
 ```powershell

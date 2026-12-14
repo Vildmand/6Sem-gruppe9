@@ -1,36 +1,125 @@
-/* Enkel styling uden frameworks: sidebar til venstre, lyse kort og tabeller. */
-body { margin: 0; display: flex; min-height: 100vh; font-family: system-ui, sans-serif; color: #1f2937; background: #f4f6f8; }
+/* Enkel styling uden frameworks. Farverne er de samme som i Power BI-dashboardet:
+   mørkegrøn #005B50, lys grågrøn baggrund #F4F7F6 og dæmpet rød #B42318 kun til overskredne frister. */
+:root {
+  --green: #005b50; --green-dark: #00463e; --green-soft: #e3f0ed;
+  --bg: #f4f7f6; --panel: #ffffff; --line: #e2e8e6;
+  --text: #1c2b28; --muted: #5d6f6b; --red: #b42318; --red-soft: #fdecea;
+  --amber: #9a5b00; --amber-soft: #fff4e0; --blue: #1d4f91; --blue-soft: #e8f0fb;
+  --radius: 12px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; display: flex; min-height: 100vh; font-family: "Segoe UI", system-ui, sans-serif;
+       color: var(--text); background: var(--bg); font-size: 15px; }
+h1, h2, h3 { margin: 0; }
+h2 { font-size: 1.05rem; }
+h3 { font-size: .95rem; margin: 1.5rem 0 .75rem; }
+small { display: block; color: var(--muted); font-size: .8rem; }
 
-/* Sidebar */
-aside { width: 220px; background: white; border-right: 1px solid #e5e7eb; padding: 1.5rem 1rem; }
-.brand { font-weight: bold; color: #14532d; margin-bottom: 2rem; }
-.brand small { font-weight: normal; color: #6b7280; }
-nav a { display: block; padding: .6rem .8rem; border-radius: 6px; color: #374151; text-decoration: none; }
-nav a:hover { background: #ecfdf5; color: #14532d; }
+/* ---------- Sidebar ---------- */
+aside { width: 232px; flex-shrink: 0; background: var(--green); color: #fff; padding: 1.5rem 1rem;
+        display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+.brand { display: flex; gap: .75rem; align-items: center; font-weight: 600; margin-bottom: 2rem; }
+.brand small { color: #b9d8d1; font-weight: 400; }
+.logo { width: 36px; height: 36px; border-radius: 9px; background: #fff; color: var(--green);
+        display: grid; place-items: center; font-weight: 700; }
+nav a { display: block; padding: .6rem .8rem; border-radius: 8px; color: #e3f0ed; text-decoration: none; }
+nav a:hover { background: var(--green-dark); color: #fff; }
+.aside-note { margin-top: auto; font-size: .78rem; color: #b9d8d1; line-height: 1.5; }
 
-/* Indhold */
-main { flex: 1; padding: 2rem; max-width: 1100px; }
-h1 { margin-top: 0; color: #14532d; }
-.panel { background: white; border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
-form, #actions { display: flex; gap: .75rem; flex-wrap: wrap; align-items: end; margin: 1rem 0; }
-label { display: flex; flex-direction: column; font-size: .85rem; color: #4b5563; }
-input, select, button { padding: .45rem .6rem; font: inherit; border: 1px solid #d1d5db; border-radius: 6px; }
-button { cursor: pointer; background: #14532d; color: white; border: 0; }
-button:hover { background: #166534; }
-.error { color: #b00020; }
+/* ---------- Indhold ---------- */
+main { flex: 1; padding: 2rem 2.5rem; max-width: 1280px; }
+.page-head { display: flex; justify-content: space-between; align-items: end; margin-bottom: 1.25rem; }
+.page-head h1 { font-size: 1.7rem; color: var(--green); }
+.eyebrow { margin: 0 0 .2rem; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.api-status { font-size: .8rem; padding: .3rem .7rem; border-radius: 999px; background: var(--line); color: var(--muted); }
+.api-status.ok { background: var(--green-soft); color: var(--green); }
+.api-status.down { background: var(--red-soft); color: var(--red); }
+.error { background: var(--red-soft); color: var(--red); border-left: 4px solid var(--red);
+         padding: .7rem 1rem; border-radius: 8px; margin: 0 0 1rem; }
 
-/* Tabeller */
+/* Nøgletal */
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.25rem; }
+.kpi { background: var(--panel); border-radius: var(--radius); padding: 1rem 1.2rem; border-top: 4px solid var(--green); }
+.kpi span { font-size: .82rem; color: var(--muted); }
+.kpi strong { display: block; font-size: 2rem; margin-top: .2rem; color: var(--green); }
+.kpi.alert { border-top-color: var(--red); }
+.kpi.alert strong { color: var(--red); }
+
+/* Paneler */
+.layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 1.25rem; align-items: start; }
+.panel { background: var(--panel); border-radius: var(--radius); padding: 1.25rem 1.4rem; margin-bottom: 1.25rem;
+         box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.hint { color: var(--muted); font-size: .85rem; margin: .3rem 0 0; }
+.empty { color: var(--muted); text-align: center; padding: 1.5rem 0 .5rem; }
+
+/* Formularer og knapper */
+form { display: flex; flex-direction: column; gap: .8rem; margin-top: 1rem; }
+label { display: flex; flex-direction: column; gap: .3rem; font-size: .82rem; color: var(--muted); }
+input, select, button { padding: .55rem .7rem; font: inherit; border: 1px solid #cfd9d6; border-radius: 8px; background: #fff; }
+input:focus, select:focus { outline: 2px solid var(--green); outline-offset: 1px; border-color: transparent; }
+#search { width: 300px; }
+button { cursor: pointer; font-weight: 600; }
+button:disabled { opacity: .6; cursor: wait; }
+button.primary { background: var(--green); color: #fff; border-color: var(--green); }
+button.primary:hover { background: var(--green-dark); }
+button.secondary { color: var(--green); border-color: var(--green); }
+button.secondary:hover { background: var(--green-soft); }
+
+/* Tabel */
 table { width: 100%; border-collapse: collapse; }
-th { text-align: left; font-size: .85rem; color: #6b7280; padding: .5rem; }
-td { padding: .6rem .5rem; border-top: 1px solid #f0f0f0; }
-#case-rows tr:hover { background: #f0fdf4; cursor: pointer; }
+th { text-align: left; font-size: .76rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+     padding: .5rem; border-bottom: 1px solid var(--line); }
+td { padding: .7rem .5rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+#case-rows tr { cursor: pointer; }
+#case-rows tr:hover { background: #f8fbfa; }
+#case-rows tr.selected { background: #f0f7f5; box-shadow: inset 3px 0 0 var(--green); }
+.overdue { color: var(--red); font-weight: 600; }
 
-/* De fire nøglekort i sagsdetaljer */
-.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
-.card { border-radius: 10px; padding: 1rem; display: flex; flex-direction: column; gap: .3rem; }
-.card span { font-size: .8rem; color: #6b7280; }
-.card strong { font-size: 1.15rem; }
-.pink { background: #fde8ea; }
-.orange { background: #fff3e6; }
-.green { background: #e7f8ee; }
-.purple { background: #f1ecfd; }
+/* Status-mærker */
+.pill { display: inline-block; padding: .25rem .65rem; border-radius: 999px; font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.pill.awaiting_application, .pill.awaiting_supplement { background: var(--amber-soft); color: var(--amber); }
+.pill.ready_for_validation { background: var(--blue-soft); color: var(--blue); }
+.pill.under_assessment { background: #efeafc; color: #5b3fa0; }
+.pill.meeting_scheduled { background: #cfe6df; color: var(--green); }
+
+/* Sagsdetaljer: procestrin */
+.steps { list-style: none; padding: 0; margin: 0 0 1.25rem; display: grid; grid-template-columns: repeat(4, 1fr);
+         counter-reset: step; }
+.steps li { counter-increment: step; position: relative; padding: 2.4rem .5rem 0; text-align: center;
+            font-size: .85rem; color: var(--muted); }
+.steps li::before { content: counter(step); position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+                    width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+                    background: #fff; border: 2px solid var(--line); font-weight: 700; z-index: 1; }
+.steps li::after { content: ""; position: absolute; top: 14px; left: -50%; width: 100%; height: 2px; background: var(--line); }
+.steps li:first-child::after { display: none; }
+.steps li.done { color: var(--green); }
+.steps li.done::before { content: "✓"; background: var(--green); border-color: var(--green); color: #fff; }
+.steps li.done::after, .steps li.current::after { background: var(--green); }
+.steps li.current { color: var(--text); font-weight: 600; }
+.steps li.current::before { border-color: var(--green); color: var(--green); }
+.steps li.waiting::before { border-color: var(--amber); color: var(--amber); }
+.steps li small { color: var(--amber); font-weight: 600; }
+
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; background: var(--bg);
+         border-radius: 10px; padding: 1rem 1.2rem; }
+.facts span { font-size: .78rem; color: var(--muted); }
+.facts strong { display: block; margin-top: .2rem; }
+.actions { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; margin: 1.25rem 0 0; }
+
+/* Historik som tidslinje */
+.timeline { list-style: none; margin: 0; padding: 0 0 0 1.25rem; border-left: 2px solid var(--line); }
+.timeline li { position: relative; padding: 0 0 .9rem .5rem; }
+.timeline li::before { content: ""; position: absolute; left: calc(-1.25rem - 6px); top: .35rem; width: 10px; height: 10px;
+                       border-radius: 50%; background: var(--green); }
+
+/* Smal skærm */
+@media (max-width: 960px) {
+  body { flex-direction: column; }
+  aside { width: auto; height: auto; position: static; flex-direction: row; align-items: center; gap: 1rem; }
+  aside nav { display: flex; } .aside-note, .brand { margin: 0; } .aside-note { display: none; }
+  main { padding: 1.25rem; }
+  .kpis, .facts { grid-template-columns: 1fr 1fr; }
+  .layout { grid-template-columns: 1fr; }
+  #search { width: 100%; }
+}

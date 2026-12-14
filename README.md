@@ -20,8 +20,11 @@ docker compose up --build
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+ruff check .
 pytest -v
 ```
+
+ML-scriptene til Power BI kræver desuden `pip install -r analyse/requirements.txt` (se [docs/power-bi.md](docs/power-bi.md)).
 
 ## Dokumentation
 
