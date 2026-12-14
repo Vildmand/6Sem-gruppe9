@@ -16,7 +16,6 @@ from datetime import date
 from pathlib import Path
 
 FOLDER = Path(__file__).parent / "data"
-TODAY = date(2026, 12, 12)          # samme "i dag" som generate_data.py
 HOURS_PER_WEEK = 20                 # timer til sagsarbejde pr. medarbejder pr. uge
 PROCESS_WEEKS = 18                  # Medicinrådets tidsbegrænsning: alt åbent arbejde skal nås inden for 18 uger
 QUARTER_WEEKS = 13

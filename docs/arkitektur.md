@@ -19,7 +19,7 @@ En koordinator i Medicinrådets sekretariat skal kunne følge en sag fra en anmo
 
 Hver ændring af en sag bliver også lagt i en **outbox**, så en worker bagefter kan journalisere den i GetOrganized.
 
-Ved siden af webappen ligger et **Power BI-dashboard**. Det bruger en ML-model til at forudsige, hvor mange timer de åbne sager vil kræve, og sammenligner det med kapaciteten pr. medarbejder og afdeling. Se [power-bi.md](power-bi.md).
+Ved siden af webappen ligger et **Power BI-dashboard**. Det bruger en ML-model til at forudsige, hvor mange timer de åbne sager vil kræve, og sammenligner det med kapaciteten pr. afdeling. Se [power-bi.md](power-bi.md).
 
 ---
 
@@ -169,25 +169,26 @@ Hjælpefunktioner:
 
 ### 4.4 ML og Power BI (`analyse/`)
 
-ML'en forudsiger **ressourcebehov**: hvor mange timer hver åben sag vil kræve. Resultatet lægges sammen pr. medarbejder og afdeling i Power BI.
+ML'en forudsiger **ressourcebehov**: hvor mange timer hver åben sag vil kræve. `capacity.py` lægger timerne sammen pr. afdeling og sammenligner med afdelingens timer (belastning i %).
 
 - `generate_data.py` laver 100 fake sager og 12 medarbejdere i 4 afdelinger. Afsluttede sager har kendt timeforbrug (`actual_hours`), åbne sager har ikke.
 - `train_model.py` træner en **lineær regression** på de afsluttede sager med tre features (`supplements`, `health_economic_model`, `expert_committee_meeting_2`). Den udskriver den gennemsnitlige fejl (MAE, ca. 5 timer) og hvor mange timer hver feature koster. Til sidst skriver den `forecast.csv` med forventede timer for de åbne sager.
+- `capacity.py` beregner belastningen nu (`department_load.csv`) og pr. kvartal (`department_history.csv`).
 - CSV-filerne i `analyse/data/` indlæses i Power BI.
 
 Hele forklaringen, inklusive hvordan dashboardet bygges, står i [power-bi.md](power-bi.md).
 
-**Hvorfor ikke i webappen?** Webappen er til at behandle én sag. Planlægning af ressourcer på tværs af medarbejdere er en analyseopgave, og den passer bedre i Power BI. Webappen bliver samtidig mindre.
+**Hvorfor ikke i webappen?** Webappen er til at behandle én sag. Planlægning af ressourcer på tværs af afdelinger er en analyseopgave, og den passer bedre i Power BI. Webappen bliver samtidig mindre.
 
 ### 4.5 Frontend (`frontend/`)
 
-- `index.html` har en **sidebar** med links og et indholdsområde med "Opret sag", tabellen med alle sager og sagsdetaljer. Sagsdetaljerne har **fire farvede nøglekort** (sag, næste aktivitet og frist, status og rådsmøde), knapperne og historikken som tabel.
-- `style.css` er enkel styling uden frameworks: mørkegrøn som hovedfarve og lyse kort.
+- `index.html` har en **sidebar**, **fire nøgletal** øverst (samme regler som de fire tal i Power BI), tabellen med alle sager og søgefelt, "Opret sag" og sagsdetaljer med **procestrin**, næste aktivitet/frist/rådsmøde, knapperne og historikken som tidslinje.
+- `style.css` er styling uden frameworks i Power BI-dashboardets farver (mørkegrøn, lys grågrøn og rød kun til overskredne frister).
 - `app.js`:
   - `api(path, method, body)` er ét sted til alle kald. Ved fejl vises en dansk besked: 404 "findes ikke", 409 serverens egen tekst, 422 "Udfyld felterne korrekt" og "Kan ikke få kontakt til API'et", hvis serveren ikke svarer.
-  - `loadCases()` henter `GET /sager` og tegner tabellen.
+  - `loadCases()` henter `GET /sager`, beregner nøgletallene og tegner tabellen. Overskredne frister (feltet `overdue`) vises med rødt.
   - `createCase()` sender formularen som `POST /sager`.
-  - `showCase(id)` henter sag og historik, udfylder de fire kort med `setCard()` og viser **kun de knapper, som status tillader**. Har brugeren klikket på en anden sag, mens svarene var undervejs, stopper funktionen, så den gamle sag aldrig overskriver den nye.
+  - `showCase(id)` henter sag og historik, tegner procestrinnene med `renderSteps()` og viser **kun de knapper, som status tillader**. Har brugeren klikket på en anden sag, mens svarene var undervejs, stopper funktionen, så den gamle sag aldrig overskriver den nye.
   - `STATUS_TEXT` og `EVENT_TEXT` oversætter de engelske navne fra koden til danske tekster.
   - `textContent` bruges i stedet for `innerHTML`, så tekst fra brugeren aldrig kan køre som kode (beskyttelse mod XSS).
 
@@ -196,6 +197,7 @@ Hele forklaringen, inklusive hvordan dashboardet bygges, står i [power-bi.md](p
 | Fil | Tester | Database? |
 |---|---|---|
 | `test_domain.py` | Hele forløbet, alle ulovlige overgange (automatisk fundet), næste aktivitet og frist for alle fem statusser, overskredet frist | Nej |
+| `test_api.py` | Alle endpoints via HTTP: 201/404/409/422, hele forløbet og workerens retry og `failed` | Ja |
 | `test_service.py` | Opret og hent, trimning, dublet (409), ukendt sag (404), rollback, **hele accepttesten** inkl. workerens fejl og genforsøg, tre fejl giver `failed`, afviste leveringer | Ja |
 
 Hver test i `test_service.py` får sin egen midlertidige SQLite-fil (pytests `tmp_path`). Testene kan derfor aldrig slette data i den database, som `DATABASE_URL` peger på, og de påvirker ikke hinanden.
@@ -301,6 +303,8 @@ docker compose exec db psql -U medicinraadet -c "select * from outbox;"
 **Hvorfor SQLite lokalt og PostgreSQL i Docker?** SQLAlchemy skjuler forskellen, så den samme kode virker på begge. SQLite gør det let at teste uden Docker. Hele forløbet er afprøvet på begge.
 
 **Hvorfor lineær regression?** Svaret er et antal timer, altså et tal. Lineær regression er den simpleste model til at forudsige tal, og den kan forklares direkte: "hver supplering koster ca. 15 timer". Til en MVP er det vigtigere at vise hele kæden fra data til dashboard end at have den mest avancerede model.
+
+**Er ML-modellen ikke cirkulær, når data er opdigtet?** Jo, delvist: de fake timer er lavet ud fra de samme tre forhold, som modellen lærer, så den genfinder vores egne antagelser. Formålet er at vise hele kæden fra data over model til beslutning. Med rigtige data fra sagssystemet ville samme kode lære de faktiske sammenhænge. Desuden kendes antal suppleringer først undervejs, så prognosen bliver bedre, jo længere sagen er nået.
 
 **Hvorfor ligger dashboardet i Power BI?** Power BI er lavet til overblik på tværs af mange sager og kan filtreres pr. afdeling uden ekstra kode. Webappen holdes til det, den skal: at behandle én sag.
 

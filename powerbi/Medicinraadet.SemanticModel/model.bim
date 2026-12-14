@@ -291,18 +291,6 @@
               ]
             }
           }
-        ],
-        "measures": [
-          {
-            "name": "Kapacitet",
-            "expression": "SUM('employees'[capacity_hours])",
-            "formatString": "#,0"
-          },
-          {
-            "name": "Belastning",
-            "expression": "DIVIDE([Forventede timer], [Kapacitet])",
-            "formatString": "0%"
-          }
         ]
       },
       {
@@ -336,13 +324,6 @@
                 "    Typed"
               ]
             }
-          }
-        ],
-        "measures": [
-          {
-            "name": "Forventede timer",
-            "expression": "SUM('forecast'[predicted_hours])",
-            "formatString": "#,0"
           }
         ]
       },
@@ -481,11 +462,6 @@
           {
             "name": "Belastning pr. kvartal",
             "expression": "DIVIDE(SUM('department_history'[used_hours]), SUM('department_history'[available_hours]))",
-            "formatString": "0%"
-          },
-          {
-            "name": "Belastning i gennemsnit",
-            "expression": "AVERAGEX(VALUES('department_history'[quarter]), [Belastning pr. kvartal])",
             "formatString": "0%"
           }
         ]
