@@ -1,6 +1,6 @@
 import os
-import httpx
 
+import httpx
 
 # API'ets adresse hentes fra en miljøvariabel.
 # Hvis variablen ikke er defineret, anvendes localhost.

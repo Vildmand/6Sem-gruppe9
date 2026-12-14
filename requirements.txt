@@ -1,7 +1,8 @@
-fastapi
-uvicorn
-sqlalchemy
-psycopg[binary]
-pytest
-httpx
-scikit-learn
+# Pakker til API, worker og tests. Versionerne er låst, så alle i gruppen,
+# CI og Docker-imaget kører præcis det samme (og image-scanningen er reproducerbar).
+fastapi==0.168.0
+uvicorn==0.56.0
+sqlalchemy==2.1.10
+psycopg[binary]==3.3.10
+httpx==0.29.0
+pytest==9.2.0

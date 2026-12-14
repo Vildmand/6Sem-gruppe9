@@ -1,0 +1,7 @@
+# Lint-regler for ruff (køres lokalt og i CI): ruff check .
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]   # pycodestyle, pyflakes (ubrugte imports/variabler), import-rækkefølge

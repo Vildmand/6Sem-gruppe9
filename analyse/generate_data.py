@@ -17,7 +17,8 @@ from pathlib import Path
 # Gør det muligt at importere app/ og genbruge domænereglerne, så status, næste aktivitet
 # og frist i de fake data følger præcis de samme regler som webappen.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app.domain import case as rules, timeline  # noqa: E402
+from app.domain import case as rules  # noqa: E402
+from app.domain import timeline  # noqa: E402
 
 random.seed(42)                         # samme "tilfældige" data hver gang
 TODAY = date(2026, 12, 12)              # fast "i dag", så filerne altid bliver ens
