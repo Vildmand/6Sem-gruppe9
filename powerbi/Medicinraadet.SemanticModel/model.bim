@@ -141,14 +141,14 @@
             "type": "calculated",
             "name": "deadline_text",
             "dataType": "string",
-            "expression": "VAR d = 'cases'[deadline] VAR days = INT(TODAY() - d) RETURN IF(ISBLANK(d), \"Ingen frist fastsat\", FORMAT(d, \"d. mmm\") & IF(d < TODAY(), \" · \" & days & IF(days = 1, \" dag\", \" dage\") & \" over frist\", \"\"))",
+            "expression": "VAR d = 'cases'[deadline] VAR days = INT(DATE(2026, 12, 12) - d) RETURN IF(ISBLANK(d), \"Ingen frist fastsat\", FORMAT(d, \"d. mmm\") & IF(d < DATE(2026, 12, 12), \" · \" & days & IF(days = 1, \" dag\", \" dage\") & \" over frist\", \"\"))",
             "summarizeBy": "none"
           },
           {
             "type": "calculated",
             "name": "follow_up_priority",
             "dataType": "int64",
-            "expression": "VAR d = 'cases'[deadline] RETURN IF(NOT ISBLANK(d) && d < TODAY(), 1000 + INT(TODAY() - d), IF('cases'[status] = \"under_assessment\" && ISBLANK('cases'[meeting_id]), 500, 0))",
+            "expression": "VAR d = 'cases'[deadline] RETURN IF(NOT ISBLANK(d) && d < DATE(2026, 12, 12), 1000 + INT(DATE(2026, 12, 12) - d), IF('cases'[status] = \"under_assessment\" && ISBLANK('cases'[meeting_id]), 500, 0))",
             "summarizeBy": "none",
             "isHidden": true
           }
@@ -188,7 +188,7 @@
           },
           {
             "name": "Overskredet frist",
-            "expression": "COUNTROWS(FILTER('cases', NOT ISBLANK('cases'[deadline]) && 'cases'[deadline] < TODAY())) + 0",
+            "expression": "COUNTROWS(FILTER('cases', NOT ISBLANK('cases'[deadline]) && 'cases'[deadline] < DATE(2026, 12, 12))) + 0",
             "formatString": "0"
           },
           {
@@ -242,7 +242,7 @@
         "measures": [
           {
             "name": "Sager pr. møde",
-            "expression": "IF(MAX('meetings'[council_meeting_date]) >= TODAY(), COUNTROWS('cases') + 0)",
+            "expression": "IF(MAX('meetings'[council_meeting_date]) >= DATE(2026, 12, 12), COUNTROWS('cases') + 0)",
             "formatString": "0"
           }
         ]

@@ -34,7 +34,7 @@ python analyse/generate_data.py
 | `department_load.csv` | Belastning nu pr. afdeling (lavet af `capacity.py`). |
 | `department_history.csv` | Belastning pr. kvartal pr. afdeling (lavet af `capacity.py`). |
 
-Status, næste aktivitet og frist beregnes med webappens egne domæneregler (`app/domain/case.py` og `timeline.py`), så tallene i Power BI betyder det samme som i appen. "I dag" er fastsat til 12. december 2026 i scriptet, så filerne altid bliver ens.
+Status, næste aktivitet og frist beregnes med webappens egne domæneregler (`app/domain/case.py` og `timeline.py`), så tallene i Power BI betyder det samme som i appen. "I dag" er fastsat til 12. december 2026 i scriptet, så filerne altid bliver ens. DAX-målingerne bruger samme dato (`DATE(2026, 12, 12)`) i stedet for `TODAY()`, så tallene i dashboardet ikke ændrer sig efter afleveringen (ellers ville rådsmødet 17. december forsvinde fra grafen, og flere sager blive "overskredet" for hver dag). Ændres datoen i scriptet, skal den også ændres i målingerne.
 
 ## 3. Siden "Sags- og mødeoverblik"
 
@@ -53,7 +53,7 @@ Status, næste aktivitet og frist beregnes med webappens egne domæneregler (`ap
 | Sager i overblikket | Alle sager efter de valgte filtre. Hedder ikke "aktive sager", fordi MVP'en ikke registrerer, hvornår en sag afsluttes. | `DISTINCTCOUNT(cases[case_id])` |
 | Afventer materiale | Status *Afventer ansøgning* eller *Afventer supplement*. | `CALCULATE(COUNTROWS(cases), cases[status] IN {"awaiting_application", "awaiting_supplement"})` |
 | Klar til mødeplanlægning | Status *Under vurdering* og intet rådsmøde endnu. | `CALCULATE(COUNTROWS(cases), cases[status] = "under_assessment", ISBLANK(cases[meeting_id]))` |
-| Overskredet frist | Frist før i dag. En frist i dag er stadig rettidig. Tom frist vises som *Ingen frist fastsat*. | `COUNTROWS(FILTER(cases, NOT ISBLANK(cases[deadline]) && cases[deadline] < TODAY()))` |
+| Overskredet frist | Frist før i dag. En frist i dag er stadig rettidig. Tom frist vises som *Ingen frist fastsat*. | `COUNTROWS(FILTER(cases, NOT ISBLANK(cases[deadline]) && cases[deadline] < DATE(2026, 12, 12)))` |
 
 Tallene kan overlappe: en sag kan både afvente ansøgning og have overskredet fristen. Hvert tal svarer på sit eget spørgsmål.
 
