@@ -1,0 +1,113 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 334.20537477175844,
+            "y": 224.16804485626244
+          },
+          "nodeIndex": "cases",
+          "nodeLineageTag": "e9f1da49-0cc1-42d4-a024-b41d92aebec3",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 809.23934358476686,
+            "y": 264.18111716106262
+          },
+          "nodeIndex": "department_history",
+          "nodeLineageTag": "842c39c2-c08f-48d7-8642-7d36b7a7c5be",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1093.2393435847669,
+            "y": 252.18111716106262
+          },
+          "nodeIndex": "department_load",
+          "nodeLineageTag": "d1a2b9e5-4c0d-4f8b-89b4-fc1c112e8dde",
+          "size": {
+            "height": 296,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 575.23934358476663,
+            "y": -50
+          },
+          "nodeIndex": "employees",
+          "nodeLineageTag": "346ae70f-af95-4933-ae8a-c19978084f3f",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 246.30201460373075
+          },
+          "nodeIndex": "forecast",
+          "nodeLineageTag": "1a29555c-65c7-4b13-9da6-913ab34e691d",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 459.95528110688457,
+            "y": 574.36223432212523
+          },
+          "nodeIndex": "meetings",
+          "nodeLineageTag": "56a47d50-18e9-47d8-8843-db0a0a78c221",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1377.2393435847669,
+            "y": 336.18111716106262
+          },
+          "nodeIndex": "opdatering",
+          "nodeLineageTag": "591dfea7-dc12-4775-a79a-fab8be5ad2dd",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}
