@@ -2,6 +2,10 @@
 FROM python:3.12-slim
 WORKDIR /code
 
+# Hent sikkerhedsrettelser til styresystemets pakker (fx glibc og OpenSSL), som basis-imaget
+# endnu ikke har med. Ellers stopper Trivy-scanningen i CI på kendte HIGH-sårbarheder.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
+
 # Installér pakkerne først, så Docker kan genbruge laget når kun koden ændres.
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
