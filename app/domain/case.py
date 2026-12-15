@@ -1,28 +1,31 @@
 # Sagens regler (domænet): hvilke statusskift er lovlige?
 # Filen kender intet til database eller API. Den får en status og en hændelse
 # og svarer med den nye status, eller afviser med ValueError.
+#
+# Forløbet har 5 trin: 1 Anmodning, 2 Vurderingsplan (rådsmøde vælges),
+# 3 Ansøgning, 4 Teknisk validering og 5 Rådsmøde.
 
-# De fem statusser en sag kan have, i den rækkefølge forløbet normalt går.
+# Statusserne i den rækkefølge forløbet normalt går.
 STATUSES = [
-    "awaiting_application",   # venter på ansøgningen
-    "ready_for_validation",   # ansøgning modtaget, klar til teknisk validering
-    "awaiting_supplement",    # mangelfuld ansøgning, venter på supplement
-    "under_assessment",       # godkendt materiale, klar til at få et rådsmøde
-    "meeting_scheduled",      # sagen er tilknyttet et rådsmøde
+    "awaiting_plan",          # anmodning modtaget, rådsmøde skal vælges (trin 2)
+    "awaiting_application",   # rådsmøde valgt, venter på ansøgningen (trin 3)
+    "ready_for_validation",   # ansøgning modtaget, klar til teknisk validering (trin 4)
+    "awaiting_supplement",    # mangelfuld ansøgning, venter på supplement (tilbage til trin 3)
+    "under_assessment",       # godkendt materiale, vurderes frem mod rådsmødet (trin 5)
 ]
 
 # Den status en ny sag starter i, og den hændelse der gemmes når sagen oprettes.
-START_STATUS = "awaiting_application"
+START_STATUS = "awaiting_plan"
 START_EVENT = "request_received"
 
 # Alle lovlige overgange: (nuværende status, hændelse) -> ny status.
 # Alt der ikke står her, er ulovligt.
 TRANSITIONS = {
+    ("awaiting_plan", "meeting_assigned"): "awaiting_application",
     ("awaiting_application", "application_received"): "ready_for_validation",
     ("awaiting_supplement", "application_received"): "ready_for_validation",
     ("ready_for_validation", "supplement_requested"): "awaiting_supplement",
     ("ready_for_validation", "validation_approved"): "under_assessment",
-    ("under_assessment", "meeting_assigned"): "meeting_scheduled",
 }
 
 

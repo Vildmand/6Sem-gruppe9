@@ -28,7 +28,8 @@ class Case(Base):
     reference = Column(String, unique=True, nullable=False)   # fx "MAP-001", må ikke findes to gange
     applicant = Column(String, nullable=False)
     medicine = Column(String, nullable=False)
-    application_date = Column(Date, nullable=True)            # aftalt indsendelsesdato
+    request_date = Column(Date, nullable=False)               # anmodningsdato (fra MAP)
+    application_date = Column(Date, nullable=True)            # dagen ansøgningen blev modtaget
     status = Column(String, nullable=False)
     next_activity = Column(String, nullable=False)
     deadline = Column(Date, nullable=True)

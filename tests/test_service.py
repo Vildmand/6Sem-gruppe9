@@ -1,18 +1,21 @@
 # Tests af service.py og repository.py mod en rigtig (SQLite-)database. Kør med: pytest
 # Hver test får sin egen midlertidige databasefil, så testene aldrig kan slette
 # data i den database, som DATABASE_URL peger på.
+from datetime import date
+
 import pytest
 from sqlalchemy import create_engine
 
 from app import service
 from app.database import repository as repo
 
+FIRST_MEETING = 1            # rådsmøde 1 = 20. januar 2027 (første møde i kalenderen)
+
 
 @pytest.fixture(autouse=True)
 def tom_database(monkeypatch, tmp_path):
-    """Hver test starter med en tom database, hvor kun testmøde 7 er indlæst.
-    tmp_path er en midlertidig mappe fra pytest. monkeypatch skifter repository'ets
-    engine ud med en ny database i den mappe, kun mens testen kører."""
+    """Hver test starter med en tom database, hvor kun rådsmøderne for 2027 er indlæst.
+    monkeypatch skifter repository'ets engine ud med en ny database i tmp_path, kun mens testen kører."""
     engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}")
     monkeypatch.setattr(repo, "engine", engine)
     repo.init_db()
@@ -20,19 +23,23 @@ def tom_database(monkeypatch, tmp_path):
     engine.dispose()                                     # luk forbindelsen igen
 
 
-def opret():
-    return service.create_case("MAP-001", "Demo Pharma", "Test A", "2027-01-15")
+def opret(request_date=date(2026, 10, 22)):
+    return service.create_case("MAP-001", "Demo Pharma", "Test A", request_date)
 
 
 def test_opret_og_hent_sag():
     assert service.list_cases() == []
     case = opret()
     assert case == {"case_id": case["case_id"], "reference": "MAP-001", "applicant": "Demo Pharma",
-                    "medicine": "Test A", "application_date": "2027-01-15",
-                    "status": "awaiting_application", "next_activity": "Indsend ansøgning",
-                    "deadline": "2027-01-15", "meeting_id": None,
-                    "overdue": False}
+                    "medicine": "Test A", "request_date": "2026-10-22", "application_date": None,
+                    "status": "awaiting_plan", "next_activity": "Vælg rådsmøde",
+                    "deadline": None, "meeting_id": None,
+                    "earliest_meeting_date": "2027-01-20", "overdue": False}
     assert service.get_case(case["case_id"]) == case
+
+
+def test_uden_anmodningsdato_bruges_dags_dato():
+    assert service.create_case("MAP-002", "A", "B")["request_date"] == date.today().isoformat()
 
 
 def test_tekst_trimmes_og_tom_tekst_afvises():
@@ -52,7 +59,7 @@ def test_dublet_og_ukendt_sag():
 
 def test_fejl_foer_commit_ruller_alt_tilbage(monkeypatch):
     # Får outbox-rækken til at fejle. Så må hverken sag eller hændelse være gemt.
-    def fejl(**kwargs):
+    def fejl(**_):
         raise RuntimeError("simuleret fejl")
     monkeypatch.setattr(repo, "Outbox", fejl)
     with pytest.raises(RuntimeError):
@@ -62,25 +69,43 @@ def test_fejl_foer_commit_ruller_alt_tilbage(monkeypatch):
         assert repo.list_events(db) == []
 
 
+def test_kalenderen_er_indlaest():
+    meetings = service.list_meetings()
+    assert len(meetings) == 12
+    assert meetings[0] == {"meeting_id": FIRST_MEETING, "council_meeting_date": "2027-01-20"}
+
+
+def test_raadsmoede_under_90_dage_afvises():
+    case_id = opret(request_date=date(2026, 11, 1))["case_id"]   # 80 dage før 20. januar
+    with pytest.raises(ValueError, match="90 dage"):
+        service.assign_meeting(case_id, FIRST_MEETING)
+    assert service.get_case(case_id)["status"] == "awaiting_plan"   # intet er gemt
+
+
 def test_accepttesten():
     case_id = opret()["case_id"]
-    service.receive_application(case_id)
+    with pytest.raises(ValueError):                       # ansøgning før vurderingsplan -> 409
+        service.receive_application(case_id)
+    with pytest.raises(KeyError):                         # ukendt møde -> 404
+        service.assign_meeting(case_id, 999)
+    case = service.assign_meeting(case_id, FIRST_MEETING)
+    assert case["status"] == "awaiting_application"
+    assert case["deadline"] == "2027-01-20"               # fristen er rådsmødet
+
+    case = service.receive_application(case_id)
+    assert case["application_date"] == date.today().isoformat()
     assert service.validate_application(case_id, False)["status"] == "awaiting_supplement"
     with pytest.raises(ValueError):                       # direkte godkendelse -> 409
         service.validate_application(case_id, True)
     service.receive_application(case_id)
-    service.validate_application(case_id, True)
-    with pytest.raises(KeyError):                         # ukendt møde -> 404
-        service.assign_meeting(case_id, 999)
-    case = service.assign_meeting(case_id, 7)
-    assert case["status"] == "meeting_scheduled"
-    assert case["deadline"] == "2027-05-21"
-    assert case["meeting_id"] == 7
+    case = service.validate_application(case_id, True)
+    assert case["status"] == "under_assessment"
+    assert case["next_activity"] == "Forbered rådsmøde"
 
     history = service.get_history(case_id)
     assert [e["event_type"] for e in history] == [
-        "request_received", "application_received", "supplement_requested",
-        "application_received", "validation_approved", "meeting_assigned"]
+        "request_received", "meeting_assigned", "application_received", "supplement_requested",
+        "application_received", "validation_approved"]
 
     # Worker-delen: én fejl og et vellykket genforsøg på samme hændelse.
     pending = repo.fetch_pending_outbox()
@@ -89,7 +114,7 @@ def test_accepttesten():
     repo.record_delivery(first)                           # fejl
     result = repo.record_delivery(first, "GO-1")          # succes
     assert result == {"event_id": first, "delivery_status": "sent", "attempts": 2, "journal_reference": "GO-1"}
-    assert service.get_case(case_id)["status"] == "meeting_scheduled"   # levering ændrer ikke sagen
+    assert service.get_case(case_id)["status"] == "under_assessment"   # levering ændrer ikke sagen
 
 
 def test_tre_fejl_giver_failed():
@@ -112,10 +137,3 @@ def test_afsluttet_levering_kan_ikke_overskrives():
 def test_ukendt_levering():
     with pytest.raises(KeyError):
         repo.record_delivery(999)
-
-
-def test_overskreden_frist_markeres():
-    # Aftalt indsendelse i fortiden: fristen er passeret, men status ændres ikke.
-    case = service.create_case("MAP-OLD", "Demo Pharma", "Test C", "2020-01-01")
-    assert case["overdue"] is True
-    assert case["status"] == "awaiting_application"

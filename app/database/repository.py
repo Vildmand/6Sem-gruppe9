@@ -1,29 +1,29 @@
 # Repository: den eneste fil der taler med databasen.
 # service.py og worker.py kalder funktionerne her i stedet for at skrive SQL selv.
 import os
-from datetime import date
 
 from sqlalchemy import create_engine
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database.models import Base, Case, Event, Meeting, Outbox
+from app.domain.timeline import council_meetings
 
 # Adressen på databasen læses fra miljøvariablen DATABASE_URL (sættes i compose.yaml).
 # Uden variablen bruges en lokal SQLite-fil, så man kan teste i VS Code uden Docker.
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./medicinraadet.db")
 engine = create_engine(DATABASE_URL)
 
-# Testmødet fra accepttesten, som indlæses ved opstart.
-TEST_MEETING = {"meeting_id": 7, "council_meeting_date": date(2027, 5, 21)}
+# Året hvis rådsmøder indlæses ved opstart (kalenderen ligger i domænet).
+MEETING_YEAR = 2027
 
 
 def init_db():
-    """Opret tabellerne (hvis de mangler) og indlæs testmøde 7. Kaldes ved opstart."""
+    """Opret tabellerne (hvis de mangler) og indlæs rådsmøderne for 2027. Kaldes ved opstart."""
     Base.metadata.create_all(engine)
     with new_session() as db:
-        if db.get(Meeting, TEST_MEETING["meeting_id"]) is None:
-            db.add(Meeting(**TEST_MEETING))
+        if db.query(Meeting).first() is None:
+            db.add_all(Meeting(council_meeting_date=d) for d in council_meetings(MEETING_YEAR))
             db.commit()
 
 
@@ -135,7 +135,8 @@ def _iso(value):
 
 def case_to_dict(case):
     return {"case_id": case.case_id, "reference": case.reference, "applicant": case.applicant,
-            "medicine": case.medicine, "application_date": _iso(case.application_date),
+            "medicine": case.medicine, "request_date": _iso(case.request_date),
+            "application_date": _iso(case.application_date),
             "status": case.status, "next_activity": case.next_activity,
             "deadline": _iso(case.deadline), "meeting_id": case.meeting_id}
 

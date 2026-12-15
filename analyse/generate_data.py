@@ -27,19 +27,16 @@ FOLDER.mkdir(exist_ok=True)
 
 # Danske statusnavne og procesrækkefølge til Power BI (samme tekster som i frontend).
 STATUS_TEXT = {
+    "awaiting_plan": "Afventer vurderingsplan",
     "awaiting_application": "Afventer ansøgning",
     "ready_for_validation": "Klar til validering",
     "awaiting_supplement": "Afventer supplement",
     "under_assessment": "Under vurdering",
-    "meeting_scheduled": "Rådsmøde fastsat",
 }
 
-# ---------- Rådsmøder (møde 7 er det samme testmøde som i webappen) ----------
-MEETING_DATES = ["2026-11-19", "2026-12-17", "2027-01-21", "2027-02-18", "2027-03-18",
-                 "2027-04-22", "2027-05-21", "2027-06-17", "2027-08-19"]
-meetings = [{"meeting_id": i + 1, "council_meeting_date": d} for i, d in enumerate(MEETING_DATES)]
-# Sager kan kun få et kommende møde. Det sidste møde får ingen sager endnu (vises med 0).
-upcoming = [m for m in meetings[:-1] if date.fromisoformat(m["council_meeting_date"]) > TODAY]
+# ---------- Rådsmøder: samme kalender som webappen (2027) ----------
+meetings = [{"meeting_id": i + 1, "council_meeting_date": d.isoformat()}
+            for i, d in enumerate(timeline.council_meetings(2027))]
 
 # ---------- Medarbejdere: 3 i hver af 4 afdelinger (fagområder) ----------
 DEPARTMENTS = ["Onkologi", "Hæmatologi", "Neurologi", "Infektionssygdomme"]
@@ -68,21 +65,24 @@ cases = []
 for i in range(100):
     employee = random.choice(employees)
     status = random.choice(rules.STATUSES)
-    # Afventer ansøgning: aftalt indsendelse fra lidt før i dag til et par måneder frem,
-    # så nogle sager har overskredet fristen. Andre sager har allerede sendt.
-    if status == "awaiting_application":
-        application_date = TODAY + timedelta(days=random.randint(-20, 80))
-    else:
-        application_date = TODAY - timedelta(days=random.randint(10, 120))
-    meeting = random.choice(upcoming) if status == "meeting_scheduled" else None
+    request_date = TODAY - timedelta(days=random.randint(0, 150))          # anmodningen kom ind
+    # Efter trin 2 har sagen et rådsmøde, som overholder 90-dages-reglen (et af de 3 første mulige).
+    meeting = None
+    if status != "awaiting_plan":
+        earliest = timeline.earliest_meeting_date(request_date)
+        meeting = random.choice([m for m in meetings if date.fromisoformat(m["council_meeting_date"]) >= earliest][:3])
     council_meeting_date = date.fromisoformat(meeting["council_meeting_date"]) if meeting else None
-    deadline = timeline.deadline(status, application_date, council_meeting_date)   # samme regel som appen
+    # Ansøgningsdatoen findes først, når ansøgningen er modtaget (trin 3).
+    application_date = None
+    if status in ("ready_for_validation", "awaiting_supplement", "under_assessment"):
+        application_date = min(TODAY, request_date + timedelta(days=random.randint(20, 60)))
+    deadline = timeline.deadline(status, council_meeting_date)              # samme regel som appen
     cases.append({
         "case_id": i + 1,
         "reference": f"MAP-{i + 1:03d}",
         "applicant": random.choice(APPLICANTS),
         "medicine": f"Lægemiddel {chr(65 + i % 26)}{i + 1}",
-        "application_date": application_date.isoformat(),
+        "application_date": application_date.isoformat() if application_date else "",
         "status": status,
         "status_text": STATUS_TEXT[status],
         "status_order": rules.STATUSES.index(status) + 1,   # 1-5 i procesrækkefølge

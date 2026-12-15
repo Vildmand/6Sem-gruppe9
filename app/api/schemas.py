@@ -22,8 +22,8 @@ class CaseCreate(BaseModel):
     applicant: NonEmptyString
     medicine: NonEmptyString
 
-    # Ansøgningsdatoen er valgfri og kan derfor være None.
-    application_date: date | None = None
+    # Anmodningsdatoen er valgfri. Uden den bruges dags dato.
+    request_date: date | None = None
 
 
 class ApplicationValidation(BaseModel):
@@ -49,6 +49,9 @@ class Case(BaseModel):
     reference: str
     applicant: str
     medicine: str
+    request_date: date
+
+    # Dagen ansøgningen blev modtaget (None indtil trin 3).
     application_date: date | None
 
     # Oplysninger om sagens aktuelle tilstand,
@@ -60,6 +63,9 @@ class Case(BaseModel):
     # Kan være None, hvis sagen endnu ikke er
     # blevet tilknyttet et rådsmøde.
     meeting_id: int | None
+
+    # Tidligste rådsmøde: 90 dage efter anmodningen (domænereglen).
+    earliest_meeting_date: date
 
     # True hvis fristen er passeret (domænereglen timeline.is_overdue).
     # Ændrer ikke status, det er kun en markering til koordinatoren.

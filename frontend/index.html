@@ -1,7 +1,6 @@
 <!DOCTYPE html>
-<!-- Sagskoordinering for sekretariatet: smal topbar og én side med overblik, sager og detaljer.
-     Nøgletallene er også filtre på tabellen. Logikken ligger i app.js.
-     Farverne følger Power BI-dashboardet, så de to flader ligner hinanden. -->
+<!-- Sagskoordinering for sekretariatet: topbar øverst, indholdet under.
+     Logikken ligger i app.js. Farverne følger Power BI-dashboardet, så de to flader ligner hinanden. -->
 <html lang="da">
 <head>
   <meta charset="UTF-8">
@@ -10,22 +9,26 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- Topbar: navn til venstre, forbindelse til API'et til højre -->
   <header class="topbar">
     <div class="brand">
       <span class="logo" aria-hidden="true">M</span>
-      <span>Medicinrådet <small>Sagskoordinering</small></span>
+      <div>Medicinrådet<small>Sagskoordinering</small></div>
     </div>
     <span id="api-status" class="api-status">Forbinder…</span>
   </header>
 
   <main>
-    <h1>Sagsoverblik</h1>
+    <div class="page-head">
+      <h1>Sagsoverblik</h1>
+      <span id="today" class="today"></span>
+    </div>
 
     <!-- Fejl fra API'et vises her på dansk -->
     <p id="error" class="error" role="alert" hidden></p>
 
     <!-- Fire nøgletal, samme regler som de fire tal i Power BI-overblikket.
-         Et klik filtrerer tabellen til netop de sager, et nyt klik viser alle igen. -->
+         Klik på et tal filtrerer tabellen til de sager, tallet tæller. -->
     <section class="kpis" aria-label="Nøgletal og filtre">
       <button class="kpi active" data-filter="all"><span>Sager i alt</span><strong id="kpi-total">–</strong></button>
       <button class="kpi" data-filter="waiting"><span>Afventer materiale</span><strong id="kpi-waiting">–</strong></button>
@@ -37,7 +40,7 @@
       <!-- Sagsoversigt: udfyldes fra GET /sager. Klik på en række for at se detaljer. -->
       <section id="sager" class="panel">
         <div class="panel-head">
-          <h2 id="table-title">Alle sager</h2>
+          <h2>Alle sager</h2>
           <input id="search" type="search" placeholder="Søg reference, ansøger eller lægemiddel" aria-label="Søg i sager">
         </div>
         <table>
@@ -50,12 +53,11 @@
       <!-- Opret sag: sender POST /sager -->
       <section id="opret" class="panel">
         <h2>Opret sag</h2>
-        <p class="hint">Normalt kommer anmodningen fra MAP. Her kan den oprettes manuelt.</p>
+        <p class="hint">Normalt kommer anmodningen fra MAP. Her kan den oprettes manuelt med dags dato som anmodningsdato.</p>
         <form id="create-form">
           <label>Reference <input name="reference" placeholder="MAP-001" required></label>
           <label>Ansøger <input name="applicant" placeholder="Virksomhed" required></label>
           <label>Lægemiddel <input name="medicine" required></label>
-          <label>Aftalt indsendelse <input name="application_date" type="date"></label>
           <button class="primary">Opret sag</button>
         </form>
       </section>
@@ -76,8 +78,8 @@
 
       <div class="facts">
         <div><span>Næste aktivitet</span><strong id="fact-next"></strong></div>
-        <div><span>Frist</span><strong id="fact-deadline"></strong></div>
-        <div><span>Rådsmøde</span><strong id="fact-meeting"></strong></div>
+        <div><span>Anmodningsdato</span><strong id="fact-request"></strong></div>
+        <div><span>Rådsmøde (frist)</span><strong id="fact-meeting"></strong></div>
       </div>
 
       <!-- Kun de knapper som sagens status tillader -->

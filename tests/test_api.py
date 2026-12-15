@@ -30,7 +30,7 @@ CASE_DATA = {
     "reference": "MAP-TEST-001",
     "applicant": "Demo Pharma",
     "medicine": "Test A",
-    "application_date": "2027-01-15"
+    "request_date": "2026-10-22"
 }
 
 
@@ -40,7 +40,7 @@ def test_create_case(client):
     response = client.post("/sager", json=CASE_DATA)
 
     assert response.status_code == 201
-    assert response.json()["status"] == "awaiting_application"
+    assert response.json()["status"] == "awaiting_plan"
     assert response.json()["reference"] == CASE_DATA["reference"]
 
 
@@ -106,12 +106,26 @@ def test_case_workflow(client):
     response = client.post("/sager", json=CASE_DATA)
     case_id = response.json()["case_id"]
 
-    # Registrerer modtagelse af ansøgning.
+    # Kontrollerer, at rådsmødekalenderen findes (møde 1 = 20. januar 2027).
+    response = client.get("/raadsmoeder")
+    assert response.status_code == 200
+    assert response.json()[0] == {"meeting_id": 1, "council_meeting_date": "2027-01-20"}
+
+    # Trin 2: vælger rådsmøde (mindst 90 dage efter anmodningen).
+    response = client.post(
+        f"/sager/{case_id}/raadsmoede",
+        json={"meeting_id": 1}
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "awaiting_application"
+    assert response.json()["deadline"] == "2027-01-20"
+
+    # Trin 3: registrerer modtagelse af ansøgning.
     response = client.post(f"/sager/{case_id}/ansoegning")
     assert response.status_code == 200
     assert response.json()["status"] == "ready_for_validation"
 
-    # Anmoder om supplerende materiale.
+    # Trin 4: anmoder om supplerende materiale.
     response = client.post(
         f"/sager/{case_id}/validering",
         json={"approved": False}
@@ -131,30 +145,13 @@ def test_case_workflow(client):
     assert response.status_code == 200
     assert response.json()["status"] == "ready_for_validation"
 
-    # Godkender ansøgningsmaterialet.
+    # Godkender ansøgningsmaterialet. Sagen går til trin 5 (rådsmødet).
     response = client.post(
         f"/sager/{case_id}/validering",
         json={"approved": True}
     )
     assert response.status_code == 200
     assert response.json()["status"] == "under_assessment"
-
-    # Kontrollerer, at rådsmødet findes.
-    response = client.get("/raadsmoeder")
-    assert response.status_code == 200
-    assert any(
-        meeting["meeting_id"] == 7
-        for meeting in response.json()
-    )
-
-    # Tildeler sagen et rådsmøde.
-    response = client.post(
-        f"/sager/{case_id}/raadsmoede",
-        json={"meeting_id": 7}
-    )
-    assert response.status_code == 200
-    assert response.json()["status"] == "meeting_scheduled"
-    assert response.json()["deadline"] == "2027-05-21"
 
     # Kontrollerer sagens historik.
     response = client.get(f"/sager/{case_id}/historik")
@@ -166,11 +163,11 @@ def test_case_workflow(client):
     assert len(events) == 6
     assert [event["event_type"] for event in events] == [
         "request_received",
+        "meeting_assigned",
         "application_received",
         "supplement_requested",
         "application_received",
-        "validation_approved",
-        "meeting_assigned"
+        "validation_approved"
     ]
 
 
@@ -209,7 +206,7 @@ def test_worker_retry(client):
 
     # Kontrollerer, at sagens status ikke er påvirket.
     response = client.get(f"/sager/{case_id}")
-    assert response.json()["status"] == "awaiting_application"
+    assert response.json()["status"] == "awaiting_plan"
 
 
 # Tester permanent leveringsfejl efter tre forsøg.
@@ -236,3 +233,13 @@ def test_worker_failed_delivery(client):
         assert row.attempts == 3
         assert row.delivery_status == "failed"
         assert row.journal_reference is None
+
+
+# Tester 90-dages-reglen: et for tidligt rådsmøde afvises med 409.
+def test_meeting_too_early(client):
+
+    response = client.post("/sager", json={**CASE_DATA, "request_date": "2026-11-01"})
+    case_id = response.json()["case_id"]
+
+    response = client.post(f"/sager/{case_id}/raadsmoede", json={"meeting_id": 1})
+    assert response.status_code == 409

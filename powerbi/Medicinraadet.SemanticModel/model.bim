@@ -342,7 +342,7 @@
           {
             "name": "follow_up_priority",
             "dataType": "int64",
-            "expression": "VAR d = 'cases'[deadline] RETURN IF(NOT ISBLANK(d) && d < DATE(2026, 12, 12), 1000 + INT(DATE(2026, 12, 12) - d), IF('cases'[status] = \"under_assessment\" && ISBLANK('cases'[meeting_id]), 500, 0))",
+            "expression": "VAR d = 'cases'[deadline] RETURN IF(NOT ISBLANK(d) && d < DATE(2026, 12, 12), 1000 + INT(DATE(2026, 12, 12) - d), IF('cases'[status] = \"awaiting_plan\", 500, 0))",
             "isHidden": true,
             "lineageTag": "c04bb754-c55f-448d-a133-d8cfc889d56f",
             "summarizeBy": "none",
@@ -365,7 +365,7 @@
           },
           {
             "name": "Klar til mødeplanlægning",
-            "expression": "CALCULATE(COUNTROWS('cases'), 'cases'[status] = \"under_assessment\", ISBLANK('cases'[meeting_id])) + 0",
+            "expression": "CALCULATE(COUNTROWS('cases'), 'cases'[status] = \"awaiting_plan\") + 0",
             "formatString": "0",
             "lineageTag": "f8b2217d-54e5-4cd7-8a68-0f6605aab6f8"
           },

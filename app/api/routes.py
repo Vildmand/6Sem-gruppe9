@@ -25,7 +25,7 @@ def create_case(data: CaseCreate):
             reference=data.reference,
             applicant=data.applicant,
             medicine=data.medicine,
-            application_date=data.application_date
+            request_date=data.request_date
         )
     except ValueError as e:
         # Afviser eksempelvis en dublet med HTTP 409 Conflict.

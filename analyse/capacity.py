@@ -21,8 +21,8 @@ PROCESS_WEEKS = 18                  # Medicinrådets tidsbegrænsning: alt åben
 QUARTER_WEEKS = 13
 
 # Hvor stor en del af arbejdet er tilbage, når sagen står i hver status (vores antagelse).
-WORK_LEFT = {"awaiting_application": 1.0, "ready_for_validation": 0.9, "awaiting_supplement": 0.8,
-             "under_assessment": 0.6, "meeting_scheduled": 0.3}
+WORK_LEFT = {"awaiting_plan": 1.0, "awaiting_application": 0.8, "ready_for_validation": 0.6,
+             "awaiting_supplement": 0.7, "under_assessment": 0.3}
 
 
 def read(name):

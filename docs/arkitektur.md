@@ -64,7 +64,7 @@ Koordinatoren trykker **"Godkend materiale"** på sag 1.
 3. **Service** (`service.py`) åbner en databaseforbindelse og henter sagen med `repository.get_case(db, 1)`.
 4. Service spørger **domænet** (`case.py`): hvilken hændelse er det? `validation_event(True)` giver `"validation_approved"`.
 5. Domænet tjekker overgangen: `next_status("ready_for_validation", "validation_approved")` giver `"under_assessment"`. Er sagen i en anden status, rejses `ValueError`, og intet gemmes.
-6. Service spørger **timeline.py** om næste aktivitet ("Vælg rådsmøde") og frist (ingen).
+6. Service spørger **timeline.py** om næste aktivitet ("Forbered rådsmøde") og frist (rådsmødets dato).
 7. **Repository** (`save_change`) gemmer sagen, én hændelse og én outbox-række og committer dem samlet.
 8. Service returnerer sagen som en dict. API'et sender den som JSON med status 200. Frontend tegner siden igen.
 9. Lidt senere henter **workeren** outbox-rækken (`fetch_pending_outbox`), kalder GetOrganized og registrerer resultatet (`record_delivery`).
@@ -77,28 +77,32 @@ Koordinatoren trykker **"Godkend materiale"** på sag 1.
 
 #### `case.py`: statusovergange
 
+Forløbet har **5 trin**: 1 Anmodning, 2 Vurderingsplan (rådsmøde vælges), 3 Ansøgning, 4 Teknisk validering og 5 Rådsmøde.
+
 - `STATUSES` er listen over de fem statusser i forløbets rækkefølge.
-- `START_STATUS` og `START_EVENT` angiver, at en ny sag starter i `awaiting_application` og får hændelsen `request_received`.
+- `START_STATUS` og `START_EVENT` angiver, at en ny sag (trin 1) starter i `awaiting_plan` og får hændelsen `request_received`.
 - `TRANSITIONS` er en ordbog med alle **lovlige** overgange: `(nuværende status, hændelse) -> ny status`. Det, der ikke står her, er ulovligt.
 - `next_status(status, event_type)` slår op i ordbogen. Findes overgangen ikke, rejses `ValueError`, som API'et laver om til **409 Conflict**.
 - `validation_event(approved)` oversætter teknisk validering: `True` giver `validation_approved`, og `False` giver `supplement_requested`.
 
 | Fra | Hændelse | Til |
 |---|---|---|
-| (ny sag) | request_received | awaiting_application |
-| awaiting_application | application_received | ready_for_validation |
+| (ny sag, trin 1) | request_received | awaiting_plan |
+| awaiting_plan | meeting_assigned (trin 2) | awaiting_application |
+| awaiting_application | application_received (trin 3) | ready_for_validation |
 | awaiting_supplement | application_received | ready_for_validation |
-| ready_for_validation | supplement_requested | awaiting_supplement |
-| ready_for_validation | validation_approved | under_assessment |
-| under_assessment | meeting_assigned | meeting_scheduled |
+| ready_for_validation | supplement_requested (trin 4) | awaiting_supplement |
+| ready_for_validation | validation_approved (trin 4) | under_assessment (trin 5) |
 
 **Hvorfor en tabel og ikke en masse `if`-sætninger?** Tabellen kan læses som kontraktens tabel. En ny regel er én ny linje, og testen kan automatisk finde alle ulovlige kombinationer.
 
-#### `timeline.py`: næste aktivitet og frist
+#### `timeline.py`: næste aktivitet, frist, 90-dages-reglen og kalenderen
 
 - `NEXT_ACTIVITY` er en ordbog fra status til dansk tekst.
 - `next_activity(status)` returnerer teksten.
-- `deadline(status, application_date, council_meeting_date)` giver kun en frist i to tilfælde. I `awaiting_application` er fristen den aftalte indsendelse (`application_date`). I `meeting_scheduled` er fristen rådsmødets dato (`council_meeting_date`). Ellers er der ingen frist (`None`).
+- `deadline(status, council_meeting_date)`: fristen er rådsmødets dato. I `awaiting_plan` er der endnu intet møde og derfor ingen frist (`None`).
+- `earliest_meeting_date(request_date)` er anmodningsdatoen + 90 dage. `check_meeting()` rejser `ValueError` (409), hvis det valgte møde ligger tidligere. Fx kan mødet 20. januar 2027 kun nås, hvis anmodningen kom senest 22. oktober 2026.
+- `council_meetings(year)` laver årets rådsmøder: 3. onsdag i hver måned, intet i juli og et ekstra møde 1. onsdag i september (12 møder i 2027, det første 20. januar).
 - `is_overdue(deadline_date, today)` er `True`, hvis fristen er passeret. Den **ændrer ikke status**. Servicelaget lægger resultatet i feltet `overdue` på sagen, så webappen kan markere en overskreden frist med rødt.
 
 ### 4.2 Database (`app/database/`)
@@ -108,7 +112,7 @@ Koordinatoren trykker **"Godkend materiale"** på sag 1.
 | Tabel | Kolonner | Bemærkning |
 |---|---|---|
 | `meetings` | meeting_id (PK), council_meeting_date | Rådsmøder |
-| `cases` | case_id (PK), reference (unik), applicant, medicine, application_date, status, next_activity, deadline, meeting_id (FK) | Samme felter som Case-JSON'en |
+| `cases` | case_id (PK), reference (unik), applicant, medicine, request_date, application_date, status, next_activity, deadline, meeting_id (FK) | `request_date` = anmodningsdato, `application_date` = dagen ansøgningen blev modtaget |
 | `events` | event_id (PK), case_id (FK), event_type, created_at (UTC) | Historikken |
 | `outbox` | event_id (PK og FK), delivery_status, attempts, journal_reference | Det, workeren skal journalisere |
 
@@ -121,7 +125,7 @@ Koordinatoren trykker **"Godkend materiale"** på sag 1.
 **Opsætning**
 - `DATABASE_URL` læses fra en miljøvariabel. I Docker peger den på PostgreSQL. Uden variablen bruges en lokal SQLite-fil, så man kan teste i VS Code uden Docker.
 - `engine` er forbindelsen til databasen.
-- `init_db()` opretter tabellerne og indlæser **testmøde 7** (2027-05-21). Den skal kaldes én gang ved opstart.
+- `init_db()` opretter tabellerne og indlæser **rådsmøderne for 2027** fra domænets kalender. Den skal kaldes én gang ved opstart. Er tabellerne fra en ældre version, så nulstil med `docker compose down -v`.
 - `new_session()` åbner en ny "samtale" med databasen. Den bruges med `with`, så den altid lukkes. Lukkes den uden `commit()`, rulles alt tilbage.
 
 **Læsning**
@@ -150,13 +154,13 @@ Service er "dirigenten". Hver funktion svarer til ét HTTP-kald i kontrakten.
 
 | HTTP | Funktion | Hvad sker der |
 |---|---|---|
-| POST /sager | `create_case(reference, applicant, medicine, application_date)` | Trimmer tekst, afviser tomme felter og dubletter, opretter sagen i `awaiting_application` |
+| POST /sager | `create_case(reference, applicant, medicine, request_date)` | Trin 1. Trimmer tekst, afviser tomme felter og dubletter, opretter sagen i `awaiting_plan`. Uden `request_date` bruges dags dato |
 | GET /sager | `list_cases()` | Alle sager, `[]` hvis der ingen er |
 | GET /sager/{id} | `get_case(case_id)` | Én sag |
-| POST /sager/{id}/ansoegning | `receive_application(case_id)` | Ansøgning eller supplement modtaget |
-| POST /sager/{id}/validering | `validate_application(case_id, approved)` | Godkend eller afvis materialet |
+| POST /sager/{id}/ansoegning | `receive_application(case_id)` | Trin 3. Ansøgning eller supplement modtaget. Første gang sættes `application_date` til dags dato |
+| POST /sager/{id}/validering | `validate_application(case_id, approved)` | Trin 4. Godkend eller afvis materialet |
 | GET /raadsmoeder | `list_meetings()` | Alle rådsmøder |
-| POST /sager/{id}/raadsmoede | `assign_meeting(case_id, meeting_id)` | Tilknyt rådsmøde, fristen bliver mødedatoen |
+| POST /sager/{id}/raadsmoede | `assign_meeting(case_id, meeting_id)` | Trin 2. Vælg rådsmøde (mindst 90 dage efter anmodningen), fristen bliver mødedatoen |
 | GET /sager/{id}/historik | `get_history(case_id)` | Sagens hændelser, ældste først |
 
 Hjælpefunktioner:
@@ -182,7 +186,7 @@ Hele forklaringen, inklusive hvordan dashboardet bygges, står i [power-bi.md](p
 
 ### 4.5 Frontend (`frontend/`)
 
-- `index.html` har en smal **topbar** med API-status, **fire nøgletal** øverst (samme regler som de fire tal i Power BI, og et klik på et nøgletal filtrerer tabellen), tabellen med alle sager og søgefelt, "Opret sag" og sagsdetaljer med **procestrin**, næste aktivitet/frist/rådsmøde, knapperne og historikken som tidslinje.
+- `index.html` har en **topbar** og **fire nøgletal** øverst (samme regler som de fire tal i Power BI; klik på et tal filtrerer tabellen), tabellen med alle sager og søgefelt, "Opret sag" og sagsdetaljer med **procestrin**, næste aktivitet/frist/rådsmøde, knapperne og historikken som tidslinje.
 - `style.css` er styling uden frameworks i Power BI-dashboardets farver (mørkegrøn, lys grågrøn og rød kun til overskredne frister).
 - `app.js`:
   - `api(path, method, body)` er ét sted til alle kald. Ved fejl vises en dansk besked: 404 "findes ikke", 409 serverens egen tekst, 422 "Udfyld felterne korrekt" og "Kan ikke få kontakt til API'et", hvis serveren ikke svarer.
@@ -221,16 +225,18 @@ Hver test i `test_service.py` får sin egen midlertidige SQLite-fil (pytests `tm
 
 | Trin | Kald | Forventet |
 |---|---|---|
-| 1 | Opret MAP-001 | 201, status `awaiting_application`, frist 2027-01-15 |
+| 1 | Opret MAP-001 med anmodningsdato 2026-10-22 | 201, status `awaiting_plan`, tidligste møde 2027-01-20 |
 | 1 | Opret MAP-001 igen | 409 "Referencen findes allerede", stadig én sag |
-| 2 | Registrér ansøgning | `ready_for_validation` |
-| 2 | Valider med approved=false | `awaiting_supplement` |
-| 2 | Valider med approved=true direkte | 409, intet ændres |
-| 3 | Registrér ansøgning igen | `ready_for_validation` |
-| 3 | Valider med approved=true | `under_assessment` |
-| 3 | Tilknyt møde 7 | `meeting_scheduled`, frist 2027-05-21 |
-| 4 | Hent historik | 6 hændelser |
-| 4 | Én leveringsfejl og ét vellykket forsøg | 2 forsøg, `sent`, én journalreference |
+| 2 | Registrér ansøgning før vurderingsplan | 409, intet ændres |
+| 2 | Vælg møde 1 (20. januar 2027) | `awaiting_application`, frist 2027-01-20 |
+| 3 | Registrér ansøgning | `ready_for_validation`, ansøgningsdato = i dag |
+| 4 | Valider med approved=false | `awaiting_supplement` |
+| 4 | Valider med approved=true direkte | 409, intet ændres |
+| 3-4 | Registrér supplement og valider med approved=true | `under_assessment` (trin 5) |
+| - | Hent historik | 6 hændelser |
+| - | Én leveringsfejl og ét vellykket forsøg | 2 forsøg, `sent`, én journalreference |
+
+Et møde under 90 dage efter anmodningen afvises med 409 (`test_raadsmoede_under_90_dage_afvises`).
 
 Alle trin køres automatisk i `test_accepttesten` i `tests/test_service.py`.
 

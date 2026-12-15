@@ -4,11 +4,11 @@ const API = "http://localhost:8000";
 
 // Danske tekster for statusserne (koden bruger engelske navne).
 const STATUS_TEXT = {
+  awaiting_plan: "Afventer vurderingsplan",
   awaiting_application: "Afventer ansøgning",
   ready_for_validation: "Klar til validering",
   awaiting_supplement: "Afventer supplement",
   under_assessment: "Under vurdering",
-  meeting_scheduled: "Rådsmøde fastsat",
 };
 
 // Danske tekster for hændelserne i historikken.
@@ -17,29 +17,29 @@ const EVENT_TEXT = {
   application_received: "Ansøgning modtaget",
   supplement_requested: "Supplement anmodet",
   validation_approved: "Materiale godkendt",
-  meeting_assigned: "Rådsmøde tilknyttet",
+  meeting_assigned: "Rådsmøde valgt (vurderingsplan)",
 };
 
-// De fire trin i procestrin-visningen. Afventer supplement er en sløjfe på trin 2.
-const STEPS = ["Ansøgning", "Teknisk validering", "Vurdering", "Rådsmøde"];
+// De fem trin i forløbet. Tallet er det trin, sagen er nået til (0 = trin 1).
+// Afventer supplement er en sløjfe tilbage til trin 3 (Ansøgning).
+const STEPS = ["Anmodning", "Vurderingsplan", "Ansøgning", "Teknisk validering", "Rådsmøde"];
 const STEP_OF = {
-  awaiting_application: 0, ready_for_validation: 1, awaiting_supplement: 1,
-  under_assessment: 2, meeting_scheduled: 3,
-};
-
-// Reglerne bag de fire nøgletal. Samme regel bruges både til tallet og til filteret,
-// så tallet på kortet altid passer med antallet af rækker i tabellen.
-const FILTERS = {
-  all:     { title: "Alle sager",               test: () => true },
-  waiting: { title: "Afventer materiale",       test: c => c.status === "awaiting_application" || c.status === "awaiting_supplement" },
-  ready:   { title: "Klar til mødeplanlægning", test: c => c.status === "under_assessment" && !c.meeting_id },
-  overdue: { title: "Overskredet frist",        test: c => c.overdue },
+  awaiting_plan: 1, awaiting_application: 2, awaiting_supplement: 2,
+  ready_for_validation: 3, under_assessment: 4,
 };
 
 const $ = (id) => document.getElementById(id);
 let selectedId = null;        // den sag der vises i detaljerne
-let allCases = [];            // seneste svar fra GET /sager (bruges af søgefelt og filter)
-let activeFilter = "all";     // det nøgletal, der er valgt som filter
+let allCases = [];            // seneste svar fra GET /sager (bruges af søgefelt og filtre)
+let activeFilter = "all";     // valgt nøgletal: all, waiting, ready eller overdue
+
+// Samme regler som de fire nøgletal (og de fire tal i Power BI).
+const FILTERS = {
+  all: () => true,
+  waiting: c => c.status === "awaiting_application" || c.status === "awaiting_supplement",
+  ready: c => c.status === "awaiting_plan",
+  overdue: c => c.overdue,
+};
 
 // ---------- Hjælpere ----------
 
@@ -114,26 +114,23 @@ function button(text, action, className = "") {
 // ---------- Nøgletal og sagsoversigt ----------
 
 function renderKpis(cases) {
-  const count = (name) => cases.filter(FILTERS[name].test).length;
+  const count = (name) => cases.filter(FILTERS[name]).length;
   $("kpi-total").textContent = cases.length;
   $("kpi-waiting").textContent = count("waiting");
   $("kpi-ready").textContent = count("ready");
   $("kpi-overdue").textContent = count("overdue");
 }
 
-// Klik på et nøgletal: filtrér tabellen. Klik igen på det valgte: vis alle.
+// Klik på et nøgletal: filtrér tabellen. Klik igen (eller på "Sager i alt") viser alle.
 function setFilter(name) {
   activeFilter = activeFilter === name ? "all" : name;
-  for (const card of document.querySelectorAll(".kpi")) {
-    card.classList.toggle("active", card.dataset.filter === activeFilter);
-  }
-  $("table-title").textContent = FILTERS[activeFilter].title;
+  document.querySelectorAll(".kpi").forEach(k => k.classList.toggle("active", k.dataset.filter === activeFilter));
   renderTable();
 }
 
 function renderTable() {
   const query = $("search").value.trim().toLowerCase();
-  const visible = allCases.filter(FILTERS[activeFilter].test).filter(c =>
+  const visible = allCases.filter(c => FILTERS[activeFilter](c) &&
     [c.reference, c.applicant, c.medicine].some(v => v.toLowerCase().includes(query)));
   $("case-rows").replaceChildren(...visible.map(c => {
     const tr = document.createElement("tr");
@@ -144,15 +141,10 @@ function renderTable() {
     tr.append(ref, el("td", c.medicine), status, el("td", c.next_activity),
               el("td", deadlineText(c), c.overdue ? "overdue" : ""));
     if (c.case_id === selectedId) tr.className = "selected";
-    tr.onclick = async () => {
-      await showCase(c.case_id);
-      $("detaljer").scrollIntoView({ behavior: "smooth", block: "nearest" });
-    };
+    tr.onclick = () => showCase(c.case_id);
     return tr;
   }));
-  $("empty").textContent = allCases.length === 0
-    ? "Ingen sager endnu. Opret den første sag til højre."
-    : "Ingen sager matcher filteret eller søgningen.";
+  $("empty").textContent = allCases.length ? "Ingen sager matcher filteret." : "Ingen sager endnu. Opret den første sag til højre.";
   $("empty").hidden = visible.length > 0;
 }
 
@@ -167,9 +159,7 @@ async function loadCases() {
 async function createCase(event) {
   event.preventDefault();                       // undgå at siden genindlæses
   const form = new FormData(event.target);
-  const body = Object.fromEntries(form);
-  if (!body.application_date) body.application_date = null;
-  const created = await api("/sager", "POST", body);
+  const created = await api("/sager", "POST", Object.fromEntries(form));   // anmodningsdato = i dag
   event.target.reset();
   selectedId = created.case_id;
   await loadCases();
@@ -182,9 +172,9 @@ function renderSteps(status) {
   const current = STEP_OF[status];
   $("steps").replaceChildren(...STEPS.map((name, i) => {
     const li = el("li", name);
-    if (i < current || status === "meeting_scheduled") li.className = "done";
+    if (i < current) li.className = "done";
     else if (i === current) li.className = status === "awaiting_supplement" ? "current waiting" : "current";
-    if (i === 1 && status === "awaiting_supplement") li.append(el("small", "Afventer supplement"));
+    if (i === current && status === "awaiting_supplement") li.append(el("small", "Afventer supplement"));
     return li;
   }));
 }
@@ -203,9 +193,10 @@ async function showCase(caseId) {
   $("details-status").replaceWith(Object.assign(statusPill(c.status), { id: "details-status" }));
   renderSteps(c.status);
   $("fact-next").textContent = c.next_activity;
-  $("fact-deadline").textContent = deadlineText(c);
-  $("fact-deadline").className = c.overdue ? "overdue" : "";
-  $("fact-meeting").textContent = c.meeting_id ? formatDate(c.deadline) : "Ikke tilknyttet";
+  $("fact-request").textContent = formatDate(c.request_date);
+  // Fristen er rådsmødet. Før trin 2 vises det tidligste møde, sagen må få (90-dages-reglen).
+  $("fact-meeting").textContent = c.meeting_id ? deadlineText(c) : `Tidligst ${formatDate(c.earliest_meeting_date)}`;
+  $("fact-meeting").className = c.overdue ? "overdue" : "";
 
   // Kun de handlinger som den aktuelle status tillader.
   const actions = $("actions");
@@ -219,12 +210,15 @@ async function showCase(caseId) {
       button("Godkend materiale", () => api(`/sager/${caseId}/validering`, "POST", { approved: true }), "primary"),
       button("Bed om supplement", () => api(`/sager/${caseId}/validering`, "POST", { approved: false }), "secondary"));
   }
-  if (c.status === "under_assessment") {
+  if (c.status === "awaiting_plan") {
     const meetings = await api("/raadsmoeder");
     if (selectedId !== caseId) return;            // samme tjek: brugeren kan have skiftet sag
     const select = el("select");
     select.setAttribute("aria-label", "Vælg rådsmøde");
-    for (const m of meetings) select.add(new Option(formatDate(m.council_meeting_date), m.meeting_id));
+    // Kun møder mindst 90 dage efter anmodningen (API'et afviser også et for tidligt møde).
+    for (const m of meetings.filter(m => m.council_meeting_date >= c.earliest_meeting_date)) {
+      select.add(new Option(formatDate(m.council_meeting_date), m.meeting_id));
+    }
     actions.append(select, button("Tilknyt rådsmøde",
       () => api(`/sager/${caseId}/raadsmoede`, "POST", { meeting_id: Number(select.value) }), "primary"));
   }
@@ -243,5 +237,6 @@ async function showCase(caseId) {
 
 $("create-form").onsubmit = createCase;
 $("search").oninput = renderTable;
-for (const card of document.querySelectorAll(".kpi")) card.onclick = () => setFilter(card.dataset.filter);
+document.querySelectorAll(".kpi").forEach(k => { k.onclick = () => setFilter(k.dataset.filter); });
+$("today").textContent = new Date().toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 loadCases();
