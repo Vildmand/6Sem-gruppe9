@@ -94,7 +94,7 @@ td { padding: .7rem .5rem; border-bottom: 1px solid var(--line); vertical-align:
 .pill.ready_for_meeting { background: var(--green); color: #fff; }
 
 /* Sagsdetaljer: procestrin */
-.steps { list-style: none; padding: 0; margin: 0 0 1.25rem; display: grid; grid-template-columns: repeat(5, 1fr);
+.steps { list-style: none; padding: 0; margin: 0 0 1.25rem; display: grid; grid-template-columns: repeat(6, 1fr);
          counter-reset: step; }
 .steps li { counter-increment: step; position: relative; padding: 2.4rem .5rem 0; text-align: center;
             font-size: .85rem; color: var(--muted); }
