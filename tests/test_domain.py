@@ -5,6 +5,7 @@ from datetime import date
 import pytest
 
 from app.domain import case, timeline
+from app.domain.estimation import ResourceEstimationService
 
 
 def test_hele_forloebet_i_6_trin():
@@ -94,3 +95,32 @@ def test_raadsmoedekalender_2027():
     assert all(d.weekday() == 2 for d in meetings)                           # alle er onsdage
     assert not any(d.month == 7 for d in meetings)                           # intet i juli
     assert sum(d.month == 9 for d in meetings) == 2                          # to i september
+
+
+# ---------- ResourceEstimationService (ML-modellens estimat) ----------
+# En fast testmodel, så testene ikke afhænger af den trænede fil.
+TEST_MODEL = {"intercept": 40, "coefficients": {"supplements": 15, "health_economic_model": 35,
+                                                "expert_committee_meeting_2": 25},
+              "share": {"supplements": 0.5, "health_economic_model": 0.5, "expert_committee_meeting_2": 0.2}}
+
+
+def test_estimat_med_alle_oplysninger():
+    service = ResourceEstimationService(TEST_MODEL)
+    assert service.estimate(1, 1, 0) == {"hours": 90, "preliminary": False}      # 40 + 15 + 35
+
+
+def test_estimat_med_manglende_oplysninger_er_foreloebigt():
+    service = ResourceEstimationService(TEST_MODEL)
+    assert service.estimate(0) == {"hours": 62, "preliminary": True}             # 40 + 0,5 x 35 + 0,2 x 25
+    with pytest.raises(ValueError):
+        service.estimate(-1)
+
+
+def test_resterende_timer_foelger_status():
+    service = ResourceEstimationService(TEST_MODEL)
+    assert service.remaining(100, "awaiting_plan") == 100
+    assert service.remaining(100, "ready_for_meeting") == 10
+
+
+def test_den_traenede_model_kan_indlaeses():
+    assert ResourceEstimationService().estimate(0, 0, 0)["hours"] > 0

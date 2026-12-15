@@ -54,7 +54,7 @@ def assessment_event(approved):
 CASEWORKERS = ["Brian", "Mie", "Nicklas", "René", "Tobias"]
 
 
-def suggest_caseworker(case_counts):
-    """Forslag til sagsbehandler: den med færrest sager lige nu (ved lighed den første i listen).
-    case_counts er fx {"Brian": 2, "Mie": 1}. Navne der ikke står der, har 0 sager."""
-    return min(CASEWORKERS, key=lambda name: case_counts.get(name, 0))
+def suggest_caseworker(load):
+    """Forslag til sagsbehandler: den med lavest belastning (ved lighed den første i listen).
+    load er fx resterende estimerede timer {"Brian": 120, "Mie": 31}. Navne der ikke står der, har 0."""
+    return min(CASEWORKERS, key=lambda name: load.get(name, 0))

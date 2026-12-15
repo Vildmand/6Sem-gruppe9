@@ -67,6 +67,11 @@ def caseworker_counts(db):
     return dict(rows.all())
 
 
+def count_events(db, case_id, event_type):
+    """Antal hændelser af en bestemt type på sagen, fx hvor mange gange der er bedt om supplement."""
+    return db.query(Event).filter(Event.case_id == case_id, Event.event_type == event_type).count()
+
+
 def list_meetings(db):
     return db.query(Meeting).order_by(Meeting.council_meeting_date).all()
 

@@ -109,9 +109,45 @@ def test_sagsbehandler_vaelges_sammen_med_raadsmoedet():
     second = service.create_case("EMS002", "Demo Pharma", "Test B", date(2026, 10, 15), date(2027, 1, 15))
     assert service.assign_meeting(first["case_id"], caseworker="Mie")["caseworker"] == "Mie"
     workers = service.list_caseworkers()
-    assert {"name": "Mie", "cases": 1, "suggested": False} in workers
-    assert {"name": "Brian", "cases": 0, "suggested": True} in workers       # færrest sager
+    assert {"name": "Mie", "cases": 1, "remaining_hours": 52, "suggested": False} in workers
+    assert {"name": "Brian", "cases": 0, "remaining_hours": 0, "suggested": True} in workers   # færrest timer
     assert service.assign_meeting(second["case_id"])["caseworker"] == "Brian"   # uden navn: forslaget
+
+
+def test_estimatet_stiger_ved_hver_supplering():
+    # ML-modellen (ResourceEstimationService) bruges i appen: hver supplering koster ca. 15 timer ekstra.
+    case_id = opret()["case_id"]
+    service.assign_meeting(case_id)
+    start = service.estimate_case(case_id)
+    assert start == {"case_id": case_id, "supplements": 0, "estimated_hours": 65, "remaining_hours": 52,
+                     "preliminary": True}                    # foreløbigt: sundhedsøkonomi m.m. kendes ikke endnu
+    service.receive_application(case_id)
+    service.validate_application(case_id, False)             # første supplering
+    service.receive_application(case_id)
+    service.validate_application(case_id, True)
+    service.assess_application(case_id, False)               # anden supplering
+    estimate = service.estimate_case(case_id)
+    assert estimate["supplements"] == 2
+    assert estimate["estimated_hours"] == 95                 # 65 + 2 x 15
+    with pytest.raises(KeyError):
+        service.estimate_case(999)
+
+
+def test_forslag_efter_resterende_timer_ikke_antal_sager():
+    # Mie har to sager, der næsten er færdige. Brian har én ny sag med det meste af arbejdet tilbage.
+    # Efter antal sager ville Brian blive foreslået, efter estimerede timer er det Mie.
+    workers = ["Brian", "Mie", "Mie", "Nicklas", "René", "Tobias"]
+    for i, worker in enumerate(workers):
+        case_id = service.create_case(f"EMS{i}", "A", "B", date(2026, 10, 15), date(2027, 1, 15))["case_id"]
+        service.assign_meeting(case_id, caseworker=worker)
+        if worker == "Mie":
+            service.receive_application(case_id)
+            service.validate_application(case_id, True)
+            service.assess_application(case_id, True)       # klar til rådsmøde: 10 % tilbage
+    load = {w["name"]: w for w in service.list_caseworkers()}
+    assert load["Brian"]["cases"] == 1 and load["Mie"]["cases"] == 2
+    assert load["Mie"]["remaining_hours"] < load["Brian"]["remaining_hours"]
+    assert load["Mie"]["suggested"] is True
 
 
 def test_ukendt_sagsbehandler_afvises():

@@ -1,0 +1,15 @@
+{
+  "intercept": 38.52,
+  "coefficients": {
+    "supplements": 15.13,
+    "health_economic_model": 36.28,
+    "expert_committee_meeting_2": 26.4
+  },
+  "share": {
+    "supplements": 0.55,
+    "health_economic_model": 0.47,
+    "expert_committee_meeting_2": 0.34
+  },
+  "mae_hours": 4.7,
+  "trained_cases": 80
+}
