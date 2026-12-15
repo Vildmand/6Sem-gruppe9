@@ -1,14 +1,16 @@
 from fastapi import APIRouter, HTTPException
+
 from app import service
 from app.api.schemas import (
-    CaseCreate,
     ApplicationValidation,
-    MeetingAssignment,
     Case,
+    CaseCreate,
+    Caseworker,
+    Event,
     Meeting,
-    Event
+    MeetingChoice,
+    MeetingOption,
 )
-
 
 # Opretter en router, som samler API'ets endpoints.
 # Routeren registreres i main.py, så routing og
@@ -32,7 +34,8 @@ def create_case(data: CaseCreate):
             reference=data.reference,
             applicant=data.applicant,
             medicine=data.medicine,
-            application_date=data.application_date
+            request_date=data.request_date,
+            requested_day=data.requested_day
         )
     except ValueError as e:
         # Afviser eksempelvis en dublet med HTTP 409 Conflict.
@@ -57,7 +60,8 @@ def get_case(id: int):
         return service.get_case(case_id=id)
     except KeyError as e:
         # Hvis sagen ikke eksisterer, returneres HTTP 404 Not Found.
-        raise HTTPException(status_code=404, detail=str(e))
+        # e.args[0] giver den rene tekst; str(e) på en KeyError tilføjer citationstegn.
+        raise HTTPException(status_code=404, detail=e.args[0])
 
 
 # Henter alle tilgængelige rådsmøder.
@@ -81,7 +85,7 @@ def receive_application(id: int):
         return service.receive_application(case_id=id)
     except KeyError as e:
         # Sagen eksisterer ikke.
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=404, detail=e.args[0])
     except ValueError as e:
         # Handlingen er i konflikt med sagens aktuelle tilstand.
         raise HTTPException(status_code=409, detail=str(e))
@@ -101,28 +105,58 @@ def validate_application(id: int, data: ApplicationValidation):
         )
     except KeyError as e:
         # Sagen eksisterer ikke.
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=404, detail=e.args[0])
     except ValueError as e:
         # Validering er ikke tilladt i sagens nuværende tilstand.
         raise HTTPException(status_code=409, detail=str(e))
 
 
-# Tildeler et rådsmøde til en bestemt lægemiddelsag.
-# MeetingAssignment validerer det modtagne meeting_id.
+# Sagsbehandlerne med antal sager lige nu, så koordinatoren kan se hvem der har flest.
+@router.get("/sagsbehandlere", response_model=list[Caseworker])
+def list_caseworkers():
+    return service.list_caseworkers()
+
+
+# Trin 5: sagsbehandleren vurderer, om materialet er tilstrækkeligt til rådsmødet.
+# Samme body som teknisk validering: approved = true/false.
+@router.post("/sager/{id}/vurdering", response_model=Case)
+def assess_application(id: int, data: ApplicationValidation):
+    try:
+        return service.assess_application(case_id=id, approved=data.approved)
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=e.args[0])
+    except ValueError as e:
+        # Sagen er ikke i trin 5.
+        raise HTTPException(status_code=409, detail=str(e))
+
+
+# De rådsmøder koordinatoren kan vælge for sagen i trin 2:
+# systemets forslag (suggested=true) og de næste møder efter det.
+@router.get("/sager/{id}/raadsmoeder", response_model=list[MeetingOption])
+def meeting_choices(id: int):
+    try:
+        return service.meeting_choices(case_id=id)
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=e.args[0])
+    except ValueError as e:
+        # Intet møde i kalenderen, som sagen kan nå.
+        raise HTTPException(status_code=409, detail=str(e))
+
+
+# Tildeler sagen et rådsmøde. Body er valgfri: uden meeting_id bruges
+# systemets forslag, ellers det møde koordinatoren har valgt.
 @router.post("/sager/{id}/raadsmoede", response_model=Case)
-def assign_meeting(id: int, data: MeetingAssignment):
+def assign_meeting(id: int, data: MeetingChoice | None = None):
     try:
         # Servicelaget koordinerer tildelingen, mens domænelaget
-        # håndhæver reglerne for, hvornår et rådsmøde må tildeles.
-        return service.assign_meeting(
-            case_id=id,
-            meeting_id=data.meeting_id
-        )
+        # afgør hvilke møder der må vælges (90-dages-reglen).
+        data = data or MeetingChoice()
+        return service.assign_meeting(case_id=id, meeting_id=data.meeting_id, caseworker=data.caseworker)
     except KeyError as e:
-        # Sagen eller rådsmødet eksisterer ikke.
-        raise HTTPException(status_code=404, detail=str(e))
+        # Sagen eller mødet eksisterer ikke.
+        raise HTTPException(status_code=404, detail=e.args[0])
     except ValueError as e:
-        # Tildelingen strider mod en forretningsregel.
+        # Mødet kan ikke vælges, eller tildelingen strider mod en anden regel.
         raise HTTPException(status_code=409, detail=str(e))
 
 
@@ -139,4 +173,4 @@ def get_history(id: int):
         return service.get_history(case_id=id)
     except KeyError as e:
         # Sagen eksisterer ikke.
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=404, detail=e.args[0])

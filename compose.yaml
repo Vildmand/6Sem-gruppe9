@@ -16,20 +16,27 @@ services:
       retries: 15
 
   api:                                  # FastAPI på http://localhost:8000 (Swagger på /docs)
-    build: .
+    image: ghcr.io/vildmand/6sem-gruppe9:latest   # publiceret af CI; "docker compose pull" henter det
+    build: .                            # eller byg lokalt med "docker compose up --build"
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-medicinraadet}:${POSTGRES_PASSWORD:-medicinraadet}@db:5432/medicinraadet
+      DEMO_DATA: "1"                    # 6 demosager fordelt på sagsbehandlerne ved opstart
     ports: ["127.0.0.1:8000:8000"]
+    restart: unless-stopped             # starter igen, hvis processen fejler
     depends_on:
       db: {condition: service_healthy}
 
   worker:                               # Journaliserer outbox-hændelser i baggrunden
+    image: ghcr.io/vildmand/6sem-gruppe9:latest   # samme image som api
     build: .
     command: ["python", "-m", "app.worker"]
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-medicinraadet}:${POSTGRES_PASSWORD:-medicinraadet}@db:5432/medicinraadet
+      GETORGANIZED_FAIL: ${GETORGANIZED_FAIL:-0}   # 1 = simulér at GetOrganized er nede (demo af retry)
+    restart: unless-stopped
     depends_on:
       db: {condition: service_healthy}
+      api: {condition: service_started}  # API'et opretter tabellerne; restart dækker en evt. race ved første start
 
   frontend:                             # De statiske HTML/CSS/JS-filer på http://localhost:3000
     image: nginx:alpine

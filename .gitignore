@@ -10,3 +10,7 @@ venv/
 .env.*
 *.db
 
+
+# Power BI: lokale indstillinger og cache
+powerbi/**/.pbi/localSettings.json
+powerbi/**/.pbi/cache.abf

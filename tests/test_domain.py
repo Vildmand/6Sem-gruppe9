@@ -7,9 +7,12 @@ import pytest
 from app.domain import case, timeline
 
 
-def test_hele_forloebet_fra_accepttesten():
-    # anmodning -> ansøgning -> afvist -> supplement -> godkendt -> møde
+def test_hele_forloebet_i_6_trin():
+    # anmodning -> rådsmøde valgt -> ansøgning -> afvist -> supplement -> godkendt -> vurderet
     status = case.START_STATUS
+    assert status == "awaiting_plan"
+    status = case.next_status(status, "meeting_assigned")
+    assert status == "awaiting_application"
     status = case.next_status(status, "application_received")
     assert status == "ready_for_validation"
     status = case.next_status(status, case.validation_event(approved=False))
@@ -18,12 +21,14 @@ def test_hele_forloebet_fra_accepttesten():
     assert status == "ready_for_validation"
     status = case.next_status(status, case.validation_event(approved=True))
     assert status == "under_assessment"
-    status = case.next_status(status, "meeting_assigned")
-    assert status == "meeting_scheduled"
+    assert case.next_status(status, case.assessment_event(approved=False)) == "awaiting_supplement"
+    status = case.next_status(status, case.assessment_event(approved=True))
+    assert status == "ready_for_meeting"
 
 
 # Alle kombinationer der IKKE står i TRANSITIONS skal give ValueError.
-ALL_EVENTS = ["application_received", "supplement_requested", "validation_approved", "meeting_assigned"]
+ALL_EVENTS = ["meeting_assigned", "application_received", "supplement_requested", "validation_approved",
+              "assessment_approved"]
 ILLEGAL = [(s, e) for s in case.STATUSES for e in ALL_EVENTS if (s, e) not in case.TRANSITIONS]
 
 
@@ -33,24 +38,59 @@ def test_ulovlige_overgange_giver_valueerror(status, event_type):
         case.next_status(status, event_type)
 
 
-def test_direkte_godkendelse_fra_awaiting_supplement_afvises():
-    with pytest.raises(ValueError):
-        case.next_status("awaiting_supplement", "validation_approved")
-
-
 @pytest.mark.parametrize("status, activity, expected_deadline", [
-    ("awaiting_application", "Indsend ansøgning", date(2027, 1, 15)),
-    ("ready_for_validation", "Validér materiale", None),
-    ("awaiting_supplement", "Indsend supplement", None),
-    ("under_assessment", "Vælg rådsmøde", None),
-    ("meeting_scheduled", "Forbered rådsmøde", date(2027, 5, 21)),
+    ("awaiting_plan", "Tildel rådsmøde", None),
+    ("awaiting_application", "Indsend ansøgning", date(2026, 9, 16)),      # ansøgningsdagen
+    ("ready_for_validation", "Validér materiale", date(2027, 1, 20)),
+    ("awaiting_supplement", "Indsend supplement", date(2027, 1, 20)),
+    ("under_assessment", "Vurdér materiale", date(2027, 1, 20)),
+    ("ready_for_meeting", "Klar til rådsmøde", date(2027, 1, 20)),
 ])
 def test_naeste_aktivitet_og_frist(status, activity, expected_deadline):
     assert timeline.next_activity(status) == activity
-    assert timeline.deadline(status, date(2027, 1, 15), date(2027, 5, 21)) == expected_deadline
+    assert timeline.deadline(status, date(2027, 1, 20)) == expected_deadline
+
+
+def test_forslag_til_sagsbehandler_er_den_med_faerrest_sager():
+    assert case.suggest_caseworker({}) == "Brian"                                  # alle har 0: den første
+    assert case.suggest_caseworker({"Brian": 2, "Mie": 1, "Nicklas": 1, "René": 1}) == "Tobias"
 
 
 def test_overskredet_frist():
     assert timeline.is_overdue(date(2027, 1, 15), today=date(2027, 1, 16)) is True
     assert timeline.is_overdue(date(2027, 1, 15), today=date(2027, 1, 15)) is False
     assert timeline.is_overdue(None) is False
+
+
+def test_ansoegningsdag_er_18_uger_foer_raadsmoedet():
+    assert timeline.application_day(date(2027, 1, 20)) == date(2026, 9, 16)
+
+
+def test_raadsmoede_tildeles_naermest_oensket_dag_0():
+    meetings = timeline.council_meetings(2026) + timeline.council_meetings(2027)
+    # Ønsket dag 0 15. januar rettes til mødet 19. maj 2027 (ansøgningsdag 13. januar).
+    assert timeline.assign_meeting_date(date(2026, 10, 15), date(2027, 1, 15), meetings) == date(2027, 5, 19)
+    # Én dag senere anmodning: 13. januar er kun 89 dage efter, så næste møde (ansøgningsdag 10. februar).
+    assert timeline.assign_meeting_date(date(2026, 10, 16), date(2027, 1, 15), meetings) == date(2027, 6, 16)
+    with pytest.raises(ValueError):                                           # intet møde i kalenderen
+        timeline.assign_meeting_date(date(2026, 10, 15), date(2027, 1, 15), [date(2026, 1, 21)])
+
+
+def test_koordinatoren_kan_vaelge_forslaget_eller_de_naeste_moeder():
+    meetings = timeline.council_meetings(2026) + timeline.council_meetings(2027)
+    choices = timeline.meeting_choices(date(2026, 10, 15), date(2027, 1, 15), meetings)
+    # Forslaget først (19. maj), derefter de næste 3 møder i kalenderen (ingen i juli).
+    assert choices == [date(2027, 5, 19), date(2027, 6, 16), date(2027, 8, 18), date(2027, 9, 1)]
+
+
+def test_uden_oensket_dag_0_bruges_den_tidligste():
+    assert timeline.default_requested_day(date(2026, 10, 15)) == date(2027, 1, 13)      # 90 dage efter
+
+
+def test_raadsmoedekalender_2027():
+    meetings = timeline.council_meetings(2027)
+    assert meetings[0] == date(2027, 1, 20)                                  # første møde
+    assert len(meetings) == 12                                               # 11 måneder + ekstra i september
+    assert all(d.weekday() == 2 for d in meetings)                           # alle er onsdage
+    assert not any(d.month == 7 for d in meetings)                           # intet i juli
+    assert sum(d.month == 9 for d in meetings) == 2                          # to i september

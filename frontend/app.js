@@ -1,24 +1,60 @@
 // Frontend-logik: almindelig JavaScript uden frameworks.
-// Alle data hentes fra FastAPI via fetch(). Dashboardet ligger i Power BI, ikke her.
+// Alle data hentes fra FastAPI via fetch(). Ressource-dashboardet ligger i Power BI, ikke her.
 const API = "http://localhost:8000";
 
 // Danske tekster for statusserne (koden bruger engelske navne).
 const STATUS_TEXT = {
+  awaiting_plan: "Afventer processpor",
   awaiting_application: "Afventer ansøgning",
   ready_for_validation: "Klar til validering",
   awaiting_supplement: "Afventer supplement",
   under_assessment: "Under vurdering",
-  meeting_scheduled: "Rådsmøde fastsat",
+  ready_for_meeting: "Klar til rådsmøde",
 };
 
 // Danske tekster for hændelserne i historikken.
 const EVENT_TEXT = {
-  request_received: "Anmodning modtaget fra MAP",
+  request_received: "Anmodning modtaget fra ansøgerportalen",
   application_received: "Ansøgning modtaget",
   supplement_requested: "Supplement anmodet",
   validation_approved: "Materiale godkendt",
-  meeting_assigned: "Rådsmøde tilknyttet",
+  meeting_assigned: "Rådsmøde og sagsbehandler tildelt (processpor)",
+  assessment_approved: "Materialet vurderet tilstrækkeligt",
 };
+
+// De seks trin i forløbet. Tallet er det trin, sagen er nået til (0 = trin 1).
+// Afventer supplement er en sløjfe tilbage til trin 3 (Ansøgning).
+const STEPS = ["Anmodning", "Processpor", "Ansøgning", "Teknisk validering", "Vurdering", "Rådsmøde"];
+const STEP_OF = {
+  awaiting_plan: 1, awaiting_application: 2, awaiting_supplement: 2,
+  ready_for_validation: 3, under_assessment: 4, ready_for_meeting: 5,
+};
+
+const $ = (id) => document.getElementById(id);
+let selectedId = null;        // den sag der vises i detaljerne
+let allCases = [];            // seneste svar fra GET /sager (bruges af søgefelt og filtre)
+let activeFilter = "all";     // valgt nøgletal: all, waiting, ready eller overdue
+
+// Samme regler som de fire nøgletal (og de fire tal i Power BI).
+const FILTERS = {
+  all: () => true,
+  waiting: c => c.status === "awaiting_application" || c.status === "awaiting_supplement",
+  ready: c => c.status === "awaiting_plan",
+  overdue: c => c.overdue,
+};
+
+// ---------- Hjælpere ----------
+
+// "2027-05-21" -> "21. maj 2027"
+function formatDate(iso) {
+  if (!iso) return "Ingen frist";
+  return new Date(iso + "T00:00:00").toLocaleDateString("da-DK", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function showError(text) {
+  $("error").textContent = text;
+  $("error").hidden = !text;
+}
 
 // Kald API'et. Ved fejl vises en dansk besked, og der kastes en fejl så resten stopper.
 async function api(path, method = "GET", body = null) {
@@ -30,70 +66,121 @@ async function api(path, method = "GET", body = null) {
     data = await response.json();
   } catch (error) {
     // Ingen forbindelse eller intet JSON-svar, fx hvis API'et ikke kører.
-    document.getElementById("error").textContent = "Kan ikke få kontakt til API'et. Prøv igen.";
+    setApiStatus(false);
+    showError("Kan ikke få kontakt til API'et. Kører docker compose?");
     throw error;
   }
+  setApiStatus(true);
   if (!response.ok) {
     const messages = { 404: "Sagen eller mødet findes ikke", 422: "Udfyld felterne korrekt" };
     // 409 har allerede en dansk tekst fra service.py (fx "Referencen findes allerede").
     const text = response.status === 409 ? data.detail : messages[response.status] || "Noget gik galt";
-    document.getElementById("error").textContent = text;
+    showError(text);
     throw new Error(text);
   }
-  document.getElementById("error").textContent = "";
+  showError("");
   return data;
 }
 
-// Lav en tabelrække. textContent sikrer at tekst fra brugeren ikke kan køre som HTML.
-function row(values, onClick) {
-  const tr = document.createElement("tr");
-  for (const value of values) {
-    const td = document.createElement("td");
-    td.textContent = value ?? "-";
-    tr.appendChild(td);
-  }
-  if (onClick) tr.onclick = onClick;
-  return tr;
+function setApiStatus(ok) {
+  $("api-status").textContent = ok ? "API forbundet" : "API ikke tilgængeligt";
+  $("api-status").className = "api-status " + (ok ? "ok" : "down");
+}
+
+// Et lille element med tekst. textContent sikrer at tekst fra brugeren ikke kan køre som HTML.
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+// En <select> ud fra [værdi, tekst, valgt på forhånd]-par.
+function dropdown(label, items) {
+  const select = el("select");
+  select.setAttribute("aria-label", label);
+  select.append(...items.map(([value, text, selected]) => {
+    const option = el("option", text);
+    option.value = value;
+    option.selected = selected;
+    return option;
+  }));
+  return select;
+}
+
+function statusPill(status) {
+  return el("span", STATUS_TEXT[status], `pill ${status}`);
+}
+
+function deadlineText(c) {
+  return c.overdue ? `${formatDate(c.deadline)} · overskredet` : formatDate(c.deadline);
 }
 
 // Lav en knap der kører en handling og derefter genindlæser siden.
-function button(text, action) {
-  const b = document.createElement("button");
-  b.textContent = text;
-  b.onclick = async () => { await action(); await loadCases(); };
+function button(text, action, className = "") {
+  const b = el("button", text, className);
+  b.onclick = async () => {
+    b.disabled = true;
+    try { await action(); await loadCases(); } finally { b.disabled = false; }
+  };
   return b;
 }
 
-// ---------- Sagsoversigt ----------
+// ---------- Nøgletal og sagsoversigt ----------
 
-let selectedId = null;   // den sag der vises i detaljerne
-
-async function loadCases() {
-  const cases = await api("/sager");
-  const tbody = document.getElementById("case-rows");
-  tbody.replaceChildren(...cases.map(c =>
-    row([c.reference, c.medicine, STATUS_TEXT[c.status], c.next_activity, c.deadline], () => showCase(c.case_id))));
-  if (selectedId) await showCase(selectedId);
+function renderKpis(cases) {
+  const count = (name) => cases.filter(FILTERS[name]).length;
+  $("kpi-total").textContent = cases.length;
+  $("kpi-waiting").textContent = count("waiting");
+  $("kpi-ready").textContent = count("ready");
+  $("kpi-overdue").textContent = count("overdue");
 }
 
-// Opret sag: læs formularen og send POST /sager.
-async function createCase(event) {
-  event.preventDefault();                       // undgå at siden genindlæses
-  const form = new FormData(event.target);
-  const body = Object.fromEntries(form);
-  if (!body.application_date) body.application_date = null;
-  const created = await api("/sager", "POST", body);
-  event.target.reset();
-  selectedId = created.case_id;
-  await loadCases();
+// Klik på et nøgletal: filtrér tabellen. Klik igen (eller på "Sager i alt") viser alle.
+function setFilter(name) {
+  activeFilter = activeFilter === name ? "all" : name;
+  document.querySelectorAll(".kpi").forEach(k => k.classList.toggle("active", k.dataset.filter === activeFilter));
+  renderTable();
+}
+
+function renderTable() {
+  const query = $("search").value.trim().toLowerCase();
+  const visible = allCases.filter(c => FILTERS[activeFilter](c) &&
+    [c.reference, c.applicant, c.medicine].some(v => v.toLowerCase().includes(query)));
+  $("case-rows").replaceChildren(...visible.map(c => {
+    const tr = document.createElement("tr");
+    const ref = el("td");
+    ref.append(el("strong", c.reference), el("small", c.applicant));
+    const status = el("td");
+    status.append(statusPill(c.status));
+    tr.append(ref, el("td", c.medicine), status, el("td", c.caseworker ?? "–"), el("td", c.next_activity),
+              el("td", deadlineText(c), c.overdue ? "overdue" : ""));
+    if (c.case_id === selectedId) tr.className = "selected";
+    tr.onclick = () => showCase(c.case_id);
+    return tr;
+  }));
+  $("empty").textContent = allCases.length ? "Ingen sager matcher filteret." : "Ingen sager endnu. Opret den første under Opret sag.";
+  $("empty").hidden = visible.length > 0;
+}
+
+async function loadCases() {
+  allCases = await api("/sager");
+  renderKpis(allCases);
+  renderTable();
+  if (selectedId) await showCase(selectedId);
 }
 
 // ---------- Sagsdetaljer ----------
 
-// Udfyld ét af de fire nøglekort øverst i sagsdetaljerne (titel og undertekst).
-function setCard(id, title, subtitle) {
-  document.querySelector(`#${id} strong`).textContent = title;
-  document.querySelector(`#${id} small`).textContent = subtitle;
+function renderSteps(status) {
+  const current = STEP_OF[status];
+  $("steps").replaceChildren(...STEPS.map((name, i) => {
+    const li = el("li", name);
+    if (i < current) li.className = "done";
+    else if (i === current) li.className = status === "awaiting_supplement" ? "current waiting" : "current";
+    if (i === current && status === "awaiting_supplement") li.append(el("small", "Afventer supplement"));
+    return li;
+  }));
 }
 
 async function showCase(caseId) {
@@ -102,41 +189,66 @@ async function showCase(caseId) {
   const history = await api(`/sager/${caseId}/historik`);
   // Har brugeren klikket på en anden sag imens, så stop her, så vi ikke viser den forkerte sag.
   if (selectedId !== caseId) return;
+  renderTable();                                  // markér den valgte række
 
-  document.getElementById("detaljer").hidden = false;
-  document.getElementById("details-title").textContent = `${c.reference} · ${c.medicine}`;
-  setCard("card-case", c.reference, c.applicant);
-  setCard("card-next", c.next_activity, c.deadline ? `Frist ${c.deadline}` : "Ingen frist");
-  setCard("card-status", STATUS_TEXT[c.status], c.medicine);
-  setCard("card-meeting", c.meeting_id ? `Møde ${c.meeting_id}` : "Ikke tilknyttet",
-          c.meeting_id ? `Rådsmøde ${c.deadline}` : "Vælges efter validering");
+  $("detaljer").hidden = false;
+  $("details-title").textContent = `${c.reference} · ${c.medicine}`;
+  $("details-applicant").textContent = c.applicant;
+  $("details-status").replaceWith(Object.assign(statusPill(c.status), { id: "details-status" }));
+  renderSteps(c.status);
+  $("fact-next").textContent = c.next_activity;
+  $("fact-request").textContent = `${formatDate(c.request_date)} · ${formatDate(c.requested_day)}`;
+  // Fristen er ansøgningsdagen, indtil ansøgningen er modtaget, og derefter rådsmødet.
+  const kind = c.status === "awaiting_application" ? "Ansøgningsdag" : "Rådsmøde";
+  $("fact-meeting").textContent = c.meeting_id ? `${kind} ${deadlineText(c)}` : "Rådsmøde tildeles i trin 2";
+  $("fact-meeting").className = c.overdue ? "overdue" : "";
+  $("fact-caseworker").textContent = c.caseworker ?? "Tildeles i trin 2";
 
   // Kun de handlinger som den aktuelle status tillader.
-  const actions = document.getElementById("actions");
+  const actions = $("actions");
   actions.replaceChildren();
   if (c.status === "awaiting_application" || c.status === "awaiting_supplement") {
-    actions.append(button("Registrér ansøgning", () => api(`/sager/${caseId}/ansoegning`, "POST")));
+    const label = c.status === "awaiting_supplement" ? "Registrér supplement" : "Registrér ansøgning";
+    actions.append(button(label, () => api(`/sager/${caseId}/ansoegning`, "POST"), "primary"));
   }
   if (c.status === "ready_for_validation") {
     actions.append(
-      button("Godkend materiale", () => api(`/sager/${caseId}/validering`, "POST", { approved: true })),
-      button("Afvis (bed om supplement)", () => api(`/sager/${caseId}/validering`, "POST", { approved: false })));
+      button("Godkend materiale", () => api(`/sager/${caseId}/validering`, "POST", { approved: true }), "primary"),
+      button("Bed om supplement", () => api(`/sager/${caseId}/validering`, "POST", { approved: false }), "secondary"));
   }
   if (c.status === "under_assessment") {
-    const select = document.createElement("select");
-    const meetings = await api("/raadsmoeder");
-    if (selectedId !== caseId) return;            // samme tjek: brugeren kan have skiftet sag
-    for (const m of meetings) select.add(new Option(m.council_meeting_date, m.meeting_id));
-    actions.append(select, button("Tilknyt rådsmøde",
-      () => api(`/sager/${caseId}/raadsmoede`, "POST", { meeting_id: Number(select.value) })));
+    // Trin 5: sagsbehandleren vurderer, om materialet er tilstrækkeligt til rådsmødet.
+    actions.append(
+      button("Tilstrækkeligt til rådsmødet", () => api(`/sager/${caseId}/vurdering`, "POST", { approved: true }), "primary"),
+      button("Bed om supplement", () => api(`/sager/${caseId}/vurdering`, "POST", { approved: false }), "secondary"));
   }
+  if (c.status === "awaiting_plan") {
+    // API'et foreslår mødet tættest på ønsket dag 0 og sagsbehandleren med færrest sager (valgt på forhånd).
+    // Passer det ikke, kan koordinatoren vælge et af de næste møder eller en anden sagsbehandler.
+    // Mødelisten indeholder kun møder, der overholder 90-dages-reglen.
+    const [meetings, workers] = await Promise.all([api(`/sager/${caseId}/raadsmoeder`), api("/sagsbehandlere")]);
+    if (selectedId !== caseId) return;
+    const meeting = dropdown("Vælg rådsmøde", meetings.map(m => [m.meeting_id, formatDate(m.council_meeting_date), m.suggested]));
+    const worker = dropdown("Vælg sagsbehandler", workers.map(w => [w.name, `${w.name} (${w.cases} sager)`, w.suggested]));
+    actions.append(meeting, worker, button("Tildel rådsmøde", () => api(`/sager/${caseId}/raadsmoede`, "POST",
+      { meeting_id: Number(meeting.value), caseworker: worker.value }), "primary"));
+  }
+  if (!actions.children.length) actions.append(el("p", "Ingen handlinger. Sagen er klar til rådsmødet.", "hint"));
 
-  // Historik som tabel: tidspunkt (UTC) og hændelse på dansk, ældste først.
-  document.getElementById("history").replaceChildren(
-    ...history.map(e => row([e.created_at.replace("T", " ").replace("Z", " UTC"), EVENT_TEXT[e.event_type]])));
+  // Historik som tidslinje: hændelse på dansk og tidspunkt (UTC), ældste først.
+  $("history").replaceChildren(...history.map(e => {
+    const li = el("li");
+    li.append(el("strong", EVENT_TEXT[e.event_type] ?? e.event_type),
+              el("small", e.created_at.replace("T", " ").replace("Z", " UTC")));
+    return li;
+  }));
 }
 
 // ---------- Start ----------
 
-document.getElementById("create-form").onsubmit = createCase;
+$("search").oninput = renderTable;
+document.querySelectorAll(".kpi").forEach(k => { k.onclick = () => setFilter(k.dataset.filter); });
+// Kommer man fra "Opret sag", står den nye sag i adressen (index.html?sag=7) og vises med det samme.
+selectedId = Number(new URLSearchParams(location.search).get("sag")) || null;
+$("today").textContent = new Date().toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 loadCases();

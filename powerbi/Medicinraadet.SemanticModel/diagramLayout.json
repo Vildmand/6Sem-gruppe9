@@ -1,0 +1,87 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 334.20537477175844,
+            "y": 224.16804485626244
+          },
+          "nodeIndex": "cases",
+          "nodeLineageTag": "e9f1da49-0cc1-42d4-a024-b41d92aebec3",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 575.2393435847666,
+            "y": -50
+          },
+          "nodeIndex": "employees",
+          "nodeLineageTag": "346ae70f-af95-4933-ae8a-c19978084f3f",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 246.30201460373075
+          },
+          "nodeIndex": "forecast",
+          "nodeLineageTag": "1a29555c-65c7-4b13-9da6-913ab34e691d",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 459.95528110688457,
+            "y": 574.3622343221252
+          },
+          "nodeIndex": "meetings",
+          "nodeLineageTag": "56a47d50-18e9-47d8-8843-db0a0a78c221",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1377.2393435847669,
+            "y": 336.1811171610626
+          },
+          "nodeIndex": "opdatering",
+          "nodeLineageTag": "591dfea7-dc12-4775-a79a-fab8be5ad2dd",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}

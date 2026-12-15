@@ -1,29 +1,30 @@
 # Repository: den eneste fil der taler med databasen.
 # service.py og worker.py kalder funktionerne her i stedet for at skrive SQL selv.
 import os
-from datetime import date
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database.models import Base, Case, Event, Meeting, Outbox
+from app.domain.timeline import application_day, council_meetings
 
 # Adressen på databasen læses fra miljøvariablen DATABASE_URL (sættes i compose.yaml).
 # Uden variablen bruges en lokal SQLite-fil, så man kan teste i VS Code uden Docker.
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./medicinraadet.db")
 engine = create_engine(DATABASE_URL)
 
-# Testmødet fra accepttesten, som indlæses ved opstart.
-TEST_MEETING = {"meeting_id": 7, "council_meeting_date": date(2027, 5, 21)}
+# Årene hvis rådsmøder indlæses ved opstart (kalenderen ligger i domænet).
+# 2026 er med, så sager med et passeret rådsmøde kan vises som overskredne.
+MEETING_YEARS = (2026, 2027)
 
 
 def init_db():
-    """Opret tabellerne (hvis de mangler) og indlæs testmøde 7. Kaldes ved opstart."""
+    """Opret tabellerne (hvis de mangler) og indlæs rådsmøderne for 2026 og 2027. Kaldes ved opstart."""
     Base.metadata.create_all(engine)
     with new_session() as db:
-        if db.get(Meeting, TEST_MEETING["meeting_id"]) is None:
-            db.add(Meeting(**TEST_MEETING))
+        if db.query(Meeting).first() is None:
+            db.add_all(Meeting(council_meeting_date=d) for year in MEETING_YEARS for d in council_meetings(year))
             db.commit()
 
 
@@ -58,6 +59,12 @@ def reference_exists(db, reference):
 
 def list_cases(db):
     return db.query(Case).order_by(Case.case_id).all()
+
+
+def caseworker_counts(db):
+    """Antal sager pr. sagsbehandler, fx {"Brian": 2, "Mie": 1}. Sager uden sagsbehandler tælles ikke."""
+    rows = db.query(Case.caseworker, func.count()).filter(Case.caseworker.isnot(None)).group_by(Case.caseworker)
+    return dict(rows.all())
 
 
 def list_meetings(db):
@@ -135,13 +142,16 @@ def _iso(value):
 
 def case_to_dict(case):
     return {"case_id": case.case_id, "reference": case.reference, "applicant": case.applicant,
-            "medicine": case.medicine, "application_date": _iso(case.application_date),
+            "medicine": case.medicine, "request_date": _iso(case.request_date),
+            "requested_day": _iso(case.requested_day),
+            "application_date": _iso(case.application_date),
             "status": case.status, "next_activity": case.next_activity,
-            "deadline": _iso(case.deadline), "meeting_id": case.meeting_id}
+            "deadline": _iso(case.deadline), "meeting_id": case.meeting_id, "caseworker": case.caseworker}
 
 
 def meeting_to_dict(meeting):
-    return {"meeting_id": meeting.meeting_id, "council_meeting_date": _iso(meeting.council_meeting_date)}
+    return {"meeting_id": meeting.meeting_id, "council_meeting_date": _iso(meeting.council_meeting_date),
+            "application_day": _iso(application_day(meeting.council_meeting_date))}
 
 
 def event_to_dict(event):

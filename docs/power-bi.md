@@ -1,115 +1,113 @@
-# Power BI: dashboard over ressourcer
+# Power BI: Sags- og mødeoverblik
 
-Dashboardet viser, hvor mange timer de åbne sager forventes at kræve, og sammenligner det med kapaciteten for hver medarbejder og afdeling. Så kan sekretariatet se, hvem der bliver overbelastet, før det sker.
+Power BI-dashboardet giver Medicinrådets sekretariat et samlet overblik over sagerne i 18-ugers processen. Koordinatoren kan se, hvilke sager der afventer materiale, har overskredet en registreret frist eller er klar til at få tilknyttet et rådsmøde. Ved at vælge et procestrin eller en mødedato kan brugeren gå fra den samlede fordeling til de berørte sager og deres næste aktivitet. Dashboardet understøtter dermed forberedelsen af planlægningsmøder og den daglige opfølgning, mens selve sagsbehandlingen foregår i webapplikationen.
 
-Dashboardet ligger i Power BI og ikke i webappen. Webappen bruges til at behandle én sag ad gangen. Power BI bruges til overblik og planlægning.
+Siden besvarer to spørgsmål før et planlægningsmøde:
 
----
+1. Hvilke sager skal vi følge op på i dag?
+2. Hvilke sager mangler vi at finde et rådsmøde til?
 
-## 1. Data: 100 fake sager
+Alle data er syntetiske (fake).
 
-Alle data er opdigtede og laves af to scripts. Filerne ligger allerede i `analyse/data/`, så man kan gå direkte til trin 2.
+## 1. Åbn dashboardet
 
-```powershell
+1. Dobbeltklik på `powerbi/Medicinraadet.pbip`, så åbner Power BI Desktop det.
+2. Klik **Opdater** (eller "Refresh now" i den gule bjælke), så indlæses CSV-filerne.
+
+Ligger projektet et andet sted end på den maskine, det blev lavet på? Stien til CSV-filerne står i parameteren `DataFolder`. Ret den under **Transformér data → Administrer parametre**, så den peger på din `analyse\data\`-mappe (husk `\` til sidst).
+
+`.pbip` er tekstfiler (JSON), så Git kan vise ændringerne. En `.pbix` er én binær fil, som Git ikke kan læse.
+
+## 2. Data (`analyse/generate_data.py`)
+
+```
+python analyse/generate_data.py
+```
+
+| Fil | Indhold |
+|---|---|
+| `cases.csv` | 17 sager (1-6 pr. sagsbehandler, referencer EMS001 osv.) med de samme felter som webappen: reference, ansøger, lægemiddel, `status`, næste aktivitet, frist (`deadline`) og `meeting_id`. Desuden sagsbehandler, afdeling, fagudvalg og tre oplysninger til ML. |
+| `meetings.csv` | De 24 rådsmøder i 2026 og 2027 med ansøgningsdag (`application_day`, 18 uger før), samme kalender og møde-id som webappen (3. onsdag i måneden, intet i juli, ekstra møde 1. onsdag i september). Anmodningen kommer altid mindst 90 dage før ansøgningsdagen. Sager, der stadig venter på ansøgningen efter ansøgningsdagen, står som overskredne (2 sager). |
+| `employees.csv` | 5 testsagsbehandlere med gruppens fornavne: Brian, Mie og Nicklas i Kræft, René og Tobias i Kronisk. Hver har 180 timers kapacitet (10 timer sagsarbejde om ugen i 18 uger). |
+| `history.csv` | 80 afsluttede sager fra de sidste 2 år med afdeling, afslutningsdato og kendt timeforbrug. Bruges til at træne ML-modellen. |
+| `forecast.csv` | ML-modellens forventede timer pr. sag (lavet af `train_model.py`). |
+| `employee_load.csv` | Belastning nu pr. sagsbehandler (lavet af `capacity.py`). |
+
+Status, næste aktivitet og frist beregnes med webappens egne domæneregler (`app/domain/case.py` og `timeline.py`), så tallene i Power BI betyder det samme som i appen. "I dag" er fastsat til 12. december 2026 i scriptet, så filerne altid bliver ens. DAX-målingerne bruger samme dato (`DATE(2026, 12, 12)`) i stedet for `TODAY()`, så tallene i dashboardet ikke ændrer sig efter afleveringen (ellers ville rådsmødet 16. december forsvinde fra grafen, og flere sager blive "overskredet" for hver dag). Ændres datoen i scriptet, skal den også ændres i målingerne.
+
+## 3. Siden "Sags- og mødeoverblik"
+
+| Placering | Indhold |
+|---|---|
+| Øverst | Titel, hvornår data sidst er opdateret, og to filtre: sagsstatus og rådsmøde (inkl. *Uden rådsmøde*). |
+| Første række | Fire tal i samme størrelse (se nedenfor). |
+| Midten til venstre | **Sager pr. procestrin**: vandrette søjler i procesrækkefølge. Klik på et trin filtrerer tabellen. |
+| Midten til højre | **Sager pr. kommende rådsmøde**: én søjle pr. mødedato, kronologisk. Viser *antal*, ikke om mødet er overbooket, for det kræver mødekapacitet. |
+| Nederst | **Sager til opfølgning**: reference, lægemiddel, status, næste aktivitet og frist. De mest overskredne sager står øverst, derefter sager klar til mødeplanlægning. En overskredet frist vises med rødt, f.eks. *10. dec. · 2 dage over frist*. |
+
+### De fire tal (målinger i `cases`)
+
+| Tal | Regel | DAX |
+|---|---|---|
+| Sager i overblikket | Alle sager efter de valgte filtre. Hedder ikke "aktive sager", fordi MVP'en ikke registrerer, hvornår en sag afsluttes. | `DISTINCTCOUNT(cases[case_id])` |
+| Afventer materiale | Status *Afventer ansøgning* eller *Afventer supplement*. | `CALCULATE(COUNTROWS(cases), cases[status] IN {"awaiting_application", "awaiting_supplement"})` |
+| Klar til mødeplanlægning | Status *Afventer processpor* (trin 2: rådsmøde skal tildeles). | `CALCULATE(COUNTROWS(cases), cases[status] = "awaiting_plan")` |
+| Overskredet frist | Fristen er før i dag. Fristen er ansøgningsdagen, mens sagen venter på ansøgningen, og ellers rådsmødet. En frist i dag er stadig rettidig. Tom frist vises som *Ingen frist fastsat*. | `COUNTROWS(FILTER(cases, NOT ISBLANK(cases[deadline]) && cases[deadline] < DATE(2026, 12, 12)))` |
+
+Tallene kan overlappe: en sag kan både afvente ansøgning og have overskredet fristen. Hvert tal svarer på sit eget spørgsmål.
+
+Fire beregnede kolonner i `cases` gør tabellen og filtrene lette at læse: `meeting_label` (mødedato eller *Uden rådsmøde*), `deadline_text` (datoen og evt. dage over frist), `follow_up_priority` (sortering af tabellen) og `meeting_sort`.
+
+### Udseende
+
+Lys grågrøn baggrund (`#F4F7F6`), hvide visuals, mørkegrøn (`#005B50`) til titel og søjler, og dæmpet rød (`#B42318`) kun når en frist er overskredet.
+
+## 4. Fanerne "Kræft" og "Kronisk"
+
+Der er én fane pr. afdeling. Hvert visual på fanen har et filter på `cases[department]`, så fanen kun viser den afdeling. Afdelingerne vises **uden timer**: fanen svarer kun på, hvor mange sager hvert fagudvalg har, og hvor mange der har overskredet fristen. Timer og belastning står kun på fanen "Ressourcer pr. person".
+
+| Visual | Viser |
+|---|---|
+| Kort | Antal sager i afdelingen og antal med overskredet frist (samme målinger som på overblikssiden). |
+| Søjler | Sager pr. fagudvalg, med overskredne frister som rød søjle ved siden af. |
+| 100 %-søjler | Hvor langt sagerne er pr. fagudvalg: andel i hver status. |
+
+Timerne til personsiden laves af tre scripts, i denne rækkefølge:
+
+```
 python analyse/generate_data.py
 python analyse/train_model.py
+python analyse/capacity.py
 ```
 
-| Fil | Indhold | Rækker |
-|---|---|---|
-| `employees.csv` | `employee_id`, `employee_name`, `department`, `capacity_hours` | 12 (3 i hver af 4 afdelinger) |
-| `cases.csv` | `case_id`, `reference`, `applicant`, `medicine`, `department`, `employee_id`, `status`, `application_date`, `council_meeting_date`, `supplements`, `health_economic_model`, `expert_committee_meeting_2`, `actual_hours` | 100 |
-| `forecast.csv` | `case_id`, `predicted_hours` | 65 (kun åbne sager) |
+1. `train_model.py` træner en lineær regression på de 80 afsluttede sager og forudsiger, hvor mange timer hver nuværende sag kræver i alt. Den bruger antal suppleringer, om der kræves en sundhedsøkonomisk model, og om der kræves et ekstra fagudvalgsmøde. Den rammer i gennemsnit cirka 4-5 timer ved siden af (MAE).
+2. `capacity.py` laver `employee_load.csv`, **belastning nu pr. person**: timer der er tilbage på personens åbne sager ÷ (10 timer om ugen × 18 uger). De 18 uger er Medicinrådets tidsbegrænsning. Hvor meget der er tilbage af en sag, afhænger af status (vores antagelse): afventer processpor 100 %, afventer ansøgning 80 %, afventer supplement 70 %, klar til validering 60 %, under vurdering 30 %, klar til rådsmøde 10 % (se afsnit 5).
 
-- **Afsluttede sager** (rådsmødet er overstået) har et kendt timeforbrug i `actual_hours`.
-- **Åbne sager** har tom `actual_hours`. Deres timer forudsiges af modellen og står i `forecast.csv`.
-- `capacity_hours` = 360 timer pr. medarbejder, svarende til 20 timer om ugen i en 18-ugers periode.
-- Feltnavnene følger vores ubiquitous language, fx `health_economic_model` og `expert_committee_meeting_2`.
+Tallene er en demonstration på syntetiske data, ikke en dokumenteret forudsigelse. Derfor ligger de på deres egen side og ikke blandt de fire tal på overblikssiden.
 
----
+### Afdelinger og fagudvalg
 
-## 2. ML: forudsig ressourcebehov (`analyse/train_model.py`)
+Der er 2 afdelinger med 5 af Medicinrådets fagudvalg hver (udvalgt fra medicinraadet.dk/om-os/organisation/fagudvalg). Hver sag har et fagudvalg (`committee`) i sagsbehandlerens afdeling.
 
-**Spørgsmål:** Hvor mange timer vil en åben sag kræve?
-
-**Features (input)** er tre ting, man kender tidligt i sagen:
-
-| Feature | Betydning |
+| Afdeling | Fagudvalg |
 |---|---|
-| `supplements` | Antal gange ansøgningen er sendt retur til supplering |
-| `health_economic_model` | Kræver sagen en sundhedsøkonomisk model (0/1) |
-| `expert_committee_meeting_2` | Kræver sagen et andet fagudvalgsmøde (0/1) |
+| Kræft | Brystkræft, Lungekræft, Lymfekræft, Myelomatose, Tyk- og endetarmskræft |
+| Kronisk | Gigtsygdomme, Inflammatoriske tarmsygdomme, Multipel sklerose, Psoriasis, Type 2-diabetes |
 
-**Label (svar):** `actual_hours` = timeforbrug på de afsluttede sager.
+## 5. Siden "Ressourcer pr. person"
 
-**Model:** Lineær regression. Den finder et grundtal plus et antal timer pr. feature. Det er let at forklare:
+Timer der er tilbage på personens åbne sager ÷ 180 timer (10 timer om ugen × 18 uger). Siden viser mest pressede person, antal personer over 100 %, belastningen samlet, en søjle pr. person (rød over 100 %) og en tabel med personens sager, fagudvalg, status og frist. Så kan koordinatoren se, hvem der kan tage en sag fra en kollega.
 
-```text
-Grundtimer: 39
-  +15 timer pr. supplements
-  +37 timer pr. health_economic_model
-  +27 timer pr. expert_committee_meeting_2
-```
-
-En sag med én supplering og sundhedsøkonomisk model forventes altså at tage ca. 39 + 15 + 37 = 91 timer.
-
-**Evaluering:** Modellen trænes på 80 % af de afsluttede sager og testes på de sidste 20 %. Den gennemsnitlige fejl (MAE) er cirka 5 timer pr. sag.
-
-**Ærlig begrænsning:** Data er opdigtet ud fra vores egne antagelser, så modellen finder bare vores egen formel igen. Pointen er at vise hele kæden fra data til model, forudsigelse og dashboard. Med rigtige timeregistreringer fra Medicinrådet kunne samme script trænes på virkelige data.
-
----
-
-## 3. Byg dashboardet i Power BI Desktop
-
-### 3.1 Hent data
-1. **Hent data → Tekst/CSV** og vælg `analyse/data/employees.csv`. Klik **Indlæs**.
-2. Gentag for `cases.csv` og `forecast.csv`.
-3. Tjek datatyper under **Transformér data**: `application_date` og `council_meeting_date` skal være *Dato*, og alle tal skal være *Heltal*. Tomme `actual_hours` er normale.
-
-### 3.2 Relationer (Modelvisning)
-| Fra | Til | Type |
-|---|---|---|
-| `cases[employee_id]` | `employees[employee_id]` | Mange-til-én |
-| `forecast[case_id]` | `cases[case_id]` | Én-til-én |
-
-Brug altid `employees[department]` og `employees[employee_name]` til at gruppere. Så passer kapaciteten, fordi den ligger i employees-tabellen.
-
-### 3.3 Målinger (DAX)
-Opret dem med **Ny måling**:
-
-```DAX
-Forventede timer = SUM(forecast[predicted_hours])
-Kapacitet = SUM(employees[capacity_hours])
-Belastning = DIVIDE([Forventede timer], [Kapacitet])
-Åbne sager = COUNTROWS(forecast)
-Brugte timer = SUM(cases[actual_hours])
-```
-
-Formatér `Belastning` som procent.
-
-### 3.4 Visuals
-1. **Fire kort** øverst: Åbne sager, Forventede timer, Kapacitet og Belastning.
-2. **Grupperet søjlediagram pr. medarbejder:** akse `employees[employee_name]`, værdier `Forventede timer` og `Kapacitet`.
-3. **Grupperet søjlediagram pr. afdeling:** akse `employees[department]`, værdier `Forventede timer` og `Kapacitet`.
-4. **Tabel med åbne sager:** `cases[reference]`, `cases[status]`, `employees[employee_name]` og `forecast[predicted_hours]`.
-5. **Udsnitsværktøj (slicer):** `employees[department]`.
-6. **Betinget formatering:** farv `Belastning` rød over 100 %.
-
-### 3.5 Det burde du se
-| Tal | Værdi |
+| Målinger i `employee_load` | DAX |
 |---|---|
-| Åbne sager | 65 |
-| Forventede timer | 5.110 |
-| Kapacitet | 4.320 |
-| Belastning | ca. 118 % |
-| Mest belastede afdeling | Neurologi: 1.750 timer mod 1.080 i kapacitet (ca. 162 %) |
+| Belastning person | `DIVIDE(SUM(employee_load[remaining_hours]), SUM(employee_load[available_hours]))` |
+| Mest presset person | `FIRSTNONBLANK(TOPN(1, VALUES(employee_load[employee_name]), [Belastning person]), 1)` |
+| Personer over 100 % | `COUNTROWS(FILTER(VALUES(employee_load[employee_name]), [Belastning person] > 1))` |
 
-Konklusionen til eksamen kunne være, at Neurologi bør have flere medarbejdere eller have sager flyttet, før fristerne skrider.
+## 6. Opdatér data
 
----
+Kør de tre scripts igen og klik **Opdater** i Power BI.
 
-## 4. Opdatér data
-Kør de to scripts igen, og tryk **Opdater** i Power BI. Da `random.seed(42)` og en fast dato bruges, giver scripts altid de samme filer.
+## 7. Forbindelse til den rigtige database (senere)
 
-## 5. Forbindelse til den rigtige database (senere)
-I dag bruger Power BI de fake CSV-filer. Webappens PostgreSQL har endnu ingen medarbejder eller timer på sagerne. Vil man koble Power BI på den rigtige database, skal sagen have en tildelt medarbejder, og det kræver en udvidelse af den fælles kontrakt.
+I stedet for CSV-filer kan Power BI hente direkte fra PostgreSQL (**Hent data → PostgreSQL-database**, server `localhost:5432`, database `medicinraadet`) og bruge tabellerne `cases` og `meetings`. Medarbejder, afdeling og fagudvalg findes ikke i webappen endnu, så ressourcesiderne kræver fortsat CSV-filerne.

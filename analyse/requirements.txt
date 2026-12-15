@@ -1,0 +1,3 @@
+# Kun til ML-scriptet (train_model.py), som køres lokalt før Power BI.
+# Holdes ude af app-imaget, da API og worker ikke bruger scikit-learn.
+scikit-learn==1.10.0

@@ -25,14 +25,17 @@ class Case(Base):
     """En sag. Felterne er de samme som Case-JSON'en i kontrakten."""
     __tablename__ = "cases"
     case_id = Column(Integer, primary_key=True)
-    reference = Column(String, unique=True, nullable=False)   # fx "MAP-001", må ikke findes to gange
+    reference = Column(String, unique=True, nullable=False)   # fx "EMS001", må ikke findes to gange
     applicant = Column(String, nullable=False)
     medicine = Column(String, nullable=False)
-    application_date = Column(Date, nullable=True)            # aftalt indsendelsesdato
+    request_date = Column(Date, nullable=False)               # anmodningsdato (fra ansøgerportalen)
+    requested_day = Column(Date, nullable=False)              # ansøgerens ønskede dag 0 (fra anmodningen)
+    application_date = Column(Date, nullable=True)            # dagen ansøgningen blev modtaget
     status = Column(String, nullable=False)
     next_activity = Column(String, nullable=False)
     deadline = Column(Date, nullable=True)
     meeting_id = Column(Integer, ForeignKey("meetings.meeting_id"), nullable=True)
+    caseworker = Column(String, nullable=True)                # sagsbehandler, tildeles i trin 2
 
 
 class Event(Base):

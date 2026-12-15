@@ -1,9 +1,10 @@
 from datetime import date, datetime
-from pydantic import BaseModel, StringConstraints
 from typing import Annotated
 
+from pydantic import BaseModel, StringConstraints
 
-# Genanvendelig datatype, der fjerner overflødige mellemrum i starten og slutningen af en tekst og sikrer, at teksten ikke er tom.
+# Genanvendelig datatype, der fjerner overflødige mellemrum i starten og slutningen
+# af en tekst og sikrer, at teksten ikke er tom.
 NonEmptyString = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1)
@@ -21,19 +22,24 @@ class CaseCreate(BaseModel):
     applicant: NonEmptyString
     medicine: NonEmptyString
 
-    # Ansøgningsdatoen er valgfri og kan derfor være None.
-    application_date: date | None = None
+    # Anmodningsdatoen er valgfri. Uden den bruges dags dato.
+    request_date: date | None = None
+
+    # Ansøgerens ønskede dag 0 (ansøgningsdag). Medicinrådet retter den til nærmeste rådsmøde.
+    requested_day: date | None = None
+
+
+class MeetingChoice(BaseModel):
+    # Det rådsmøde og den sagsbehandler koordinatoren vælger i trin 2.
+    # Udelades de, bruges systemets forslag.
+    meeting_id: int | None = None
+    caseworker: str | None = None
 
 
 class ApplicationValidation(BaseModel):
     # Angiver, om ansøgningsmaterialet er godkendt.
     # True = godkendt, False = ikke godkendt.
     approved: bool
-
-
-class MeetingAssignment(BaseModel):
-    # Identificerer det rådsmøde, som sagen skal tilknyttes.
-    meeting_id: int
 
 
 # ---------- Response-modeller (udgående data) ----------
@@ -48,6 +54,10 @@ class Case(BaseModel):
     reference: str
     applicant: str
     medicine: str
+    request_date: date
+    requested_day: date
+
+    # Dagen ansøgningen blev modtaget (None indtil trin 3).
     application_date: date | None
 
     # Oplysninger om sagens aktuelle tilstand,
@@ -60,11 +70,33 @@ class Case(BaseModel):
     # blevet tilknyttet et rådsmøde.
     meeting_id: int | None
 
+    # Sagsbehandleren, None indtil trin 2.
+    caseworker: str | None
+
+    # True hvis fristen er passeret (domænereglen timeline.is_overdue).
+    # Ændrer ikke status, det er kun en markering til koordinatoren.
+    overdue: bool
+
 
 class Meeting(BaseModel):
     # Repræsenterer et rådsmøde med ID og mødedato.
     meeting_id: int
     council_meeting_date: date
+
+    # Fast ansøgningsdag (dag 0): 18 uger før rådsmødet.
+    application_day: date
+
+
+class MeetingOption(Meeting):
+    # Et møde koordinatoren kan vælge. True for forslaget (tættest på ønsket dag 0).
+    suggested: bool
+
+
+class Caseworker(BaseModel):
+    # En sagsbehandler med antal sager lige nu. suggested = færrest sager.
+    name: str
+    cases: int
+    suggested: bool
 
 
 class Event(BaseModel):

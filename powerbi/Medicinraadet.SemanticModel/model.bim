@@ -1,0 +1,698 @@
+{
+  "compatibilityLevel": 1606,
+  "model": {
+    "annotations": [
+      {
+        "name": "__PBI_TimeIntelligenceEnabled",
+        "value": "0"
+      },
+      {
+        "name": "PBI_QueryOrder",
+        "value": "[\"cases\", \"meetings\", \"employees\", \"forecast\", \"opdatering\", \"DataFolder\"]"
+      },
+      {
+        "name": "PBI_ProTooling",
+        "value": "[\"DevMode\"]"
+      }
+    ],
+    "culture": "da-DK",
+    "cultures": [
+      {
+        "name": "da-DK",
+        "linguisticMetadata": {
+          "content": {
+            "Entities": {
+              "cases.deadline_text": {
+                "Definition": {
+                  "Binding": {
+                    "ConceptualEntity": "cases",
+                    "ConceptualProperty": "deadline_text"
+                  }
+                },
+                "State": "Generated",
+                "Terms": [
+                  {
+                    "Frist": {
+                      "Source": {
+                        "Agent": "PowerBI.VisualColumnRename",
+                        "Type": "External"
+                      },
+                      "State": "Suggested",
+                      "Weight": 0.9
+                    }
+                  }
+                ]
+              },
+              "cases.medicine": {
+                "Definition": {
+                  "Binding": {
+                    "ConceptualEntity": "cases",
+                    "ConceptualProperty": "medicine"
+                  }
+                },
+                "State": "Generated",
+                "Terms": [
+                  {
+                    "Lægemiddel": {
+                      "Source": {
+                        "Agent": "PowerBI.VisualColumnRename",
+                        "Type": "External"
+                      },
+                      "State": "Suggested",
+                      "Weight": 0.9
+                    }
+                  }
+                ]
+              },
+              "cases.next_activity": {
+                "Definition": {
+                  "Binding": {
+                    "ConceptualEntity": "cases",
+                    "ConceptualProperty": "next_activity"
+                  }
+                },
+                "State": "Generated",
+                "Terms": [
+                  {
+                    "Næste aktivitet": {
+                      "Source": {
+                        "Agent": "PowerBI.VisualColumnRename",
+                        "Type": "External"
+                      },
+                      "State": "Suggested",
+                      "Weight": 0.9
+                    }
+                  }
+                ]
+              },
+              "cases.reference": {
+                "Definition": {
+                  "Binding": {
+                    "ConceptualEntity": "cases",
+                    "ConceptualProperty": "reference"
+                  }
+                },
+                "State": "Generated",
+                "Terms": [
+                  {
+                    "Reference": {
+                      "Source": {
+                        "Agent": "PowerBI.VisualColumnRename",
+                        "Type": "External"
+                      },
+                      "State": "Suggested",
+                      "Weight": 0.9
+                    }
+                  }
+                ]
+              },
+              "cases.status_text": {
+                "Definition": {
+                  "Binding": {
+                    "ConceptualEntity": "cases",
+                    "ConceptualProperty": "status_text"
+                  }
+                },
+                "State": "Generated",
+                "Terms": [
+                  {
+                    "Status": {
+                      "Source": {
+                        "Agent": "PowerBI.VisualColumnRename",
+                        "Type": "External"
+                      },
+                      "State": "Suggested",
+                      "Weight": 0.9
+                    }
+                  }
+                ]
+              }
+            },
+            "Language": "en-US",
+            "Version": "2.0.0"
+          },
+          "contentType": "json"
+        }
+      }
+    ],
+    "dataAccessOptions": {
+      "legacyRedirects": true,
+      "returnErrorValuesAsNull": true
+    },
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "expressions": [
+      {
+        "name": "DataFolder",
+        "annotations": [
+          {
+            "name": "PBI_ResultType",
+            "value": "Text"
+          }
+        ],
+        "expression": "\"C:\\Users\\nickl\\Desktop\\Kea\\Sem6\\Eksamen\\6Sem-gruppe9-upload\\medicinraadet\\analyse\\data\\\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]",
+        "kind": "m",
+        "lineageTag": "60022c15-be73-44bc-bab7-c1dca9248637"
+      }
+    ],
+    "relationships": [
+      {
+        "name": "cases_meetings",
+        "fromColumn": "meeting_id",
+        "fromTable": "cases",
+        "toColumn": "meeting_id",
+        "toTable": "meetings"
+      },
+      {
+        "name": "cases_employees",
+        "fromColumn": "employee_id",
+        "fromTable": "cases",
+        "toColumn": "employee_id",
+        "toTable": "employees"
+      },
+      {
+        "name": "forecast_cases",
+        "crossFilteringBehavior": "bothDirections",
+        "fromCardinality": "one",
+        "fromColumn": "case_id",
+        "fromTable": "forecast",
+        "toColumn": "case_id",
+        "toTable": "cases"
+      }
+    ],
+    "sourceQueryCulture": "en-GB",
+    "tables": [
+      {
+        "name": "cases",
+        "columns": [
+          {
+            "name": "case_id",
+            "dataType": "int64",
+            "lineageTag": "118379d4-3683-41ec-92bc-8882dfe0698b",
+            "sourceColumn": "case_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "reference",
+            "dataType": "string",
+            "lineageTag": "a922c2e5-01f7-4b83-87af-a36bf49d1154",
+            "sortByColumn": "follow_up_priority",
+            "sourceColumn": "reference",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "applicant",
+            "dataType": "string",
+            "lineageTag": "2120e598-6d3e-497a-b31b-5847e746c639",
+            "sourceColumn": "applicant",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "medicine",
+            "dataType": "string",
+            "lineageTag": "78354887-5978-463d-addc-e65cd3487176",
+            "sourceColumn": "medicine",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "application_date",
+            "annotations": [
+              {
+                "name": "UnderlyingDateTimeDataType",
+                "value": "Date"
+              }
+            ],
+            "dataType": "dateTime",
+            "formatString": "d. mmm yyyy",
+            "lineageTag": "9fe562b6-cdc9-4d70-9c9c-7894894a07c5",
+            "sourceColumn": "application_date",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "status",
+            "dataType": "string",
+            "lineageTag": "2751afef-9505-4587-9e77-c06f9b720469",
+            "sourceColumn": "status",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "status_text",
+            "dataType": "string",
+            "lineageTag": "5cfee134-c6a9-454d-9189-bc43b6a70798",
+            "sortByColumn": "status_order",
+            "sourceColumn": "status_text",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "status_order",
+            "dataType": "int64",
+            "isHidden": true,
+            "lineageTag": "4b3f5436-3d5b-47e0-a85c-50b75fd09c66",
+            "sourceColumn": "status_order",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "next_activity",
+            "dataType": "string",
+            "lineageTag": "1e44c9e7-e4ab-4d54-acd9-e77934dacc72",
+            "sourceColumn": "next_activity",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "deadline",
+            "annotations": [
+              {
+                "name": "UnderlyingDateTimeDataType",
+                "value": "Date"
+              }
+            ],
+            "dataType": "dateTime",
+            "formatString": "d. mmm yyyy",
+            "lineageTag": "32ad1b18-bb14-4d0d-beba-9ebe1a80802d",
+            "sourceColumn": "deadline",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "meeting_id",
+            "dataType": "int64",
+            "lineageTag": "5e6caf4c-e5af-4530-a5ac-a89ba7ebc3dc",
+            "sourceColumn": "meeting_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "employee_id",
+            "dataType": "int64",
+            "lineageTag": "7e5f4c1e-cd00-45c0-b3ed-a14bc4a2a8cf",
+            "sourceColumn": "employee_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "department",
+            "dataType": "string",
+            "lineageTag": "c235e2a3-270f-4f45-af04-15a57730b7a1",
+            "sourceColumn": "department",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "committee",
+            "dataType": "string",
+            "lineageTag": "4936e824-6738-4009-804c-acd5e8ccf479",
+            "sourceColumn": "committee",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "supplements",
+            "dataType": "int64",
+            "lineageTag": "c6584b6b-6c95-4575-aec4-b4a00e08f096",
+            "sourceColumn": "supplements",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "health_economic_model",
+            "dataType": "int64",
+            "lineageTag": "d69a3619-9dbf-4ef5-8507-86a1e2011d63",
+            "sourceColumn": "health_economic_model",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "expert_committee_meeting_2",
+            "dataType": "int64",
+            "lineageTag": "bb58cc6b-477f-44bb-ae2d-2ef3e8fec0c1",
+            "sourceColumn": "expert_committee_meeting_2",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "meeting_label",
+            "dataType": "string",
+            "expression": "IF(ISBLANK('cases'[meeting_id]), \"Uden rådsmøde\", FORMAT(RELATED('meetings'[council_meeting_date]), \"d. mmm yyyy\"))",
+            "lineageTag": "556b45b3-8345-4a52-8258-0690c3a4ba63",
+            "sortByColumn": "meeting_sort",
+            "summarizeBy": "none",
+            "type": "calculated"
+          },
+          {
+            "name": "meeting_sort",
+            "dataType": "dateTime",
+            "expression": "IF(ISBLANK('cases'[meeting_id]), DATE(2099, 1, 1), RELATED('meetings'[council_meeting_date]))",
+            "isHidden": true,
+            "lineageTag": "af2e3d31-2e6b-4080-b296-1b69116594c0",
+            "summarizeBy": "none",
+            "type": "calculated"
+          },
+          {
+            "name": "deadline_text",
+            "dataType": "string",
+            "expression": "VAR d = 'cases'[deadline] VAR days = INT(DATE(2026, 12, 12) - d) RETURN IF(ISBLANK(d), \"Ingen frist fastsat\", FORMAT(d, \"d. mmm\") & IF(d < DATE(2026, 12, 12), \" · \" & days & IF(days = 1, \" dag\", \" dage\") & \" over frist\", \"\"))",
+            "lineageTag": "2c937606-68ca-4a77-90ca-8b97cc073aa4",
+            "summarizeBy": "none",
+            "type": "calculated"
+          },
+          {
+            "name": "follow_up_priority",
+            "dataType": "int64",
+            "expression": "VAR d = 'cases'[deadline] RETURN IF(NOT ISBLANK(d) && d < DATE(2026, 12, 12), 1000 + INT(DATE(2026, 12, 12) - d), IF('cases'[status] = \"awaiting_plan\", 500, 0))",
+            "isHidden": true,
+            "lineageTag": "c04bb754-c55f-448d-a133-d8cfc889d56f",
+            "summarizeBy": "none",
+            "type": "calculated"
+          }
+        ],
+        "lineageTag": "e9f1da49-0cc1-42d4-a024-b41d92aebec3",
+        "measures": [
+          {
+            "name": "Sager i overblikket",
+            "expression": "DISTINCTCOUNT('cases'[case_id]) + 0",
+            "formatString": "0",
+            "lineageTag": "aa07c353-cbfe-4ebe-9da8-0a5b676706d7"
+          },
+          {
+            "name": "Afventer materiale",
+            "expression": "CALCULATE(COUNTROWS('cases'), 'cases'[status] IN {\"awaiting_application\", \"awaiting_supplement\"}) + 0",
+            "formatString": "0",
+            "lineageTag": "068eb66b-6d71-420b-92a2-91b859cb2192"
+          },
+          {
+            "name": "Klar til mødeplanlægning",
+            "expression": "CALCULATE(COUNTROWS('cases'), 'cases'[status] = \"awaiting_plan\") + 0",
+            "formatString": "0",
+            "lineageTag": "f8b2217d-54e5-4cd7-8a68-0f6605aab6f8"
+          },
+          {
+            "name": "Overskredet frist",
+            "expression": "COUNTROWS(FILTER('cases', NOT ISBLANK('cases'[deadline]) && 'cases'[deadline] < DATE(2026, 12, 12))) + 0",
+            "formatString": "0",
+            "lineageTag": "433cbd51-d11f-4b58-b653-65f77f2b73dc"
+          },
+          {
+            "name": "Frist farve",
+            "expression": "IF(MAX('cases'[follow_up_priority]) >= 1000, \"#B42318\", \"#1F2937\")",
+            "lineageTag": "1de04b7a-51fb-499f-b833-c8f395c9917c"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "cases",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(DataFolder & \"cases.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"case_id\", Int64.Type}, {\"reference\", type text}, {\"applicant\", type text}, {\"medicine\", type text}, {\"application_date\", type date}, {\"status\", type text}, {\"status_text\", type text}, {\"status_order\", Int64.Type}, {\"next_activity\", type text}, {\"deadline\", type date}, {\"meeting_id\", Int64.Type}, {\"employee_id\", Int64.Type}, {\"department\", type text}, {\"committee\", type text}, {\"supplements\", Int64.Type}, {\"health_economic_model\", Int64.Type}, {\"expert_committee_meeting_2\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "meetings",
+        "columns": [
+          {
+            "name": "meeting_id",
+            "dataType": "int64",
+            "lineageTag": "9a8b6f4e-5916-4bae-809f-774e36672dc3",
+            "sourceColumn": "meeting_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "council_meeting_date",
+            "annotations": [
+              {
+                "name": "UnderlyingDateTimeDataType",
+                "value": "Date"
+              }
+            ],
+            "dataType": "dateTime",
+            "formatString": "d. mmm yyyy",
+            "lineageTag": "c9e7f54e-6b4e-455c-864c-34d74fd22678",
+            "sourceColumn": "council_meeting_date",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "application_day",
+            "annotations": [
+              {
+                "name": "UnderlyingDateTimeDataType",
+                "value": "Date"
+              }
+            ],
+            "dataType": "dateTime",
+            "formatString": "d. mmm yyyy",
+            "lineageTag": "0702cbc6-6c43-4812-8704-70dac2e9dffa",
+            "sourceColumn": "application_day",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "meeting_name",
+            "dataType": "string",
+            "expression": "FORMAT('meetings'[council_meeting_date], \"d. mmm yyyy\")",
+            "lineageTag": "12108ccb-8ce8-40cb-a7ba-e04060f3bd79",
+            "sortByColumn": "council_meeting_date",
+            "summarizeBy": "none",
+            "type": "calculated"
+          }
+        ],
+        "lineageTag": "56a47d50-18e9-47d8-8843-db0a0a78c221",
+        "measures": [
+          {
+            "name": "Sager pr. møde",
+            "expression": "IF(MAX('meetings'[council_meeting_date]) >= DATE(2026, 12, 12), COUNTROWS('cases') + 0)",
+            "formatString": "0",
+            "lineageTag": "a8ee5d06-d7c8-4de0-bfc6-e17c352e6e36"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "meetings",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(DataFolder & \"meetings.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"meeting_id\", Int64.Type}, {\"council_meeting_date\", type date}, {\"application_day\", type date}})",
+                "in",
+                "    Typed"
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "employees",
+        "columns": [
+          {
+            "name": "employee_id",
+            "dataType": "int64",
+            "lineageTag": "af422435-98b6-4a75-88af-1e4191610af1",
+            "sourceColumn": "employee_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "employee_name",
+            "dataType": "string",
+            "lineageTag": "1ffeaee4-8703-4867-b34e-ccded569876e",
+            "sourceColumn": "employee_name",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "department",
+            "dataType": "string",
+            "lineageTag": "d5caaf44-49da-453a-b9a9-98ec09da671d",
+            "sourceColumn": "department",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "capacity_hours",
+            "dataType": "int64",
+            "lineageTag": "739e153c-4526-4b2b-8bdb-b1c05e9aa40a",
+            "sourceColumn": "capacity_hours",
+            "summarizeBy": "sum"
+          }
+        ],
+        "lineageTag": "346ae70f-af95-4933-ae8a-c19978084f3f",
+        "partitions": [
+          {
+            "name": "employees",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(DataFolder & \"employees.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"employee_id\", Int64.Type}, {\"employee_name\", type text}, {\"department\", type text}, {\"capacity_hours\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "forecast",
+        "columns": [
+          {
+            "name": "case_id",
+            "dataType": "int64",
+            "lineageTag": "4aa5a92f-3728-4c6d-b4b8-7ccfb05a74a8",
+            "sourceColumn": "case_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "predicted_hours",
+            "dataType": "int64",
+            "lineageTag": "85774b50-ae24-4101-a4d7-9be6f8d1b6ca",
+            "sourceColumn": "predicted_hours",
+            "summarizeBy": "sum"
+          }
+        ],
+        "lineageTag": "1a29555c-65c7-4b13-9da6-913ab34e691d",
+        "partitions": [
+          {
+            "name": "forecast",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(DataFolder & \"forecast.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"case_id\", Int64.Type}, {\"predicted_hours\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "employee_load",
+        "columns": [
+          {
+            "name": "employee_name",
+            "dataType": "string",
+            "lineageTag": "286d71cf-6e61-4a65-83d1-569888ed9d76",
+            "sourceColumn": "employee_name",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "department",
+            "dataType": "string",
+            "lineageTag": "089f0874-3af5-4cbb-b2ed-ff5837bc6f42",
+            "sourceColumn": "department",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "cases",
+            "dataType": "int64",
+            "lineageTag": "c5dffdc0-08bb-40b2-82f1-46955e0786e8",
+            "sourceColumn": "cases",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "remaining_hours",
+            "dataType": "int64",
+            "lineageTag": "d25703f0-a9ae-4054-93db-a0ce5719c55a",
+            "sourceColumn": "remaining_hours",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "available_hours",
+            "dataType": "int64",
+            "lineageTag": "ab16d8cc-e110-4fa1-bccd-5144d3343b47",
+            "sourceColumn": "available_hours",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "utilization",
+            "dataType": "double",
+            "lineageTag": "ba95475f-a8bb-4ee1-8168-740a18f2f72b",
+            "sourceColumn": "utilization",
+            "summarizeBy": "none"
+          }
+        ],
+        "lineageTag": "708a77ad-9eb6-4bc5-b40e-a0ec92f6e501",
+        "measures": [
+          {
+            "name": "Belastning person",
+            "expression": "DIVIDE(SUM('employee_load'[remaining_hours]), SUM('employee_load'[available_hours]))",
+            "formatString": "0%",
+            "lineageTag": "6b07ddcd-30c8-4d7d-9c1c-ba91189e9120"
+          },
+          {
+            "name": "Person farve",
+            "expression": "IF([Belastning person] > 1, \"#B42318\", \"#005B50\")",
+            "lineageTag": "85831c4a-79ff-455a-852b-3188a59d9eda"
+          },
+          {
+            "name": "Mest presset person",
+            "expression": "FIRSTNONBLANK(TOPN(1, VALUES('employee_load'[employee_name]), [Belastning person]), 1)",
+            "lineageTag": "b86ed3ca-9643-49af-9130-d0782333a58f"
+          },
+          {
+            "name": "Personer over 100 %",
+            "expression": "COUNTROWS(FILTER(VALUES('employee_load'[employee_name]), [Belastning person] > 1)) + 0",
+            "formatString": "0",
+            "lineageTag": "4f2c1c44-084c-49c6-b691-4ddb426b7957"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "employee_load",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(DataFolder & \"employee_load.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"employee_name\", type text}, {\"department\", type text}, {\"cases\", Int64.Type}, {\"remaining_hours\", Int64.Type}, {\"available_hours\", Int64.Type}, {\"utilization\", type number}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "opdatering",
+        "columns": [
+          {
+            "name": "refreshed",
+            "dataType": "dateTime",
+            "formatString": "d. mmm yyyy hh:nn",
+            "lineageTag": "ae9a8212-202c-47dd-a0c4-53cf30b1cdce",
+            "sourceColumn": "refreshed"
+          }
+        ],
+        "lineageTag": "591dfea7-dc12-4775-a79a-fab8be5ad2dd",
+        "measures": [
+          {
+            "name": "Senest opdateret",
+            "expression": "\"Data opdateret \" & FORMAT(MAX('opdatering'[refreshed]), \"d. mmm yyyy \\k\\l. hh:nn\")",
+            "lineageTag": "674ffbd2-d5cc-4c87-8485-f0502de5682f"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "opdatering",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "    Source = #table(type table [refreshed = datetime], {{DateTime.LocalNow()}})",
+                "in",
+                "    Source"
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

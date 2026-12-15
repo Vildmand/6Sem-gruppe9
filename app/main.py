@@ -1,6 +1,10 @@
-from fastapi.middleware.cors import CORSMiddleware
+import os
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app import service
 from app.api.routes import router
 from app.database.repository import init_db
 
@@ -12,6 +16,10 @@ async def lifespan(app: FastAPI):
     # Initialiserer databasen, opretter manglende tabeller
     # og indlæser testdata, inden API'et modtager forespørgsler.
     init_db()
+
+    # Med DEMO_DATA=1 (sat i compose.yaml) oprettes 6 demosager fordelt på sagsbehandlerne.
+    if os.getenv("DEMO_DATA") == "1":
+        service.seed_demo_cases()
 
     # Applikationen overgår til normal drift.
     # Eventuel nedlukningslogik placeres efter yield.
