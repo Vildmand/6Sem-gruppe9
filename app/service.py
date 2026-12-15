@@ -71,7 +71,7 @@ def list_meetings():
 
 
 def assign_meeting(case_id, meeting_id):
-    """POST /sager/{id}/raadsmoede: trin 2, vurderingsplan. Mødet skal ligge mindst 90 dage
+    """POST /sager/{id}/raadsmoede: trin 2, processpor. Mødet skal ligge mindst 90 dage
     efter anmodningen. Fristen bliver mødedatoen."""
     with repo.new_session() as db:
         case = repo.get_case(db, case_id)

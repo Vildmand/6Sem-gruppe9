@@ -2,7 +2,7 @@
 # Filen kender intet til database eller API. Den får en status og en hændelse
 # og svarer med den nye status, eller afviser med ValueError.
 #
-# Forløbet har 5 trin: 1 Anmodning, 2 Vurderingsplan (rådsmøde vælges),
+# Forløbet har 5 trin: 1 Anmodning, 2 Processpor (rådsmøde vælges),
 # 3 Ansøgning, 4 Teknisk validering og 5 Rådsmøde.
 
 # Statusserne i den rækkefølge forløbet normalt går.

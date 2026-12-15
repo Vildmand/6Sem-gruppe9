@@ -77,7 +77,7 @@ Koordinatoren trykker **"Godkend materiale"** på sag 1.
 
 #### `case.py`: statusovergange
 
-Forløbet har **5 trin**: 1 Anmodning, 2 Vurderingsplan (rådsmøde vælges), 3 Ansøgning, 4 Teknisk validering og 5 Rådsmøde.
+Forløbet har **5 trin**: 1 Anmodning, 2 Processpor (rådsmøde vælges), 3 Ansøgning, 4 Teknisk validering og 5 Rådsmøde.
 
 - `STATUSES` er listen over de fem statusser i forløbets rækkefølge.
 - `START_STATUS` og `START_EVENT` angiver, at en ny sag (trin 1) starter i `awaiting_plan` og får hændelsen `request_received`.
@@ -226,7 +226,7 @@ Hver test i `test_service.py` får sin egen midlertidige SQLite-fil (pytests `tm
 |---|---|---|
 | 1 | Opret MAP-001 med anmodningsdato 2026-10-22 | 201, status `awaiting_plan`, tidligste møde 2027-01-20 |
 | 1 | Opret MAP-001 igen | 409 "Referencen findes allerede", stadig én sag |
-| 2 | Registrér ansøgning før vurderingsplan | 409, intet ændres |
+| 2 | Registrér ansøgning før processpor | 409, intet ændres |
 | 2 | Vælg møde 13 (20. januar 2027) | `awaiting_application`, frist 2027-01-20 |
 | 3 | Registrér ansøgning | `ready_for_validation`, ansøgningsdato = i dag |
 | 4 | Valider med approved=false | `awaiting_supplement` |

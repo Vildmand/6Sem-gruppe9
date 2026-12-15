@@ -85,7 +85,7 @@ def test_raadsmoede_under_90_dage_afvises():
 
 def test_accepttesten():
     case_id = opret()["case_id"]
-    with pytest.raises(ValueError):                       # ansøgning før vurderingsplan -> 409
+    with pytest.raises(ValueError):                       # ansøgning før processpor -> 409
         service.receive_application(case_id)
     with pytest.raises(KeyError):                         # ukendt møde -> 404
         service.assign_meeting(case_id, 999)

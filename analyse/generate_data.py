@@ -27,7 +27,7 @@ FOLDER.mkdir(exist_ok=True)
 
 # Danske statusnavne og procesrækkefølge til Power BI (samme tekster som i frontend).
 STATUS_TEXT = {
-    "awaiting_plan": "Afventer vurderingsplan",
+    "awaiting_plan": "Afventer processpor",
     "awaiting_application": "Afventer ansøgning",
     "ready_for_validation": "Klar til validering",
     "awaiting_supplement": "Afventer supplement",

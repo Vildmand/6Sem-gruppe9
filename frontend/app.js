@@ -4,7 +4,7 @@ const API = "http://localhost:8000";
 
 // Danske tekster for statusserne (koden bruger engelske navne).
 const STATUS_TEXT = {
-  awaiting_plan: "Afventer vurderingsplan",
+  awaiting_plan: "Afventer processpor",
   awaiting_application: "Afventer ansøgning",
   ready_for_validation: "Klar til validering",
   awaiting_supplement: "Afventer supplement",
@@ -17,12 +17,12 @@ const EVENT_TEXT = {
   application_received: "Ansøgning modtaget",
   supplement_requested: "Supplement anmodet",
   validation_approved: "Materiale godkendt",
-  meeting_assigned: "Rådsmøde valgt (vurderingsplan)",
+  meeting_assigned: "Rådsmøde valgt (processpor)",
 };
 
 // De fem trin i forløbet. Tallet er det trin, sagen er nået til (0 = trin 1).
 // Afventer supplement er en sløjfe tilbage til trin 3 (Ansøgning).
-const STEPS = ["Anmodning", "Vurderingsplan", "Ansøgning", "Teknisk validering", "Rådsmøde"];
+const STEPS = ["Anmodning", "Processpor", "Ansøgning", "Teknisk validering", "Rådsmøde"];
 const STEP_OF = {
   awaiting_plan: 1, awaiting_application: 2, awaiting_supplement: 2,
   ready_for_validation: 3, under_assessment: 4,

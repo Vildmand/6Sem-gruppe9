@@ -52,7 +52,7 @@ Status, næste aktivitet og frist beregnes med webappens egne domæneregler (`ap
 |---|---|---|
 | Sager i overblikket | Alle sager efter de valgte filtre. Hedder ikke "aktive sager", fordi MVP'en ikke registrerer, hvornår en sag afsluttes. | `DISTINCTCOUNT(cases[case_id])` |
 | Afventer materiale | Status *Afventer ansøgning* eller *Afventer supplement*. | `CALCULATE(COUNTROWS(cases), cases[status] IN {"awaiting_application", "awaiting_supplement"})` |
-| Klar til mødeplanlægning | Status *Afventer vurderingsplan* (trin 2: rådsmøde skal vælges). | `CALCULATE(COUNTROWS(cases), cases[status] = "awaiting_plan")` |
+| Klar til mødeplanlægning | Status *Afventer processpor* (trin 2: rådsmøde skal vælges). | `CALCULATE(COUNTROWS(cases), cases[status] = "awaiting_plan")` |
 | Overskredet frist | Fristen (rådsmødedatoen) er før i dag. En frist i dag er stadig rettidig. Tom frist vises som *Ingen frist fastsat*. Med 90-dages-reglen ligger alle frister i de fake data efter 12/12-2026, så tallet er 0. | `COUNTROWS(FILTER(cases, NOT ISBLANK(cases[deadline]) && cases[deadline] < DATE(2026, 12, 12)))` |
 
 Tallene kan overlappe: en sag kan både afvente ansøgning og have overskredet fristen. Hvert tal svarer på sit eget spørgsmål.
@@ -82,7 +82,7 @@ python analyse/capacity.py
 
 1. `train_model.py` træner en lineær regression på de 360 afsluttede sager og forudsiger, hvor mange timer hver nuværende sag kræver i alt. Den bruger antal suppleringer, om der kræves en sundhedsøkonomisk model, og om der kræves et ekstra fagudvalgsmøde. Den rammer i gennemsnit cirka 5 timer ved siden af (MAE).
 2. `capacity.py` laver to tabeller:
-   - `department_load.csv`, **belastning nu**: timer der er tilbage på afdelingens åbne sager ÷ (medarbejdere × 20 timer om ugen × 18 uger). De 18 uger er Medicinrådets tidsbegrænsning. Hvor meget der er tilbage af en sag, afhænger af status (vores antagelse): afventer vurderingsplan 100 %, afventer ansøgning 80 %, afventer supplement 70 %, klar til validering 60 %, under vurdering 30 %.
+   - `department_load.csv`, **belastning nu**: timer der er tilbage på afdelingens åbne sager ÷ (medarbejdere × 20 timer om ugen × 18 uger). De 18 uger er Medicinrådets tidsbegrænsning. Hvor meget der er tilbage af en sag, afhænger af status (vores antagelse): afventer processpor 100 %, afventer ansøgning 80 %, afventer supplement 70 %, klar til validering 60 %, under vurdering 30 %.
    - `department_history.csv`, **belastning pr. kvartal**: brugte timer på sager afsluttet i kvartalet ÷ (medarbejdere × 20 timer × 13 uger).
 
 | Visual | Viser |
