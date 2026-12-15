@@ -106,15 +106,15 @@ def test_case_workflow(client):
     response = client.post("/sager", json=CASE_DATA)
     case_id = response.json()["case_id"]
 
-    # Kontrollerer, at rådsmødekalenderen findes (møde 1 = 20. januar 2027).
+    # Kontrollerer, at rådsmødekalenderen findes (møde 13 = 20. januar 2027).
     response = client.get("/raadsmoeder")
     assert response.status_code == 200
-    assert response.json()[0] == {"meeting_id": 1, "council_meeting_date": "2027-01-20"}
+    assert {"meeting_id": 13, "council_meeting_date": "2027-01-20"} in response.json()
 
     # Trin 2: vælger rådsmøde (mindst 90 dage efter anmodningen).
     response = client.post(
         f"/sager/{case_id}/raadsmoede",
-        json={"meeting_id": 1}
+        json={"meeting_id": 13}
     )
     assert response.status_code == 200
     assert response.json()["status"] == "awaiting_application"
@@ -241,5 +241,5 @@ def test_meeting_too_early(client):
     response = client.post("/sager", json={**CASE_DATA, "request_date": "2026-11-01"})
     case_id = response.json()["case_id"]
 
-    response = client.post(f"/sager/{case_id}/raadsmoede", json={"meeting_id": 1})
+    response = client.post(f"/sager/{case_id}/raadsmoede", json={"meeting_id": 13})
     assert response.status_code == 409

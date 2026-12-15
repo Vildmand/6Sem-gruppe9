@@ -34,9 +34,9 @@ STATUS_TEXT = {
     "under_assessment": "Under vurdering",
 }
 
-# ---------- Rådsmøder: samme kalender som webappen (2027) ----------
+# ---------- Rådsmøder: samme kalender som webappen (2026 og 2027) ----------
 meetings = [{"meeting_id": i + 1, "council_meeting_date": d.isoformat()}
-            for i, d in enumerate(timeline.council_meetings(2027))]
+            for i, d in enumerate(timeline.council_meetings(2026) + timeline.council_meetings(2027))]
 
 # ---------- Medarbejdere: 3 i hver af 4 afdelinger (fagområder) ----------
 DEPARTMENTS = ["Onkologi", "Hæmatologi", "Neurologi", "Infektionssygdomme"]

@@ -102,7 +102,7 @@ Forløbet har **5 trin**: 1 Anmodning, 2 Vurderingsplan (rådsmøde vælges), 3 
 - `next_activity(status)` returnerer teksten.
 - `deadline(status, council_meeting_date)`: fristen er rådsmødets dato. I `awaiting_plan` er der endnu intet møde og derfor ingen frist (`None`).
 - `earliest_meeting_date(request_date)` er anmodningsdatoen + 90 dage. `check_meeting()` rejser `ValueError` (409), hvis det valgte møde ligger tidligere. Fx kan mødet 20. januar 2027 kun nås, hvis anmodningen kom senest 22. oktober 2026.
-- `council_meetings(year)` laver årets rådsmøder: 3. onsdag i hver måned, intet i juli og et ekstra møde 1. onsdag i september (12 møder i 2027, det første 20. januar).
+- `council_meetings(year)` laver årets rådsmøder: 3. onsdag i hver måned, intet i juli og et ekstra møde 1. onsdag i september (12 møder om året; 2026 og 2027 indlæses, så demoen også har passerede møder. Det første i 2027 er 20. januar).
 - `is_overdue(deadline_date, today)` er `True`, hvis fristen er passeret. Den **ændrer ikke status**. Servicelaget lægger resultatet i feltet `overdue` på sagen, så webappen kan markere en overskreden frist med rødt.
 
 ### 4.2 Database (`app/database/`)
@@ -125,7 +125,7 @@ Forløbet har **5 trin**: 1 Anmodning, 2 Vurderingsplan (rådsmøde vælges), 3 
 **Opsætning**
 - `DATABASE_URL` læses fra en miljøvariabel. I Docker peger den på PostgreSQL. Uden variablen bruges en lokal SQLite-fil, så man kan teste i VS Code uden Docker.
 - `engine` er forbindelsen til databasen.
-- `init_db()` opretter tabellerne og indlæser **rådsmøderne for 2027** fra domænets kalender. Den skal kaldes én gang ved opstart. Er tabellerne fra en ældre version, så nulstil med `docker compose down -v`.
+- `init_db()` opretter tabellerne og indlæser **rådsmøderne for 2026 og 2027** fra domænets kalender (møde-id 1-12 er 2026, 13-24 er 2027). 2026-møderne gør det muligt at vise en overskreden frist, fx en sag med rådsmøde 18. november 2026. Den skal kaldes én gang ved opstart. Er tabellerne fra en ældre version, så nulstil med `docker compose down -v`.
 - `new_session()` åbner en ny "samtale" med databasen. Den bruges med `with`, så den altid lukkes. Lukkes den uden `commit()`, rulles alt tilbage.
 
 **Læsning**
@@ -165,9 +165,8 @@ Service er "dirigenten". Hver funktion svarer til ét HTTP-kald i kontrakten.
 
 Hjælpefunktioner:
 - `_text()` trimmer tekst og kræver, at der er noget tilbage.
-- `_date()` accepterer både `"2027-01-15"` og et `date`-objekt fra Pydantic.
-- `_refresh()` sætter næste aktivitet og frist ud fra status.
-- `_change()` er fælles for alle statusskift. Den tjekker reglen, opdaterer og gemmer. Fordi alle tre skift går gennem samme funktion, gemmes de altid på samme måde.
+- `_out()` gør sagen til et svar og tilføjer `earliest_meeting_date` og `overdue`.
+- `_change()` er fælles for alle statusskift. Den tjekker reglen, sætter næste aktivitet og frist ud fra status og gemmer. Fordi alle tre skift går gennem samme funktion, gemmes de altid på samme måde.
 
 **Fejlregel:** `KeyError` betyder ukendt sag eller møde og giver 404. `ValueError` betyder dublet eller ulovlig overgang og giver 409. API'et oversætter dem. Et afvist kald ændrer hverken sagen eller skaber hændelser, fordi fejlen sker før `commit()`.
 
@@ -228,7 +227,7 @@ Hver test i `test_service.py` får sin egen midlertidige SQLite-fil (pytests `tm
 | 1 | Opret MAP-001 med anmodningsdato 2026-10-22 | 201, status `awaiting_plan`, tidligste møde 2027-01-20 |
 | 1 | Opret MAP-001 igen | 409 "Referencen findes allerede", stadig én sag |
 | 2 | Registrér ansøgning før vurderingsplan | 409, intet ændres |
-| 2 | Vælg møde 1 (20. januar 2027) | `awaiting_application`, frist 2027-01-20 |
+| 2 | Vælg møde 13 (20. januar 2027) | `awaiting_application`, frist 2027-01-20 |
 | 3 | Registrér ansøgning | `ready_for_validation`, ansøgningsdato = i dag |
 | 4 | Valider med approved=false | `awaiting_supplement` |
 | 4 | Valider med approved=true direkte | 409, intet ændres |
@@ -236,7 +235,7 @@ Hver test i `test_service.py` får sin egen midlertidige SQLite-fil (pytests `tm
 | - | Hent historik | 6 hændelser |
 | - | Én leveringsfejl og ét vellykket forsøg | 2 forsøg, `sent`, én journalreference |
 
-Et møde under 90 dage efter anmodningen afvises med 409 (`test_raadsmoede_under_90_dage_afvises`).
+Et møde under 90 dage efter anmodningen afvises med 409 (`test_raadsmoede_under_90_dage_afvises`). En sag med anmodning 1. august 2026 og møde 11 (18. november 2026) får `overdue = true` (`test_passeret_raadsmoede_giver_overskredet_frist`).
 
 Alle trin køres automatisk i `test_accepttesten` i `tests/test_service.py`.
 

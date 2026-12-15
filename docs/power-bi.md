@@ -27,14 +27,14 @@ python analyse/generate_data.py
 | Fil | Indhold |
 |---|---|
 | `cases.csv` | 100 sager med de samme felter som webappen: reference, ansøger, lægemiddel, `status`, næste aktivitet, frist (`deadline`) og `meeting_id`. Desuden sagsbehandler, afdeling og tre oplysninger til ML. |
-| `meetings.csv` | De 12 rådsmøder i 2027, samme kalender som webappen (3. onsdag i måneden, intet i juli, ekstra møde 1. onsdag i september). Sager får kun møder, der ligger mindst 90 dage efter anmodningen. |
+| `meetings.csv` | De 24 rådsmøder i 2026 og 2027, samme kalender og møde-id som webappen (3. onsdag i måneden, intet i juli, ekstra møde 1. onsdag i september). Sager får kun møder, der ligger mindst 90 dage efter anmodningen. Sager med møde i oktober eller november 2026 står derfor som overskredne (7 sager). |
 | `employees.csv` | 12 sagsbehandlere, 3 i hver af 4 afdelinger, med 360 timers kapacitet. |
 | `history.csv` | 360 afsluttede sager fra de sidste 2 år med afdeling, afslutningsdato og kendt timeforbrug. Bruges til ML og historik. |
 | `forecast.csv` | ML-modellens forventede timer pr. sag (lavet af `train_model.py`). |
 | `department_load.csv` | Belastning nu pr. afdeling (lavet af `capacity.py`). |
 | `department_history.csv` | Belastning pr. kvartal pr. afdeling (lavet af `capacity.py`). |
 
-Status, næste aktivitet og frist beregnes med webappens egne domæneregler (`app/domain/case.py` og `timeline.py`), så tallene i Power BI betyder det samme som i appen. "I dag" er fastsat til 12. december 2026 i scriptet, så filerne altid bliver ens. DAX-målingerne bruger samme dato (`DATE(2026, 12, 12)`) i stedet for `TODAY()`, så tallene i dashboardet ikke ændrer sig efter afleveringen (ellers ville rådsmødet 17. december forsvinde fra grafen, og flere sager blive "overskredet" for hver dag). Ændres datoen i scriptet, skal den også ændres i målingerne.
+Status, næste aktivitet og frist beregnes med webappens egne domæneregler (`app/domain/case.py` og `timeline.py`), så tallene i Power BI betyder det samme som i appen. "I dag" er fastsat til 12. december 2026 i scriptet, så filerne altid bliver ens. DAX-målingerne bruger samme dato (`DATE(2026, 12, 12)`) i stedet for `TODAY()`, så tallene i dashboardet ikke ændrer sig efter afleveringen (ellers ville rådsmødet 16. december forsvinde fra grafen, og flere sager blive "overskredet" for hver dag). Ændres datoen i scriptet, skal den også ændres i målingerne.
 
 ## 3. Siden "Sags- og mødeoverblik"
 

@@ -9,12 +9,13 @@ from sqlalchemy import create_engine
 from app import service
 from app.database import repository as repo
 
-FIRST_MEETING = 1            # rådsmøde 1 = 20. januar 2027 (første møde i kalenderen)
+FIRST_MEETING = 13           # rådsmøde 13 = 20. januar 2027 (møde 1-12 er 2026)
+NOVEMBER_2026 = 11           # rådsmøde 11 = 18. november 2026 (allerede passeret)
 
 
 @pytest.fixture(autouse=True)
 def tom_database(monkeypatch, tmp_path):
-    """Hver test starter med en tom database, hvor kun rådsmøderne for 2027 er indlæst.
+    """Hver test starter med en tom database, hvor kun rådsmøderne for 2026-2027 er indlæst.
     monkeypatch skifter repository'ets engine ud med en ny database i tmp_path, kun mens testen kører."""
     engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}")
     monkeypatch.setattr(repo, "engine", engine)
@@ -71,8 +72,8 @@ def test_fejl_foer_commit_ruller_alt_tilbage(monkeypatch):
 
 def test_kalenderen_er_indlaest():
     meetings = service.list_meetings()
-    assert len(meetings) == 12
-    assert meetings[0] == {"meeting_id": FIRST_MEETING, "council_meeting_date": "2027-01-20"}
+    assert len(meetings) == 24                                     # 12 i 2026 og 12 i 2027
+    assert {"meeting_id": FIRST_MEETING, "council_meeting_date": "2027-01-20"} in meetings
 
 
 def test_raadsmoede_under_90_dage_afvises():
@@ -137,3 +138,12 @@ def test_afsluttet_levering_kan_ikke_overskrives():
 def test_ukendt_levering():
     with pytest.raises(KeyError):
         repo.record_delivery(999)
+
+
+def test_passeret_raadsmoede_giver_overskredet_frist():
+    # Anmodning 1. august 2026, rådsmøde 18. november 2026: mødet er passeret, sagen er ikke klar.
+    case_id = opret(request_date=date(2026, 8, 1))["case_id"]
+    case = service.assign_meeting(case_id, NOVEMBER_2026)
+    assert case["deadline"] == "2026-11-18"
+    assert case["overdue"] is True
+    assert case["status"] == "awaiting_application"      # markeringen ændrer ikke status

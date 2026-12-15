@@ -53,6 +53,16 @@ def main():
     # Sekretariatet vælger herefter rådsmøde (trin 2) i webappen.
     print("Tidligste rådsmøde:", case["earliest_meeting_date"])
 
+    # En ældre anmodning, så et passeret rådsmøde (18. november 2026) kan vælges
+    # i webappen og vise en overskreden frist.
+    old_case = create_case(
+        reference="MAP-003",
+        applicant="Demo Pharma",
+        medicine="Test C",
+        request_date="2026-08-01"
+    )
+    print("Ældre anmodning oprettet, tidligste rådsmøde:", old_case["earliest_meeting_date"])
+
 
 # Starter kun simuleringen, hvis filen afvikles direkte.
 # Ved import fra andre Python-filer køres main() ikke.

@@ -14,16 +14,17 @@ from app.domain.timeline import council_meetings
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./medicinraadet.db")
 engine = create_engine(DATABASE_URL)
 
-# Året hvis rådsmøder indlæses ved opstart (kalenderen ligger i domænet).
-MEETING_YEAR = 2027
+# Årene hvis rådsmøder indlæses ved opstart (kalenderen ligger i domænet).
+# 2026 er med, så sager med et passeret rådsmøde kan vises som overskredne.
+MEETING_YEARS = (2026, 2027)
 
 
 def init_db():
-    """Opret tabellerne (hvis de mangler) og indlæs rådsmøderne for 2027. Kaldes ved opstart."""
+    """Opret tabellerne (hvis de mangler) og indlæs rådsmøderne for 2026 og 2027. Kaldes ved opstart."""
     Base.metadata.create_all(engine)
     with new_session() as db:
         if db.query(Meeting).first() is None:
-            db.add_all(Meeting(council_meeting_date=d) for d in council_meetings(MEETING_YEAR))
+            db.add_all(Meeting(council_meeting_date=d) for year in MEETING_YEARS for d in council_meetings(year))
             db.commit()
 
 

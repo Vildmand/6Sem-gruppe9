@@ -2,100 +2,100 @@
 1,MAP-001,Alfa Medical,Lægemiddel A1,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,11,Infektionssygdomme,0,0,0
 2,MAP-002,Demo Pharma,Lægemiddel B2,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,12,Infektionssygdomme,1,1,0
 3,MAP-003,Nordic Bio,Lægemiddel C3,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,1,Onkologi,1,0,1
-4,MAP-004,Gamma Health,Lægemiddel D4,2026-10-14,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-01-20,1,4,Hæmatologi,0,0,0
-5,MAP-005,Nordic Bio,Lægemiddel E5,2026-10-15,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-02-17,2,12,Infektionssygdomme,0,0,0
+4,MAP-004,Gamma Health,Lægemiddel D4,2026-10-14,under_assessment,Under vurdering,5,Forbered rådsmøde,2026-12-16,12,4,Hæmatologi,0,0,0
+5,MAP-005,Nordic Bio,Lægemiddel E5,2026-10-15,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-01-20,13,12,Infektionssygdomme,0,0,0
 6,MAP-006,Alfa Medical,Lægemiddel F6,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,7,Neurologi,1,1,0
-7,MAP-007,Demo Pharma,Lægemiddel G7,2026-09-10,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-01-20,1,12,Infektionssygdomme,1,1,1
-8,MAP-008,Demo Pharma,Lægemiddel H8,2026-08-11,ready_for_validation,Klar til validering,3,Validér materiale,2027-01-20,1,10,Infektionssygdomme,2,0,0
-9,MAP-009,Alfa Medical,Lægemiddel I9,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-03-17,3,2,Onkologi,1,1,0
-10,MAP-010,Demo Pharma,Lægemiddel J10,2026-11-26,ready_for_validation,Klar til validering,3,Validér materiale,2027-03-17,3,6,Hæmatologi,1,0,1
-11,MAP-011,Beta Therapeutics,Lægemiddel K11,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-03-17,3,12,Infektionssygdomme,0,0,1
+7,MAP-007,Demo Pharma,Lægemiddel G7,2026-09-10,awaiting_supplement,Afventer supplement,4,Indsend supplement,2026-11-18,11,12,Infektionssygdomme,1,1,1
+8,MAP-008,Demo Pharma,Lægemiddel H8,2026-08-11,ready_for_validation,Klar til validering,3,Validér materiale,2026-10-21,10,10,Infektionssygdomme,2,0,0
+9,MAP-009,Alfa Medical,Lægemiddel I9,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-03-17,15,2,Onkologi,1,1,0
+10,MAP-010,Demo Pharma,Lægemiddel J10,2026-11-26,ready_for_validation,Klar til validering,3,Validér materiale,2027-03-17,15,6,Hæmatologi,1,0,1
+11,MAP-011,Beta Therapeutics,Lægemiddel K11,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-03-17,15,12,Infektionssygdomme,0,0,1
 12,MAP-012,Demo Pharma,Lægemiddel L12,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,6,Hæmatologi,0,1,0
-13,MAP-013,Alfa Medical,Lægemiddel M13,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-03-17,3,2,Onkologi,0,1,0
-14,MAP-014,Nordic Bio,Lægemiddel N14,2026-12-04,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-03-17,3,11,Infektionssygdomme,2,1,1
-15,MAP-015,Nordic Bio,Lægemiddel O15,2026-08-28,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-02-17,2,10,Infektionssygdomme,0,1,0
+13,MAP-013,Alfa Medical,Lægemiddel M13,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2026-12-16,12,2,Onkologi,0,1,0
+14,MAP-014,Nordic Bio,Lægemiddel N14,2026-12-04,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-03-17,15,11,Infektionssygdomme,2,1,1
+15,MAP-015,Nordic Bio,Lægemiddel O15,2026-08-28,awaiting_supplement,Afventer supplement,4,Indsend supplement,2026-11-18,11,10,Infektionssygdomme,0,1,0
 16,MAP-016,Nordic Bio,Lægemiddel P16,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,1,Onkologi,2,1,1
-17,MAP-017,Gamma Health,Lægemiddel Q17,2026-10-25,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-03-17,3,2,Onkologi,0,0,1
+17,MAP-017,Gamma Health,Lægemiddel Q17,2026-10-25,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-02-17,14,2,Onkologi,0,0,1
 18,MAP-018,Alfa Medical,Lægemiddel R18,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,12,Infektionssygdomme,2,1,0
-19,MAP-019,Alfa Medical,Lægemiddel S19,2026-11-22,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-03-17,3,5,Hæmatologi,1,0,1
-20,MAP-020,Nordic Bio,Lægemiddel T20,2026-09-06,ready_for_validation,Klar til validering,3,Validér materiale,2027-03-17,3,2,Onkologi,0,0,1
+19,MAP-019,Alfa Medical,Lægemiddel S19,2026-11-22,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-03-17,15,5,Hæmatologi,1,0,1
+20,MAP-020,Nordic Bio,Lægemiddel T20,2026-09-06,ready_for_validation,Klar til validering,3,Validér materiale,2027-01-20,13,2,Onkologi,0,0,1
 21,MAP-021,Beta Therapeutics,Lægemiddel U21,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,9,Neurologi,0,0,0
-22,MAP-022,Gamma Health,Lægemiddel V22,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-03-17,3,5,Hæmatologi,0,0,1
+22,MAP-022,Gamma Health,Lægemiddel V22,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-03-17,15,5,Hæmatologi,0,0,1
 23,MAP-023,Nordic Bio,Lægemiddel W23,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,8,Neurologi,0,1,1
-24,MAP-024,Nordic Bio,Lægemiddel X24,2026-09-15,ready_for_validation,Klar til validering,3,Validér materiale,2027-03-17,3,3,Onkologi,1,0,1
-25,MAP-025,Beta Therapeutics,Lægemiddel Y25,2026-10-31,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-02-17,2,5,Hæmatologi,0,0,0
-26,MAP-026,Nordic Bio,Lægemiddel Z26,2026-12-12,ready_for_validation,Klar til validering,3,Validér materiale,2027-05-19,5,2,Onkologi,1,0,0
+24,MAP-024,Nordic Bio,Lægemiddel X24,2026-09-15,ready_for_validation,Klar til validering,3,Validér materiale,2027-01-20,13,3,Onkologi,1,0,1
+25,MAP-025,Beta Therapeutics,Lægemiddel Y25,2026-10-31,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-01-20,13,5,Hæmatologi,0,0,0
+26,MAP-026,Nordic Bio,Lægemiddel Z26,2026-12-12,ready_for_validation,Klar til validering,3,Validér materiale,2027-05-19,17,2,Onkologi,1,0,0
 27,MAP-027,Demo Pharma,Lægemiddel A27,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,2,Onkologi,0,1,0
-28,MAP-028,Beta Therapeutics,Lægemiddel B28,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-03-17,3,9,Neurologi,0,0,1
-29,MAP-029,Beta Therapeutics,Lægemiddel C29,2026-10-02,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-01-20,1,10,Infektionssygdomme,0,0,0
-30,MAP-030,Beta Therapeutics,Lægemiddel D30,2026-10-29,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-02-17,2,11,Infektionssygdomme,2,0,1
+28,MAP-028,Beta Therapeutics,Lægemiddel B28,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-03-17,15,9,Neurologi,0,0,1
+29,MAP-029,Beta Therapeutics,Lægemiddel C29,2026-10-02,under_assessment,Under vurdering,5,Forbered rådsmøde,2026-11-18,11,10,Infektionssygdomme,0,0,0
+30,MAP-030,Beta Therapeutics,Lægemiddel D30,2026-10-29,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-01-20,13,11,Infektionssygdomme,2,0,1
 31,MAP-031,Beta Therapeutics,Lægemiddel E31,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,11,Infektionssygdomme,2,1,0
-32,MAP-032,Beta Therapeutics,Lægemiddel F32,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-04-21,4,4,Hæmatologi,0,1,0
-33,MAP-033,Gamma Health,Lægemiddel G33,2026-11-27,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-01-20,1,5,Hæmatologi,0,0,1
+32,MAP-032,Beta Therapeutics,Lægemiddel F32,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-04-21,16,4,Hæmatologi,0,1,0
+33,MAP-033,Gamma Health,Lægemiddel G33,2026-11-27,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-01-20,13,5,Hæmatologi,0,0,1
 34,MAP-034,Nordic Bio,Lægemiddel H34,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,9,Neurologi,0,1,0
-35,MAP-035,Nordic Bio,Lægemiddel I35,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-01-20,1,8,Neurologi,1,0,0
-36,MAP-036,Beta Therapeutics,Lægemiddel J36,2026-11-24,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-02-17,2,5,Hæmatologi,0,0,0
+35,MAP-035,Nordic Bio,Lægemiddel I35,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2026-12-16,12,8,Neurologi,1,0,0
+36,MAP-036,Beta Therapeutics,Lægemiddel J36,2026-11-24,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-02-17,14,5,Hæmatologi,0,0,0
 37,MAP-037,Gamma Health,Lægemiddel K37,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,4,Hæmatologi,0,1,0
-38,MAP-038,Nordic Bio,Lægemiddel L38,2026-10-04,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-03-17,3,1,Onkologi,0,0,0
-39,MAP-039,Beta Therapeutics,Lægemiddel M39,2026-12-12,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-05-19,5,2,Onkologi,0,0,1
+38,MAP-038,Nordic Bio,Lægemiddel L38,2026-10-04,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-01-20,13,1,Onkologi,0,0,0
+39,MAP-039,Beta Therapeutics,Lægemiddel M39,2026-12-12,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-05-19,17,2,Onkologi,0,0,1
 40,MAP-040,Beta Therapeutics,Lægemiddel N40,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,10,Infektionssygdomme,2,1,0
-41,MAP-041,Nordic Bio,Lægemiddel O41,2026-11-26,ready_for_validation,Klar til validering,3,Validér materiale,2027-02-17,2,4,Hæmatologi,2,1,0
+41,MAP-041,Nordic Bio,Lægemiddel O41,2026-11-26,ready_for_validation,Klar til validering,3,Validér materiale,2027-02-17,14,4,Hæmatologi,2,1,0
 42,MAP-042,Beta Therapeutics,Lægemiddel P42,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,6,Hæmatologi,1,0,0
-43,MAP-043,Nordic Bio,Lægemiddel Q43,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-02-17,2,9,Neurologi,0,0,0
-44,MAP-044,Alfa Medical,Lægemiddel R44,2026-12-12,ready_for_validation,Klar til validering,3,Validér materiale,2027-03-17,3,6,Hæmatologi,1,0,1
-45,MAP-045,Demo Pharma,Lægemiddel S45,2026-12-12,ready_for_validation,Klar til validering,3,Validér materiale,2027-02-17,2,9,Neurologi,0,0,0
-46,MAP-046,Nordic Bio,Lægemiddel T46,2026-11-30,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-03-17,3,5,Hæmatologi,2,1,1
-47,MAP-047,Beta Therapeutics,Lægemiddel U47,2026-12-12,ready_for_validation,Klar til validering,3,Validér materiale,2027-03-17,3,8,Neurologi,0,0,0
-48,MAP-048,Beta Therapeutics,Lægemiddel V48,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-01-20,1,6,Hæmatologi,1,1,1
+43,MAP-043,Nordic Bio,Lægemiddel Q43,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2026-12-16,12,9,Neurologi,0,0,0
+44,MAP-044,Alfa Medical,Lægemiddel R44,2026-12-12,ready_for_validation,Klar til validering,3,Validér materiale,2027-03-17,15,6,Hæmatologi,1,0,1
+45,MAP-045,Demo Pharma,Lægemiddel S45,2026-12-12,ready_for_validation,Klar til validering,3,Validér materiale,2027-02-17,14,9,Neurologi,0,0,0
+46,MAP-046,Nordic Bio,Lægemiddel T46,2026-11-30,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-03-17,15,5,Hæmatologi,2,1,1
+47,MAP-047,Beta Therapeutics,Lægemiddel U47,2026-12-12,ready_for_validation,Klar til validering,3,Validér materiale,2027-03-17,15,8,Neurologi,0,0,0
+48,MAP-048,Beta Therapeutics,Lægemiddel V48,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-01-20,13,6,Hæmatologi,1,1,1
 49,MAP-049,Nordic Bio,Lægemiddel W49,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,1,Onkologi,1,0,0
-50,MAP-050,Demo Pharma,Lægemiddel X50,2026-12-03,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-03-17,3,10,Infektionssygdomme,0,1,0
-51,MAP-051,Demo Pharma,Lægemiddel Y51,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-03-17,3,6,Hæmatologi,0,1,1
-52,MAP-052,Nordic Bio,Lægemiddel Z52,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-01-20,1,12,Infektionssygdomme,1,0,0
-53,MAP-053,Alfa Medical,Lægemiddel A53,2026-10-03,ready_for_validation,Klar til validering,3,Validér materiale,2027-03-17,3,12,Infektionssygdomme,0,0,0
-54,MAP-054,Alfa Medical,Lægemiddel B54,2026-12-05,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-01-20,1,1,Onkologi,0,0,0
-55,MAP-055,Alfa Medical,Lægemiddel C55,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-02-17,2,1,Onkologi,0,1,0
-56,MAP-056,Alfa Medical,Lægemiddel D56,2026-10-25,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-03-17,3,11,Infektionssygdomme,0,0,0
-57,MAP-057,Gamma Health,Lægemiddel E57,2026-11-01,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-01-20,1,3,Onkologi,1,1,1
-58,MAP-058,Gamma Health,Lægemiddel F58,2026-09-17,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-01-20,1,6,Hæmatologi,0,1,0
-59,MAP-059,Nordic Bio,Lægemiddel G59,2026-12-12,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-05-19,5,12,Infektionssygdomme,0,1,0
-60,MAP-060,Alfa Medical,Lægemiddel H60,2026-10-20,ready_for_validation,Klar til validering,3,Validér materiale,2027-03-17,3,11,Infektionssygdomme,1,1,1
-61,MAP-061,Gamma Health,Lægemiddel I61,2026-10-08,ready_for_validation,Klar til validering,3,Validér materiale,2027-03-17,3,7,Neurologi,0,0,0
-62,MAP-062,Alfa Medical,Lægemiddel J62,2026-12-12,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-04-21,4,11,Infektionssygdomme,1,0,0
-63,MAP-063,Gamma Health,Lægemiddel K63,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-03-17,3,5,Hæmatologi,2,1,0
-64,MAP-064,Nordic Bio,Lægemiddel L64,2026-12-08,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-03-17,3,8,Neurologi,2,0,0
-65,MAP-065,Alfa Medical,Lægemiddel M65,2026-10-23,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-01-20,1,9,Neurologi,0,0,0
+50,MAP-050,Demo Pharma,Lægemiddel X50,2026-12-03,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-03-17,15,10,Infektionssygdomme,0,1,0
+51,MAP-051,Demo Pharma,Lægemiddel Y51,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-03-17,15,6,Hæmatologi,0,1,1
+52,MAP-052,Nordic Bio,Lægemiddel Z52,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-01-20,13,12,Infektionssygdomme,1,0,0
+53,MAP-053,Alfa Medical,Lægemiddel A53,2026-10-03,ready_for_validation,Klar til validering,3,Validér materiale,2027-02-17,14,12,Infektionssygdomme,0,0,0
+54,MAP-054,Alfa Medical,Lægemiddel B54,2026-12-05,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-01-20,13,1,Onkologi,0,0,0
+55,MAP-055,Alfa Medical,Lægemiddel C55,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-01-20,13,1,Onkologi,0,1,0
+56,MAP-056,Alfa Medical,Lægemiddel D56,2026-10-25,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-02-17,14,11,Infektionssygdomme,0,0,0
+57,MAP-057,Gamma Health,Lægemiddel E57,2026-11-01,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-01-20,13,3,Onkologi,1,1,1
+58,MAP-058,Gamma Health,Lægemiddel F58,2026-09-17,awaiting_supplement,Afventer supplement,4,Indsend supplement,2026-11-18,11,6,Hæmatologi,0,1,0
+59,MAP-059,Nordic Bio,Lægemiddel G59,2026-12-12,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-05-19,17,12,Infektionssygdomme,0,1,0
+60,MAP-060,Alfa Medical,Lægemiddel H60,2026-10-20,ready_for_validation,Klar til validering,3,Validér materiale,2027-03-17,15,11,Infektionssygdomme,1,1,1
+61,MAP-061,Gamma Health,Lægemiddel I61,2026-10-08,ready_for_validation,Klar til validering,3,Validér materiale,2027-02-17,14,7,Neurologi,0,0,0
+62,MAP-062,Alfa Medical,Lægemiddel J62,2026-12-12,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-04-21,16,11,Infektionssygdomme,1,0,0
+63,MAP-063,Gamma Health,Lægemiddel K63,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-02-17,14,5,Hæmatologi,2,1,0
+64,MAP-064,Nordic Bio,Lægemiddel L64,2026-12-08,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-03-17,15,8,Neurologi,2,0,0
+65,MAP-065,Alfa Medical,Lægemiddel M65,2026-10-23,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-01-20,13,9,Neurologi,0,0,0
 66,MAP-066,Beta Therapeutics,Lægemiddel N66,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,1,Onkologi,1,0,0
-67,MAP-067,Beta Therapeutics,Lægemiddel O67,2026-12-07,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-04-21,4,7,Neurologi,1,0,0
+67,MAP-067,Beta Therapeutics,Lægemiddel O67,2026-12-07,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-04-21,16,7,Neurologi,1,0,0
 68,MAP-068,Beta Therapeutics,Lægemiddel P68,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,11,Infektionssygdomme,0,0,1
-69,MAP-069,Demo Pharma,Lægemiddel Q69,2026-12-12,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-05-19,5,9,Neurologi,1,0,0
-70,MAP-070,Beta Therapeutics,Lægemiddel R70,2026-08-31,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-03-17,3,11,Infektionssygdomme,1,1,1
-71,MAP-071,Alfa Medical,Lægemiddel S71,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-02-17,2,8,Neurologi,0,1,1
-72,MAP-072,Demo Pharma,Lægemiddel T72,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-02-17,2,8,Neurologi,2,1,0
-73,MAP-073,Nordic Bio,Lægemiddel U73,2026-10-17,ready_for_validation,Klar til validering,3,Validér materiale,2027-03-17,3,5,Hæmatologi,0,0,0
-74,MAP-074,Beta Therapeutics,Lægemiddel V74,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-01-20,1,12,Infektionssygdomme,1,1,1
-75,MAP-075,Beta Therapeutics,Lægemiddel W75,2026-12-12,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-03-17,3,8,Neurologi,1,0,1
-76,MAP-076,Beta Therapeutics,Lægemiddel X76,2026-12-12,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-04-21,4,7,Neurologi,1,0,0
-77,MAP-077,Beta Therapeutics,Lægemiddel Y77,2026-09-13,ready_for_validation,Klar til validering,3,Validér materiale,2027-02-17,2,4,Hæmatologi,0,1,1
-78,MAP-078,Demo Pharma,Lægemiddel Z78,2026-12-12,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-04-21,4,3,Onkologi,1,0,0
-79,MAP-079,Demo Pharma,Lægemiddel A79,2026-12-09,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-03-17,3,11,Infektionssygdomme,0,1,0
-80,MAP-080,Alfa Medical,Lægemiddel B80,2026-11-03,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-02-17,2,4,Hæmatologi,1,1,0
+69,MAP-069,Demo Pharma,Lægemiddel Q69,2026-12-12,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-05-19,17,9,Neurologi,1,0,0
+70,MAP-070,Beta Therapeutics,Lægemiddel R70,2026-08-31,under_assessment,Under vurdering,5,Forbered rådsmøde,2026-12-16,12,11,Infektionssygdomme,1,1,1
+71,MAP-071,Alfa Medical,Lægemiddel S71,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2026-12-16,12,8,Neurologi,0,1,1
+72,MAP-072,Demo Pharma,Lægemiddel T72,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-02-17,14,8,Neurologi,2,1,0
+73,MAP-073,Nordic Bio,Lægemiddel U73,2026-10-17,ready_for_validation,Klar til validering,3,Validér materiale,2027-03-17,15,5,Hæmatologi,0,0,0
+74,MAP-074,Beta Therapeutics,Lægemiddel V74,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-01-20,13,12,Infektionssygdomme,1,1,1
+75,MAP-075,Beta Therapeutics,Lægemiddel W75,2026-12-12,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-03-17,15,8,Neurologi,1,0,1
+76,MAP-076,Beta Therapeutics,Lægemiddel X76,2026-12-12,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-04-21,16,7,Neurologi,1,0,0
+77,MAP-077,Beta Therapeutics,Lægemiddel Y77,2026-09-13,ready_for_validation,Klar til validering,3,Validér materiale,2027-01-20,13,4,Hæmatologi,0,1,1
+78,MAP-078,Demo Pharma,Lægemiddel Z78,2026-12-12,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-04-21,16,3,Onkologi,1,0,0
+79,MAP-079,Demo Pharma,Lægemiddel A79,2026-12-09,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-03-17,15,11,Infektionssygdomme,0,1,0
+80,MAP-080,Alfa Medical,Lægemiddel B80,2026-11-03,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-02-17,14,4,Hæmatologi,1,1,0
 81,MAP-081,Demo Pharma,Lægemiddel C81,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,8,Neurologi,0,0,1
 82,MAP-082,Nordic Bio,Lægemiddel D82,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,2,Onkologi,0,0,1
-83,MAP-083,Demo Pharma,Lægemiddel E83,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-03-17,3,3,Onkologi,1,0,0
-84,MAP-084,Gamma Health,Lægemiddel F84,2026-11-06,ready_for_validation,Klar til validering,3,Validér materiale,2027-01-20,1,12,Infektionssygdomme,2,0,0
+83,MAP-083,Demo Pharma,Lægemiddel E83,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-03-17,15,3,Onkologi,1,0,0
+84,MAP-084,Gamma Health,Lægemiddel F84,2026-11-06,ready_for_validation,Klar til validering,3,Validér materiale,2026-12-16,12,12,Infektionssygdomme,2,0,0
 85,MAP-085,Demo Pharma,Lægemiddel G85,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,5,Hæmatologi,0,1,0
-86,MAP-086,Nordic Bio,Lægemiddel H86,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-05-19,5,12,Infektionssygdomme,0,1,1
+86,MAP-086,Nordic Bio,Lægemiddel H86,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-05-19,17,12,Infektionssygdomme,0,1,1
 87,MAP-087,Demo Pharma,Lægemiddel I87,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,10,Infektionssygdomme,0,1,1
 88,MAP-088,Alfa Medical,Lægemiddel J88,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,6,Hæmatologi,0,1,0
-89,MAP-089,Nordic Bio,Lægemiddel K89,2026-10-30,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-03-17,3,2,Onkologi,1,0,1
-90,MAP-090,Beta Therapeutics,Lægemiddel L90,2026-09-15,ready_for_validation,Klar til validering,3,Validér materiale,2027-02-17,2,9,Neurologi,2,1,0
+89,MAP-089,Nordic Bio,Lægemiddel K89,2026-10-30,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-02-17,14,2,Onkologi,1,0,1
+90,MAP-090,Beta Therapeutics,Lægemiddel L90,2026-09-15,ready_for_validation,Klar til validering,3,Validér materiale,2026-12-16,12,9,Neurologi,2,1,0
 91,MAP-091,Beta Therapeutics,Lægemiddel M91,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,4,Hæmatologi,0,1,1
-92,MAP-092,Alfa Medical,Lægemiddel N92,2026-11-07,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-01-20,1,10,Infektionssygdomme,0,1,0
-93,MAP-093,Alfa Medical,Lægemiddel O93,2026-11-13,ready_for_validation,Klar til validering,3,Validér materiale,2027-02-17,2,6,Hæmatologi,1,0,1
+92,MAP-092,Alfa Medical,Lægemiddel N92,2026-11-07,awaiting_supplement,Afventer supplement,4,Indsend supplement,2026-12-16,12,10,Infektionssygdomme,0,1,0
+93,MAP-093,Alfa Medical,Lægemiddel O93,2026-11-13,ready_for_validation,Klar til validering,3,Validér materiale,2027-01-20,13,6,Hæmatologi,1,0,1
 94,MAP-094,Beta Therapeutics,Lægemiddel P94,,awaiting_plan,Afventer vurderingsplan,1,Vælg rådsmøde,,,4,Hæmatologi,1,0,1
-95,MAP-095,Alfa Medical,Lægemiddel Q95,2026-09-14,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-01-20,1,8,Neurologi,0,1,1
-96,MAP-096,Gamma Health,Lægemiddel R96,2026-09-05,ready_for_validation,Klar til validering,3,Validér materiale,2027-02-17,2,4,Hæmatologi,1,1,0
-97,MAP-097,Alfa Medical,Lægemiddel S97,2026-11-07,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-02-17,2,12,Infektionssygdomme,0,1,0
-98,MAP-098,Gamma Health,Lægemiddel T98,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-01-20,1,2,Onkologi,2,0,0
-99,MAP-099,Gamma Health,Lægemiddel U99,2026-11-29,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-03-17,3,4,Hæmatologi,1,1,0
-100,MAP-100,Alfa Medical,Lægemiddel V100,2026-11-15,ready_for_validation,Klar til validering,3,Validér materiale,2027-02-17,2,4,Hæmatologi,0,0,0
+95,MAP-095,Alfa Medical,Lægemiddel Q95,2026-09-14,awaiting_supplement,Afventer supplement,4,Indsend supplement,2026-11-18,11,8,Neurologi,0,1,1
+96,MAP-096,Gamma Health,Lægemiddel R96,2026-09-05,ready_for_validation,Klar til validering,3,Validér materiale,2026-11-18,11,4,Hæmatologi,1,1,0
+97,MAP-097,Alfa Medical,Lægemiddel S97,2026-11-07,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-02-17,14,12,Infektionssygdomme,0,1,0
+98,MAP-098,Gamma Health,Lægemiddel T98,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-01-20,13,2,Onkologi,2,0,0
+99,MAP-099,Gamma Health,Lægemiddel U99,2026-11-29,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-03-17,15,4,Hæmatologi,1,1,0
+100,MAP-100,Alfa Medical,Lægemiddel V100,2026-11-15,ready_for_validation,Klar til validering,3,Validér materiale,2027-02-17,14,4,Hæmatologi,0,0,0
