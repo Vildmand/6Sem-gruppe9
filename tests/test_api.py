@@ -238,9 +238,14 @@ def test_worker_failed_delivery(client):
 # så sagen tildeles næste møde (18 = 16. juni 2027, ansøgningsdag 10. februar).
 def test_meeting_respects_90_days(client):
 
-    response = client.post("/sager", json={**CASE_DATA, "request_date": "2026-11-01"})
+    response = client.post("/sager", json={**CASE_DATA, "request_date": "2026-10-17"})
     case_id = response.json()["case_id"]
 
     response = client.post(f"/sager/{case_id}/raadsmoede")
     assert response.status_code == 200
     assert response.json()["meeting_id"] == 18
+
+
+def test_requested_day_within_3_months_is_rejected(client):
+    response = client.post("/sager", json={**CASE_DATA, "requested_day": "2026-12-01"})
+    assert response.status_code == 409

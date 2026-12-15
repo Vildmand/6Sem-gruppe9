@@ -105,7 +105,7 @@ Forløbet har **5 trin**: 1 Anmodning, 2 Processpor (rådsmøde tildeles), 3 Ans
 - **Processen:** I anmodningen skriver ansøgeren en **ønsket dag 0** (`requested_day`). Ansøgeren vælger ikke selv rådsmødet. Medicinrådet retter den ønskede dag til, så den rammer et rådsmøde, og så er ansøgningsdagen (18 uger før) fristen for ansøgningen. Fra dag 0 kører de 18 uger frem til rådsmødet.
 - `earliest_meeting_date(request_date)`: anmodningen skal komme **mindst 90 dage (3 måneder) før ansøgningsdagen**, så det tidligste møde er anmodningsdatoen + 90 dage + 18 uger.
 - `assign_meeting_date(request_date, requested_day, meeting_dates)` finder det rådsmøde, hvis ansøgningsdag ligger **tættest på den ønskede dag 0**, blandt de møder, der overholder 90-dages-reglen. Fx giver anmodning 15. oktober 2026 og ønsket dag 0 15. januar 2027 mødet 19. maj 2027 (ansøgningsdag 13. januar). Er der intet muligt møde i kalenderen, rejses `ValueError` (409).
-- `default_requested_day(request_date)`: uden ønsket dag 0 bruges den tidligste (anmodning + 90 dage).
+- `default_requested_day(request_date)`: uden ønsket dag 0 bruges den tidligste (anmodning + 90 dage). En ønsket dag 0 tidligere end det afvises ved oprettelsen med `ValueError` (409), og Opret sag-siden tillader ikke at vælge den.
 - `council_meetings(year)` laver årets rådsmøder: 3. onsdag i hver måned, intet i juli og et ekstra møde 1. onsdag i september (12 møder om året; 2026 og 2027 indlæses, så demoen også har passerede møder. Det første i 2027 er 20. januar).
 - `is_overdue(deadline_date, today)` er `True`, hvis fristen er passeret. Den **ændrer ikke status**. Servicelaget lægger resultatet i feltet `overdue` på sagen, så webappen kan markere en overskreden frist med rødt.
 

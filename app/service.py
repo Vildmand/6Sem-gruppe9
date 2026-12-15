@@ -42,9 +42,12 @@ def create_case(reference, applicant, medicine, request_date=None, requested_day
     """POST /sager: trin 1, anmodningen fra ansøgerportalen med ansøgerens ønskede dag 0.
     Uden anmodningsdato bruges dags dato. Uden ønsket dag 0 bruges den tidligste mulige."""
     request_date = request_date or date.today()
+    requested_day = requested_day or timeline.default_requested_day(request_date)
+    if requested_day < timeline.default_requested_day(request_date):
+        raise ValueError("Ønsket dag 0 skal ligge mindst 3 måneder efter anmodningen")
     case = Case(reference=_text(reference, "reference"), applicant=_text(applicant, "applicant"),
                 medicine=_text(medicine, "medicine"), request_date=request_date,
-                requested_day=requested_day or timeline.default_requested_day(request_date),
+                requested_day=requested_day,
                 status=rules.START_STATUS, next_activity=timeline.next_activity(rules.START_STATUS))
     with repo.new_session() as db:
         if repo.reference_exists(db, case.reference):

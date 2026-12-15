@@ -79,9 +79,9 @@ def test_kalenderen_er_indlaest():
 
 
 def test_raadsmoede_overholder_90_dages_reglen():
-    # Ønsket dag 0 er 15. januar, men 13. januar ligger kun 73 dage efter anmodningen 1. november.
-    # Sagen får derfor mødet 16. juni 2027 (ansøgningsdag 10. februar).
-    case_id = opret(request_date=date(2026, 11, 1))["case_id"]
+    # Ønsket dag 0 er 15. januar (præcis 90 dage), men 13. januar ligger kun 88 dage efter
+    # anmodningen 17. oktober. Sagen får derfor mødet 16. juni 2027 (ansøgningsdag 10. februar).
+    case_id = opret(request_date=date(2026, 10, 17))["case_id"]
     assert service.assign_meeting(case_id)["meeting_id"] == JUNE_2027
 
 
@@ -151,3 +151,8 @@ def test_passeret_ansoegningsdag_giver_overskredet_frist():
     assert case["deadline"] == "2026-11-11"
     assert case["overdue"] is True
     assert case["status"] == "awaiting_application"      # markeringen ændrer ikke status
+
+
+def test_oensket_dag_0_skal_vaere_mindst_3_maaneder_efter_anmodningen():
+    with pytest.raises(ValueError):                       # kun 2 måneder -> 409
+        opret(request_date=date(2026, 12, 15), requested_day=date(2027, 2, 15))

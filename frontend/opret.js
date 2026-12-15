@@ -4,9 +4,14 @@ const form = document.getElementById("create-form");
 const error = document.getElementById("error");
 
 // Forslag: anmodning i dag og ønsket dag 0 om 3 måneder (de kan ændres i formularen).
-const today = new Date();
-form.request_date.value = today.toISOString().slice(0, 10);
-form.requested_day.value = new Date(today.getTime() + 90 * 86400000).toISOString().slice(0, 10);
+// Ønsket dag 0 kan ikke vælges inden for de første 3 måneder (90 dage) efter anmodningen.
+const plus90 = (day) => new Date(new Date(day).getTime() + 90 * 86400000).toISOString().slice(0, 10);
+form.request_date.value = new Date().toISOString().slice(0, 10);
+form.request_date.onchange = () => {
+  form.requested_day.min = plus90(form.request_date.value);
+  if (form.requested_day.value < form.requested_day.min) form.requested_day.value = form.requested_day.min;
+};
+form.request_date.onchange();
 
 form.onsubmit = async (event) => {
   event.preventDefault();                        // undgå at siden genindlæses
