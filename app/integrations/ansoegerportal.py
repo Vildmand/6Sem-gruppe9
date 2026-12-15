@@ -31,7 +31,13 @@ def create_case(reference, applicant, medicine, request_date=None, requested_day
         timeout=10.0
     )
 
-    # Rejser en exception, hvis API'et returnerer en fejlstatus.
+    # 409: anmodningen findes allerede (fx hvis scriptet køres igen uden at nulstille databasen).
+    # Det er ikke en fejl i demoen, så scriptet fortsætter med næste anmodning.
+    if response.status_code == 409:
+        print(f"Anmodning {reference} findes allerede:", response.json()["detail"])
+        return None
+
+    # Rejser en exception ved andre fejlstatusser.
     response.raise_for_status()
 
     # Konverterer API'ets JSON-svar til en Python-dictionary.
@@ -50,7 +56,8 @@ def main():
         request_date="2026-10-15",
         requested_day="2027-01-15"
     )
-    print("Anmodning oprettet:", case["reference"], "ønsket dag 0:", case["requested_day"])
+    if case:
+        print("Anmodning oprettet:", case["reference"], "ønsket dag 0:", case["requested_day"])
 
     # En ældre anmodning med ønsket dag 0 i november 2026. Den får rådsmødet 17. marts 2027,
     # hvis ansøgningsdag 11. november 2026 allerede er passeret, så fristen vises som overskredet.
@@ -61,7 +68,8 @@ def main():
         request_date="2026-08-01",
         requested_day="2026-11-10"
     )
-    print("Anmodning oprettet:", old_case["reference"], "ønsket dag 0:", old_case["requested_day"])
+    if old_case:
+        print("Anmodning oprettet:", old_case["reference"], "ønsket dag 0:", old_case["requested_day"])
 
 
 # Starter kun simuleringen, hvis filen afvikles direkte.
