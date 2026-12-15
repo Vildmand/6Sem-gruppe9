@@ -177,41 +177,6 @@
         "fromTable": "forecast",
         "toColumn": "case_id",
         "toTable": "cases"
-      },
-      {
-        "name": "cases_departments",
-        "fromTable": "cases",
-        "fromColumn": "department",
-        "toTable": "departments",
-        "toColumn": "department"
-      },
-      {
-        "name": "department_load_departments",
-        "fromTable": "department_load",
-        "fromColumn": "department",
-        "toTable": "departments",
-        "toColumn": "department"
-      },
-      {
-        "name": "department_history_departments",
-        "fromTable": "department_history",
-        "fromColumn": "department",
-        "toTable": "departments",
-        "toColumn": "department"
-      },
-      {
-        "name": "employee_load_departments",
-        "fromTable": "employee_load",
-        "fromColumn": "department",
-        "toTable": "departments",
-        "toColumn": "department"
-      },
-      {
-        "name": "committee_load_departments",
-        "fromTable": "committee_load",
-        "fromColumn": "department",
-        "toTable": "departments",
-        "toColumn": "department"
       }
     ],
     "sourceQueryCulture": "en-GB",
@@ -813,34 +778,6 @@
                 "    Typed = Table.TransformColumnTypes(Headers, {{\"department\", type text}, {\"committee\", type text}, {\"cases\", Int64.Type}, {\"remaining_hours\", Int64.Type}})",
                 "in",
                 "    Typed"
-              ]
-            }
-          }
-        ]
-      },
-      {
-        "name": "departments",
-        "lineageTag": "e5b2ef12-88ab-4f99-b697-24b87304878d",
-        "columns": [
-          {
-            "name": "department",
-            "dataType": "string",
-            "lineageTag": "8aa51be3-1edc-4fba-9cf3-5242b442a6d5",
-            "sourceColumn": "department",
-            "summarizeBy": "none"
-          }
-        ],
-        "partitions": [
-          {
-            "name": "departments",
-            "mode": "import",
-            "source": {
-              "type": "m",
-              "expression": [
-                "let",
-                "    Source = #table(type table [department = text], {{\"Kræft\"}, {\"Kronisk\"}})",
-                "in",
-                "    Source"
               ]
             }
           }

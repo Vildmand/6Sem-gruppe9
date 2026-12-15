@@ -18,7 +18,7 @@ from datetime import date
 from pathlib import Path
 
 FOLDER = Path(__file__).parent / "data"
-HOURS_PER_WEEK = 20                 # timer til sagsarbejde pr. medarbejder pr. uge
+HOURS_PER_WEEK = 10                 # timer til sagsarbejde pr. medarbejder pr. uge (resten er møder m.m.)
 PROCESS_WEEKS = 18                  # Medicinrådets tidsbegrænsning: alt åbent arbejde skal nås inden for 18 uger
 QUARTER_WEEKS = 13
 

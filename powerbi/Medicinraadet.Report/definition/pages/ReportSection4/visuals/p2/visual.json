@@ -4,7 +4,7 @@
   "position": {
     "x": 440,
     "y": 85,
-    "z": 1000,
+    "z": 2000,
     "height": 105,
     "width": 400
   },
@@ -19,13 +19,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "employee_load"
+                      "Entity": "cases"
                     }
                   },
-                  "Property": "Mest presset person"
+                  "Property": "Overskredet frist"
                 }
               },
-              "queryRef": "employee_load.Mest presset person"
+              "queryRef": "cases.Overskredet frist"
             }
           ]
         }
@@ -103,5 +103,63 @@
         }
       ]
     }
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "afdeling",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "cases"
+              }
+            },
+            "Property": "department"
+          }
+        },
+        "type": "Categorical",
+        "filter": {
+          "Version": 2,
+          "From": [
+            {
+              "Name": "t",
+              "Entity": "cases",
+              "Type": 0
+            }
+          ],
+          "Where": [
+            {
+              "Condition": {
+                "In": {
+                  "Expressions": [
+                    {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Source": "t"
+                          }
+                        },
+                        "Property": "department"
+                      }
+                    }
+                  ],
+                  "Values": [
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'Kronisk'"
+                        }
+                      }
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "howCreated": "User"
+      }
+    ]
   }
 }
