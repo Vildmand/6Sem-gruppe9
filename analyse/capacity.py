@@ -11,6 +11,7 @@
 #   department_load.csv     belastningen nu (de næste 18 uger) pr. afdeling
 #   department_history.csv  belastningen pr. kvartal de sidste 2 år pr. afdeling
 #   employee_load.csv       belastningen nu pr. sagsbehandler
+#   committee_load.csv      åbne sager og timer tilbage pr. fagudvalg
 import csv
 from collections import defaultdict
 from datetime import date
@@ -66,6 +67,16 @@ for e in employees:
                    "remaining_hours": round(left), "available_hours": available,
                    "utilization": round(left / available, 3)})
 save("employee_load.csv", people)
+
+# ---------- Nu pr. fagudvalg: hvor ligger arbejdet i afdelingen? ----------
+# Vises i timer, ikke %, fordi et fagudvalg ikke har sin egen kapacitet.
+committee_cases = defaultdict(list)
+for c in cases:
+    committee_cases[(c["department"], c["committee"])].append(c)
+committees = [{"department": team, "committee": name, "cases": len(rows),
+               "remaining_hours": round(sum(hours[c["case_id"]] * WORK_LEFT[c["status"]] for c in rows))}
+              for (team, name), rows in sorted(committee_cases.items())]
+save("committee_load.csv", committees)
 
 # ---------- Historik: brugte timer pr. kvartal mod timer i kvartalet ----------
 used = defaultdict(int)

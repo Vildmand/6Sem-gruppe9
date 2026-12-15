@@ -35,7 +35,8 @@ STATUS_TEXT = {
 }
 
 # ---------- Rådsmøder: samme kalender som webappen (2026 og 2027) ----------
-meetings = [{"meeting_id": i + 1, "council_meeting_date": d.isoformat()}
+meetings = [{"meeting_id": i + 1, "council_meeting_date": d.isoformat(),
+             "application_day": timeline.application_day(d).isoformat()}
             for i, d in enumerate(timeline.council_meetings(2026) + timeline.council_meetings(2027))]
 
 # ---------- Afdelinger og fagudvalg ----------
@@ -70,19 +71,27 @@ def hours(w):
 APPLICANTS = ["Demo Pharma", "Nordic Bio", "Alfa Medical", "Beta Therapeutics", "Gamma Health"]
 assigned = [e for e in employees for _ in range(random.randint(1, 6))]
 cases = []
+# Rådsmøder hvis ansøgningsdag (18 uger før) lige er passeret eller kommer snart, og møder der er i gang nu.
+UPCOMING = [m for m in meetings
+            if -60 <= (timeline.application_day(date.fromisoformat(m["council_meeting_date"])) - TODAY).days <= 120]
+RUNNING = [m for m in meetings
+           if timeline.application_day(date.fromisoformat(m["council_meeting_date"])) <= TODAY
+           < date.fromisoformat(m["council_meeting_date"])]
 for i, employee in enumerate(assigned):
     status = random.choice(rules.STATUSES)
-    request_date = TODAY - timedelta(days=random.randint(0, 150))          # anmodningen kom ind
-    # Efter trin 2 har sagen et rådsmøde, som overholder 90-dages-reglen (et af de 3 første mulige).
-    meeting = None
-    if status != "awaiting_plan":
-        earliest = timeline.earliest_meeting_date(request_date)
-        meeting = random.choice([m for m in meetings if date.fromisoformat(m["council_meeting_date"]) >= earliest][:3])
+    meeting = application_date = None
+    if status == "awaiting_plan":                                            # trin 1: intet rådsmøde endnu
+        request_date = TODAY - timedelta(days=random.randint(0, 60))
+    else:
+        # Trin 2: mødet er valgt, og anmodningen kom 90-150 dage før mødets ansøgningsdag.
+        # Venter sagen på ansøgningen, er det et kommende møde. Ellers er sagen i et forløb, der kører nu,
+        # og ansøgningen kom på ansøgningsdagen.
+        meeting = random.choice(UPCOMING if status == "awaiting_application" else RUNNING)
+        day = timeline.application_day(date.fromisoformat(meeting["council_meeting_date"]))
+        request_date = day - timedelta(days=random.randint(90, 150))
+        if status != "awaiting_application":
+            application_date = day
     council_meeting_date = date.fromisoformat(meeting["council_meeting_date"]) if meeting else None
-    # Ansøgningsdatoen findes først, når ansøgningen er modtaget (trin 3).
-    application_date = None
-    if status in ("ready_for_validation", "awaiting_supplement", "under_assessment"):
-        application_date = min(TODAY, request_date + timedelta(days=random.randint(20, 60)))
     deadline = timeline.deadline(status, council_meeting_date)              # samme regel som appen
     cases.append({
         "case_id": i + 1,

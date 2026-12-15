@@ -53,8 +53,8 @@ def main():
     # Sekretariatet vælger herefter rådsmøde (trin 2) i webappen.
     print("Tidligste rådsmøde:", case["earliest_meeting_date"])
 
-    # En ældre anmodning, så et passeret rådsmøde (18. november 2026) kan vælges
-    # i webappen og vise en overskreden frist.
+    # En ældre anmodning. Vælges rådsmødet 17. marts 2027 i webappen, er ansøgningsdagen
+    # 11. november 2026 allerede passeret, og fristen vises som overskredet.
     old_case = create_case(
         reference="EMS002",
         applicant="Demo Pharma",

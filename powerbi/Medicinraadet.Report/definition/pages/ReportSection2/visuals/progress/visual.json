@@ -22,10 +22,10 @@
                       "Entity": "cases"
                     }
                   },
-                  "Property": "department"
+                  "Property": "committee"
                 }
               },
-              "queryRef": "cases.department",
+              "queryRef": "cases.committee",
               "active": true
             }
           ]
@@ -142,7 +142,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Hvor langt er afdelingernes sager?'"
+                  "Value": "'Hvor langt er sagerne pr. fagudvalg?'"
                 }
               }
             },

@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "trend",
   "position": {
-    "x": 20,
+    "x": 660,
     "y": 465,
     "z": 6000,
     "height": 240,
-    "width": 1240
+    "width": 600
   },
   "visual": {
     "visualType": "lineChart",

@@ -1,9 +1,11 @@
-# Tidslinjen (domænet): næste aktivitet, frist, 90-dages-reglen og rådsmødekalenderen.
+# Tidslinjen (domænet): næste aktivitet, frist, ansøgningsdag, 90-dages-reglen og rådsmødekalenderen.
 # Teksterne er danske, fordi de vises direkte i brugerfladen.
 from datetime import date, timedelta
 
-# Et rådsmøde skal ligge mindst 90 dage efter anmodningen.
-MIN_DAYS_BEFORE_MEETING = 90
+# Hvert rådsmøde har en fast ansøgningsdag (dag 0) 18 uger før. Alle ansøgninger fra den dag tages op på mødet.
+ASSESSMENT_WEEKS = 18
+# Anmodningen skal komme mindst 90 dage (3 måneder) før ansøgningsdagen.
+MIN_DAYS_BEFORE_APPLICATION = 90
 
 # Næste aktivitet for hver status.
 NEXT_ACTIVITY = {
@@ -20,9 +22,19 @@ def next_activity(status):
     return NEXT_ACTIVITY[status]
 
 
+def application_day(council_meeting_date):
+    """Ansøgningsdagen (dag 0) for et rådsmøde: 18 uger før mødet."""
+    return council_meeting_date - timedelta(weeks=ASSESSMENT_WEEKS)
+
+
 def deadline(status, council_meeting_date=None):
-    """Fristen er rådsmødet. Før der er valgt et møde (awaiting_plan), er der ingen frist."""
-    return None if status == "awaiting_plan" else council_meeting_date
+    """Ingen frist før der er valgt rådsmøde. Mens sagen venter på ansøgningen, er fristen
+    ansøgningsdagen. Derefter er fristen rådsmødet."""
+    if status == "awaiting_plan":
+        return None
+    if status == "awaiting_application":
+        return application_day(council_meeting_date)
+    return council_meeting_date
 
 
 def is_overdue(deadline_date, today=None):
@@ -32,14 +44,14 @@ def is_overdue(deadline_date, today=None):
 
 
 def earliest_meeting_date(request_date):
-    """Den tidligste dato et rådsmøde må have: 90 dage efter anmodningen."""
-    return request_date + timedelta(days=MIN_DAYS_BEFORE_MEETING)
+    """Den tidligste dato et rådsmøde må have: 90 dage til ansøgningsdagen og så 18 uger."""
+    return request_date + timedelta(days=MIN_DAYS_BEFORE_APPLICATION, weeks=ASSESSMENT_WEEKS)
 
 
 def check_meeting(request_date, council_meeting_date):
-    """Rejs ValueError (409), hvis mødet ligger mindre end 90 dage efter anmodningen."""
+    """Rejs ValueError (409), hvis mødets ansøgningsdag ligger mindre end 90 dage efter anmodningen."""
     if council_meeting_date < earliest_meeting_date(request_date):
-        raise ValueError(f"Rådsmødet skal ligge mindst {MIN_DAYS_BEFORE_MEETING} dage efter anmodningen")
+        raise ValueError(f"Ansøgningsdagen skal ligge mindst {MIN_DAYS_BEFORE_APPLICATION} dage efter anmodningen")
 
 
 def council_meetings(year):

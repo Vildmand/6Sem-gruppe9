@@ -19,13 +19,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "department_load"
+                      "Entity": "cases"
                     }
                   },
-                  "Property": "Belastning nu"
+                  "Property": "Sager i overblikket"
                 }
               },
-              "queryRef": "department_load.Belastning nu"
+              "queryRef": "cases.Sager i overblikket"
             }
           ]
         }

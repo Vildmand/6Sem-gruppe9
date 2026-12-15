@@ -4,7 +4,7 @@
   "position": {
     "x": 20,
     "y": 85,
-    "z": 1000,
+    "z": 3000,
     "height": 105,
     "width": 400
   },
@@ -22,10 +22,10 @@
                       "Entity": "department_load"
                     }
                   },
-                  "Property": "Mest presset afdeling"
+                  "Property": "Belastning nu"
                 }
               },
-              "queryRef": "department_load.Mest presset afdeling"
+              "queryRef": "department_load.Belastning nu"
             }
           ]
         }
@@ -40,7 +40,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#B42318'"
+                      "Value": "'#005B50'"
                     }
                   }
                 }

@@ -19,13 +19,13 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "department_load"
+                      "Entity": "committee_load"
                     }
                   },
-                  "Property": "department"
+                  "Property": "committee"
                 }
               },
-              "queryRef": "department_load.department",
+              "queryRef": "committee_load.committee",
               "active": true
             }
           ]
@@ -37,13 +37,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "department_load"
+                      "Entity": "committee_load"
                     }
                   },
-                  "Property": "Belastning nu"
+                  "Property": "Timer tilbage"
                 }
               },
-              "queryRef": "department_load.Belastning nu"
+              "queryRef": "committee_load.Timer tilbage"
             }
           ]
         }
@@ -55,10 +55,10 @@
               "Measure": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "department_load"
+                    "Entity": "committee_load"
                   }
                 },
-                "Property": "Belastning nu"
+                "Property": "Timer tilbage"
               }
             },
             "direction": "Descending"
@@ -74,13 +74,8 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "department_load"
-                        }
-                      },
-                      "Property": "Belastning farve"
+                    "Literal": {
+                      "Value": "'#005B50'"
                     }
                   }
                 }
@@ -163,7 +158,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Belastning nu: åbent arbejde mod timer de næste 18 uger'"
+                  "Value": "'Timer tilbage pr. fagudvalg (åbne sager)'"
                 }
               }
             },

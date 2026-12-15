@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database.models import Base, Case, Event, Meeting, Outbox
-from app.domain.timeline import council_meetings
+from app.domain.timeline import application_day, council_meetings
 
 # Adressen på databasen læses fra miljøvariablen DATABASE_URL (sættes i compose.yaml).
 # Uden variablen bruges en lokal SQLite-fil, så man kan teste i VS Code uden Docker.
@@ -143,7 +143,8 @@ def case_to_dict(case):
 
 
 def meeting_to_dict(meeting):
-    return {"meeting_id": meeting.meeting_id, "council_meeting_date": _iso(meeting.council_meeting_date)}
+    return {"meeting_id": meeting.meeting_id, "council_meeting_date": _iso(meeting.council_meeting_date),
+            "application_day": _iso(application_day(meeting.council_meeting_date))}
 
 
 def event_to_dict(event):

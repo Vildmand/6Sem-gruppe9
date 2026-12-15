@@ -30,7 +30,7 @@ CASE_DATA = {
     "reference": "EMS999",
     "applicant": "Demo Pharma",
     "medicine": "Test A",
-    "request_date": "2026-10-22"
+    "request_date": "2026-10-15"
 }
 
 
@@ -106,19 +106,19 @@ def test_case_workflow(client):
     response = client.post("/sager", json=CASE_DATA)
     case_id = response.json()["case_id"]
 
-    # Kontrollerer, at rådsmødekalenderen findes (møde 13 = 20. januar 2027).
+    # Kontrollerer, at rådsmødekalenderen findes (møde 13 = 20. januar 2027, ansøgningsdag 16. september 2026).
     response = client.get("/raadsmoeder")
     assert response.status_code == 200
-    assert {"meeting_id": 13, "council_meeting_date": "2027-01-20"} in response.json()
+    assert {"meeting_id": 13, "council_meeting_date": "2027-01-20", "application_day": "2026-09-16"} in response.json()
 
-    # Trin 2: vælger rådsmøde (mindst 90 dage efter anmodningen).
+    # Trin 2: vælger rådsmøde 17 (19. maj 2027). Ansøgningsdagen 13. januar er mindst 90 dage efter anmodningen.
     response = client.post(
         f"/sager/{case_id}/raadsmoede",
-        json={"meeting_id": 13}
+        json={"meeting_id": 17}
     )
     assert response.status_code == 200
     assert response.json()["status"] == "awaiting_application"
-    assert response.json()["deadline"] == "2027-01-20"
+    assert response.json()["deadline"] == "2027-01-13"          # fristen er ansøgningsdagen
 
     # Trin 3: registrerer modtagelse af ansøgning.
     response = client.post(f"/sager/{case_id}/ansoegning")
@@ -235,11 +235,11 @@ def test_worker_failed_delivery(client):
         assert row.journal_reference is None
 
 
-# Tester 90-dages-reglen: et for tidligt rådsmøde afvises med 409.
+# Tester 90-dages-reglen: et rådsmøde med for tidlig ansøgningsdag afvises med 409.
 def test_meeting_too_early(client):
 
     response = client.post("/sager", json={**CASE_DATA, "request_date": "2026-11-01"})
     case_id = response.json()["case_id"]
 
-    response = client.post(f"/sager/{case_id}/raadsmoede", json={"meeting_id": 13})
+    response = client.post(f"/sager/{case_id}/raadsmoede", json={"meeting_id": 17})
     assert response.status_code == 409

@@ -195,7 +195,8 @@ async function showCase(caseId) {
   $("fact-next").textContent = c.next_activity;
   $("fact-request").textContent = formatDate(c.request_date);
   // Fristen er rådsmødet. Før trin 2 vises det tidligste møde, sagen må få (90-dages-reglen).
-  $("fact-meeting").textContent = c.meeting_id ? deadlineText(c) : `Tidligst ${formatDate(c.earliest_meeting_date)}`;
+  const kind = c.status === "awaiting_application" ? "Ansøgningsdag" : "Rådsmøde";
+  $("fact-meeting").textContent = c.meeting_id ? `${kind} ${deadlineText(c)}` : `Rådsmøde tidligst ${formatDate(c.earliest_meeting_date)}`;
   $("fact-meeting").className = c.overdue ? "overdue" : "";
 
   // Kun de handlinger som den aktuelle status tillader.
@@ -215,9 +216,9 @@ async function showCase(caseId) {
     if (selectedId !== caseId) return;            // samme tjek: brugeren kan have skiftet sag
     const select = el("select");
     select.setAttribute("aria-label", "Vælg rådsmøde");
-    // Kun møder mindst 90 dage efter anmodningen (API'et afviser også et for tidligt møde).
+    // Kun møder hvis ansøgningsdag er mindst 90 dage efter anmodningen (API'et afviser også et for tidligt møde).
     for (const m of meetings.filter(m => m.council_meeting_date >= c.earliest_meeting_date)) {
-      select.add(new Option(formatDate(m.council_meeting_date), m.meeting_id));
+      select.add(new Option(`${formatDate(m.council_meeting_date)} · ansøgningsdag ${formatDate(m.application_day)}`, m.meeting_id));
     }
     actions.append(select, button("Tilknyt rådsmøde",
       () => api(`/sager/${caseId}/raadsmoede`, "POST", { meeting_id: Number(select.value) }), "primary"));

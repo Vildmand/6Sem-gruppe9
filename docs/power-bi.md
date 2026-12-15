@@ -27,7 +27,7 @@ python analyse/generate_data.py
 | Fil | Indhold |
 |---|---|
 | `cases.csv` | 17 sager (1-6 pr. sagsbehandler, referencer EMS001 osv.) med de samme felter som webappen: reference, ansøger, lægemiddel, `status`, næste aktivitet, frist (`deadline`) og `meeting_id`. Desuden sagsbehandler, afdeling, fagudvalg og tre oplysninger til ML. |
-| `meetings.csv` | De 24 rådsmøder i 2026 og 2027, samme kalender og møde-id som webappen (3. onsdag i måneden, intet i juli, ekstra møde 1. onsdag i september). Sager får kun møder, der ligger mindst 90 dage efter anmodningen. Sager med møde i oktober eller november 2026 står derfor som overskredne (2 sager). |
+| `meetings.csv` | De 24 rådsmøder i 2026 og 2027 med ansøgningsdag (`application_day`, 18 uger før), samme kalender og møde-id som webappen (3. onsdag i måneden, intet i juli, ekstra møde 1. onsdag i september). Anmodningen kommer altid mindst 90 dage før ansøgningsdagen. Sager, der stadig venter på ansøgningen efter ansøgningsdagen, står som overskredne (2 sager). |
 | `employees.csv` | 5 testsagsbehandlere (gruppens fornavne) med 360 timers kapacitet. Brian, Mie og Nicklas er i afdeling Kræft, René og Tobias i Kronisk. |
 | `history.csv` | 180 afsluttede sager fra de sidste 2 år med afdeling, afslutningsdato og kendt timeforbrug. Bruges til ML og historik. |
 | `forecast.csv` | ML-modellens forventede timer pr. sag (lavet af `train_model.py`). |
@@ -54,7 +54,7 @@ Status, næste aktivitet og frist beregnes med webappens egne domæneregler (`ap
 | Sager i overblikket | Alle sager efter de valgte filtre. Hedder ikke "aktive sager", fordi MVP'en ikke registrerer, hvornår en sag afsluttes. | `DISTINCTCOUNT(cases[case_id])` |
 | Afventer materiale | Status *Afventer ansøgning* eller *Afventer supplement*. | `CALCULATE(COUNTROWS(cases), cases[status] IN {"awaiting_application", "awaiting_supplement"})` |
 | Klar til mødeplanlægning | Status *Afventer processpor* (trin 2: rådsmøde skal vælges). | `CALCULATE(COUNTROWS(cases), cases[status] = "awaiting_plan")` |
-| Overskredet frist | Fristen (rådsmødedatoen) er før i dag. En frist i dag er stadig rettidig. Tom frist vises som *Ingen frist fastsat*. Med 90-dages-reglen ligger alle frister i de fake data efter 12/12-2026, så tallet er 0. | `COUNTROWS(FILTER(cases, NOT ISBLANK(cases[deadline]) && cases[deadline] < DATE(2026, 12, 12)))` |
+| Overskredet frist | Fristen er før i dag. Fristen er ansøgningsdagen, mens sagen venter på ansøgningen, og ellers rådsmødet. En frist i dag er stadig rettidig. Tom frist vises som *Ingen frist fastsat*. | `COUNTROWS(FILTER(cases, NOT ISBLANK(cases[deadline]) && cases[deadline] < DATE(2026, 12, 12)))` |
 
 Tallene kan overlappe: en sag kan både afvente ansøgning og have overskredet fristen. Hvert tal svarer på sit eget spørgsmål.
 
@@ -64,14 +64,14 @@ Fire beregnede kolonner i `cases` gør tabellen og filtrene lette at læse: `mee
 
 Lys grågrøn baggrund (`#F4F7F6`), hvide visuals, mørkegrøn (`#005B50`) til titel og søjler, og dæmpet rød (`#B42318`) kun når en frist er overskredet.
 
-## 4. Siden "Ressourcer pr. afdeling"
+## 4. Fanerne "Kræft" og "Kronisk"
 
-Siden sammenligner afdelingerne, så alle kan se, hvem der er presset:
+Der er én fane pr. afdeling. Fanen har et sidefilter på afdelingen (tabellen `departments` er forbundet til alle tabeller med en afdeling), så alt på fanen kun viser den afdeling:
 
-- **På kort sigt:** Afdeling A har for meget på bordet lige nu. Kan afdeling B tage over?
-- **På lang sigt:** Er afdeling A altid mere presset end B? Så skal Medicinrådet måske give A flere folk, end man troede.
+- **På kort sigt:** Hvilket fagudvalg og hvilken person har for meget på bordet lige nu? Kan en kollega tage over?
+- **På lang sigt:** Er afdelingen altid presset? Så skal Medicinrådet måske give den flere folk.
 
-**Belastning** = timer der skal bruges ÷ timer til rådighed. Over 100 % betyder, at afdelingen har for lidt tid.
+**Belastning nu** = timer der er tilbage på de åbne sager ÷ timer til rådighed de næste 18 uger. Over 100 % betyder, at der er for lidt tid.
 
 Tre scripts laver tallene, i denne rækkefølge:
 
@@ -81,17 +81,20 @@ python analyse/train_model.py
 python analyse/capacity.py
 ```
 
-1. `train_model.py` træner en lineær regression på de 180 afsluttede sager og forudsiger, hvor mange timer hver nuværende sag kræver i alt. Den bruger antal suppleringer, om der kræves en sundhedsøkonomisk model, og om der kræves et ekstra fagudvalgsmøde. Den rammer i gennemsnit cirka 5 timer ved siden af (MAE).
-2. `capacity.py` laver to tabeller:
+1. `train_model.py` træner en lineær regression på de 180 afsluttede sager og forudsiger, hvor mange timer hver nuværende sag kræver i alt. Den bruger antal suppleringer, om der kræves en sundhedsøkonomisk model, og om der kræves et ekstra fagudvalgsmøde. Den rammer i gennemsnit cirka 4-5 timer ved siden af (MAE).
+2. `capacity.py` laver fire tabeller:
    - `department_load.csv`, **belastning nu**: timer der er tilbage på afdelingens åbne sager ÷ (medarbejdere × 20 timer om ugen × 18 uger). De 18 uger er Medicinrådets tidsbegrænsning. Hvor meget der er tilbage af en sag, afhænger af status (vores antagelse): afventer processpor 100 %, afventer ansøgning 80 %, afventer supplement 70 %, klar til validering 60 %, under vurdering 30 %.
    - `department_history.csv`, **belastning pr. kvartal**: brugte timer på sager afsluttet i kvartalet ÷ (medarbejdere × 20 timer × 13 uger).
+   - `committee_load.csv`, **timer tilbage pr. fagudvalg**. I timer, ikke %, fordi et fagudvalg ikke har sin egen kapacitet.
+   - `employee_load.csv`, **belastning nu pr. person** (se afsnit 5).
 
 | Visual | Viser |
 |---|---|
-| Kort | Mest presset afdeling, antal afdelinger over 100 %, og belastningen samlet. |
-| Søjler | Belastning nu pr. afdeling, højest øverst. Over 100 % står med rødt. |
-| 100 %-søjler | Hvor langt afdelingens sager er: andel i hver status. |
-| Linjer | Belastning pr. kvartal de sidste 2 år, én linje pr. afdeling. Her ses, om en afdeling altid er presset. |
+| Kort | Afdelingens belastning nu, mest pressede person og antal sager. |
+| Søjler | Timer tilbage pr. fagudvalg i afdelingen. |
+| 100 %-søjler | Hvor langt sagerne er pr. fagudvalg: andel i hver status. |
+| Søjler | Belastning nu pr. person i afdelingen. Over 100 % står med rødt. |
+| Linje | Afdelingens belastning pr. kvartal de sidste 2 år. Her ses, om afdelingen altid er presset. |
 
 I historikken får Kræft med vilje flere sager end Kronisk, så mønsteret kan ses over tid. Belastningen nu afhænger af, hvilke åbne sager afdelingerne tilfældigvis har.
 

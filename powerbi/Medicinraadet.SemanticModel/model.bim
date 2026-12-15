@@ -177,6 +177,41 @@
         "fromTable": "forecast",
         "toColumn": "case_id",
         "toTable": "cases"
+      },
+      {
+        "name": "cases_departments",
+        "fromTable": "cases",
+        "fromColumn": "department",
+        "toTable": "departments",
+        "toColumn": "department"
+      },
+      {
+        "name": "department_load_departments",
+        "fromTable": "department_load",
+        "fromColumn": "department",
+        "toTable": "departments",
+        "toColumn": "department"
+      },
+      {
+        "name": "department_history_departments",
+        "fromTable": "department_history",
+        "fromColumn": "department",
+        "toTable": "departments",
+        "toColumn": "department"
+      },
+      {
+        "name": "employee_load_departments",
+        "fromTable": "employee_load",
+        "fromColumn": "department",
+        "toTable": "departments",
+        "toColumn": "department"
+      },
+      {
+        "name": "committee_load_departments",
+        "fromTable": "committee_load",
+        "fromColumn": "department",
+        "toTable": "departments",
+        "toColumn": "department"
       }
     ],
     "sourceQueryCulture": "en-GB",
@@ -431,6 +466,20 @@
             "summarizeBy": "none"
           },
           {
+            "name": "application_day",
+            "annotations": [
+              {
+                "name": "UnderlyingDateTimeDataType",
+                "value": "Date"
+              }
+            ],
+            "dataType": "dateTime",
+            "formatString": "d. mmm yyyy",
+            "lineageTag": "0702cbc6-6c43-4812-8704-70dac2e9dffa",
+            "sourceColumn": "application_day",
+            "summarizeBy": "none"
+          },
+          {
             "name": "meeting_name",
             "dataType": "string",
             "expression": "FORMAT('meetings'[council_meeting_date], \"d. mmm yyyy\")",
@@ -458,7 +507,7 @@
                 "let",
                 "    Source = Csv.Document(File.Contents(DataFolder & \"meetings.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
                 "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
-                "    Typed = Table.TransformColumnTypes(Headers, {{\"meeting_id\", Int64.Type}, {\"council_meeting_date\", type date}})",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"meeting_id\", Int64.Type}, {\"council_meeting_date\", type date}, {\"application_day\", type date}})",
                 "in",
                 "    Typed"
               ],
@@ -601,22 +650,6 @@
             "expression": "DIVIDE(SUM('department_load'[remaining_hours]), SUM('department_load'[available_hours]))",
             "formatString": "0%",
             "lineageTag": "2c271392-5685-4019-9014-b264cde885bb"
-          },
-          {
-            "name": "Belastning farve",
-            "expression": "IF([Belastning nu] > 1, \"#B42318\", \"#005B50\")",
-            "lineageTag": "5f2614a5-d896-40a9-a084-caedd5573c60"
-          },
-          {
-            "name": "Mest presset afdeling",
-            "expression": "FIRSTNONBLANK(TOPN(1, VALUES('department_load'[department]), [Belastning nu]), 1)",
-            "lineageTag": "35b4d716-70f4-4b4b-a771-d87e666a7861"
-          },
-          {
-            "name": "Afdelinger over 100 %",
-            "expression": "COUNTROWS(FILTER(VALUES('department_load'[department]), [Belastning nu] > 1)) + 0",
-            "formatString": "0",
-            "lineageTag": "5ca6dc9b-adea-4f79-86f3-7e79fa0211ab"
           }
         ],
         "partitions": [
@@ -721,6 +754,93 @@
                 "    Typed = Table.TransformColumnTypes(Headers, {{\"employee_name\", type text}, {\"department\", type text}, {\"cases\", Int64.Type}, {\"remaining_hours\", Int64.Type}, {\"available_hours\", Int64.Type}, {\"utilization\", type number}})",
                 "in",
                 "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "committee_load",
+        "lineageTag": "78b83c27-3ace-4b88-b349-aa8ac3676d40",
+        "columns": [
+          {
+            "name": "department",
+            "dataType": "string",
+            "lineageTag": "f17b8afd-d0e4-48a9-8517-85f3f6dadc80",
+            "sourceColumn": "department",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "committee",
+            "dataType": "string",
+            "lineageTag": "0d7ec9ce-15d6-4955-8a4c-58e4459226bf",
+            "sourceColumn": "committee",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "cases",
+            "dataType": "int64",
+            "lineageTag": "220a4612-41ee-4e16-b3b7-c14a93ad247d",
+            "sourceColumn": "cases",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "remaining_hours",
+            "dataType": "int64",
+            "lineageTag": "42e7d748-917d-46e6-a4d2-8cb26c21c75e",
+            "sourceColumn": "remaining_hours",
+            "summarizeBy": "none"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Timer tilbage",
+            "expression": "SUM('committee_load'[remaining_hours]) + 0",
+            "formatString": "0",
+            "lineageTag": "6fdc8274-4598-41ec-9b40-ca5931be6124"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "committee_load",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(DataFolder & \"committee_load.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"department\", type text}, {\"committee\", type text}, {\"cases\", Int64.Type}, {\"remaining_hours\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "departments",
+        "lineageTag": "e5b2ef12-88ab-4f99-b697-24b87304878d",
+        "columns": [
+          {
+            "name": "department",
+            "dataType": "string",
+            "lineageTag": "8aa51be3-1edc-4fba-9cf3-5242b442a6d5",
+            "sourceColumn": "department",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "departments",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = #table(type table [department = text], {{\"Kræft\"}, {\"Kronisk\"}})",
+                "in",
+                "    Source"
               ]
             }
           }

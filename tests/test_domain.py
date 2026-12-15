@@ -36,7 +36,7 @@ def test_ulovlige_overgange_giver_valueerror(status, event_type):
 
 @pytest.mark.parametrize("status, activity, expected_deadline", [
     ("awaiting_plan", "Vælg rådsmøde", None),
-    ("awaiting_application", "Indsend ansøgning", date(2027, 1, 20)),
+    ("awaiting_application", "Indsend ansøgning", date(2026, 9, 16)),      # ansøgningsdagen
     ("ready_for_validation", "Validér materiale", date(2027, 1, 20)),
     ("awaiting_supplement", "Indsend supplement", date(2027, 1, 20)),
     ("under_assessment", "Forbered rådsmøde", date(2027, 1, 20)),
@@ -52,12 +52,16 @@ def test_overskredet_frist():
     assert timeline.is_overdue(None) is False
 
 
+def test_ansoegningsdag_er_18_uger_foer_raadsmoedet():
+    assert timeline.application_day(date(2027, 1, 20)) == date(2026, 9, 16)
+
+
 def test_90_dages_reglen():
-    # Mødet 20. januar 2027 kan nås, hvis anmodningen kom senest 22. oktober 2026.
-    assert timeline.earliest_meeting_date(date(2026, 10, 22)) == date(2027, 1, 20)
-    timeline.check_meeting(date(2026, 10, 22), date(2027, 1, 20))          # præcis 90 dage: ok
+    # Mødet 19. maj 2027 har ansøgningsdag 13. januar 2027, så anmodningen skal komme senest 15. oktober 2026.
+    assert timeline.earliest_meeting_date(date(2026, 10, 15)) == date(2027, 5, 19)
+    timeline.check_meeting(date(2026, 10, 15), date(2027, 5, 19))          # præcis 90 dage: ok
     with pytest.raises(ValueError):
-        timeline.check_meeting(date(2026, 10, 23), date(2027, 1, 20))      # 89 dage: for tidligt
+        timeline.check_meeting(date(2026, 10, 16), date(2027, 5, 19))      # 89 dage: for tidligt
 
 
 def test_raadsmoedekalender_2027():

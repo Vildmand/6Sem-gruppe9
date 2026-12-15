@@ -14,7 +14,7 @@ En koordinator i Medicinrådets sekretariat skal kunne følge en sag fra en anmo
 
 - **status**, fx "Afventer ansøgning"
 - **næste aktivitet**, fx "Validér materiale"
-- **frist**, fx datoen for rådsmødet
+- **frist**: ansøgningsdagen, mens sagen venter på ansøgningen, og derefter rådsmødet
 - **historik**, dvs. alle hændelser på sagen
 
 Hver ændring af en sag bliver også lagt i en **outbox**, så en worker bagefter kan journalisere den i GetOrganized.
@@ -64,7 +64,7 @@ Koordinatoren trykker **"Godkend materiale"** på sag 1.
 3. **Service** (`service.py`) åbner en databaseforbindelse og henter sagen med `repository.get_case(db, 1)`.
 4. Service spørger **domænet** (`case.py`): hvilken hændelse er det? `validation_event(True)` giver `"validation_approved"`.
 5. Domænet tjekker overgangen: `next_status("ready_for_validation", "validation_approved")` giver `"under_assessment"`. Er sagen i en anden status, rejses `ValueError`, og intet gemmes.
-6. Service spørger **timeline.py** om næste aktivitet ("Forbered rådsmøde") og frist (rådsmødets dato).
+6. Service spørger **timeline.py** om næste aktivitet ("Forbered rådsmøde") og frist (rådsmødets dato, fordi ansøgningen er modtaget).
 7. **Repository** (`save_change`) gemmer sagen, én hændelse og én outbox-række og committer dem samlet.
 8. Service returnerer sagen som en dict. API'et sender den som JSON med status 200. Frontend tegner siden igen.
 9. Lidt senere henter **workeren** outbox-rækken (`fetch_pending_outbox`), kalder GetOrganized og registrerer resultatet (`record_delivery`).
@@ -96,12 +96,13 @@ Forløbet har **5 trin**: 1 Anmodning, 2 Processpor (rådsmøde vælges), 3 Ans�
 
 **Hvorfor en tabel og ikke en masse `if`-sætninger?** Tabellen kan læses som kontraktens tabel. En ny regel er én ny linje, og testen kan automatisk finde alle ulovlige kombinationer.
 
-#### `timeline.py`: næste aktivitet, frist, 90-dages-reglen og kalenderen
+#### `timeline.py`: næste aktivitet, frist, ansøgningsdag, 90-dages-reglen og kalenderen
 
 - `NEXT_ACTIVITY` er en ordbog fra status til dansk tekst.
 - `next_activity(status)` returnerer teksten.
-- `deadline(status, council_meeting_date)`: fristen er rådsmødets dato. I `awaiting_plan` er der endnu intet møde og derfor ingen frist (`None`).
-- `earliest_meeting_date(request_date)` er anmodningsdatoen + 90 dage. `check_meeting()` rejser `ValueError` (409), hvis det valgte møde ligger tidligere. Fx kan mødet 20. januar 2027 kun nås, hvis anmodningen kom senest 22. oktober 2026.
+- `application_day(council_meeting_date)`: hvert rådsmøde har en **fast ansøgningsdag (dag 0) 18 uger før**. Man kan ikke ansøge en tilfældig dag. Alle ansøgninger fra ansøgningsdagen tages op på mødet. Fx har mødet 20. januar 2027 ansøgningsdag 16. september 2026.
+- `deadline(status, council_meeting_date)`: i `awaiting_plan` er der intet møde og ingen frist (`None`). I `awaiting_application` er fristen ansøgningsdagen. Derefter er fristen rådsmødet.
+- `earliest_meeting_date(request_date)`: anmodningen skal komme **mindst 90 dage (3 måneder) før ansøgningsdagen**, så det tidligste møde er anmodningsdatoen + 90 dage + 18 uger. `check_meeting()` rejser `ValueError` (409), hvis det valgte møde ligger tidligere. Fx kan mødet 19. maj 2027 (ansøgningsdag 13. januar 2027) kun nås, hvis anmodningen kom senest 15. oktober 2026.
 - `council_meetings(year)` laver årets rådsmøder: 3. onsdag i hver måned, intet i juli og et ekstra møde 1. onsdag i september (12 møder om året; 2026 og 2027 indlæses, så demoen også har passerede møder. Det første i 2027 er 20. januar).
 - `is_overdue(deadline_date, today)` er `True`, hvis fristen er passeret. Den **ændrer ikke status**. Servicelaget lægger resultatet i feltet `overdue` på sagen, så webappen kan markere en overskreden frist med rødt.
 
@@ -125,7 +126,7 @@ Forløbet har **5 trin**: 1 Anmodning, 2 Processpor (rådsmøde vælges), 3 Ans�
 **Opsætning**
 - `DATABASE_URL` læses fra en miljøvariabel. I Docker peger den på PostgreSQL. Uden variablen bruges en lokal SQLite-fil, så man kan teste i VS Code uden Docker.
 - `engine` er forbindelsen til databasen.
-- `init_db()` opretter tabellerne og indlæser **rådsmøderne for 2026 og 2027** fra domænets kalender (møde-id 1-12 er 2026, 13-24 er 2027). 2026-møderne gør det muligt at vise en overskreden frist, fx en sag med rådsmøde 18. november 2026. Den skal kaldes én gang ved opstart. Er tabellerne fra en ældre version, så nulstil med `docker compose down -v`.
+- `init_db()` opretter tabellerne og indlæser **rådsmøderne for 2026 og 2027** fra domænets kalender (møde-id 1-12 er 2026, 13-24 er 2027). `GET /raadsmoeder` returnerer også mødets `application_day`. Den skal kaldes én gang ved opstart. Er tabellerne fra en ældre version, så nulstil med `docker compose down -v`.
 - `new_session()` åbner en ny "samtale" med databasen. Den bruges med `with`, så den altid lukkes. Lukkes den uden `commit()`, rulles alt tilbage.
 
 **Læsning**
@@ -160,7 +161,7 @@ Service er "dirigenten". Hver funktion svarer til ét HTTP-kald i kontrakten.
 | POST /sager/{id}/ansoegning | `receive_application(case_id)` | Trin 3. Ansøgning eller supplement modtaget. Første gang sættes `application_date` til dags dato |
 | POST /sager/{id}/validering | `validate_application(case_id, approved)` | Trin 4. Godkend eller afvis materialet |
 | GET /raadsmoeder | `list_meetings()` | Alle rådsmøder |
-| POST /sager/{id}/raadsmoede | `assign_meeting(case_id, meeting_id)` | Trin 2. Vælg rådsmøde (mindst 90 dage efter anmodningen), fristen bliver mødedatoen |
+| POST /sager/{id}/raadsmoede | `assign_meeting(case_id, meeting_id)` | Trin 2. Vælg rådsmøde (ansøgningsdagen mindst 90 dage efter anmodningen), fristen bliver ansøgningsdagen |
 | GET /sager/{id}/historik | `get_history(case_id)` | Sagens hændelser, ældste først |
 
 Hjælpefunktioner:
@@ -224,18 +225,18 @@ Hver test i `test_service.py` får sin egen midlertidige SQLite-fil (pytests `tm
 
 | Trin | Kald | Forventet |
 |---|---|---|
-| 1 | Opret EMS001 med anmodningsdato 2026-10-22 | 201, status `awaiting_plan`, tidligste møde 2027-01-20 |
+| 1 | Opret EMS001 med anmodningsdato 2026-10-15 | 201, status `awaiting_plan`, tidligste møde 2027-05-19 |
 | 1 | Opret EMS001 igen | 409 "Referencen findes allerede", stadig én sag |
 | 2 | Registrér ansøgning før processpor | 409, intet ændres |
-| 2 | Vælg møde 13 (20. januar 2027) | `awaiting_application`, frist 2027-01-20 |
-| 3 | Registrér ansøgning | `ready_for_validation`, ansøgningsdato = i dag |
+| 2 | Vælg møde 17 (19. maj 2027) | `awaiting_application`, frist = ansøgningsdag 2027-01-13 |
+| 3 | Registrér ansøgning | `ready_for_validation`, ansøgningsdato = i dag, frist = rådsmøde 2027-05-19 |
 | 4 | Valider med approved=false | `awaiting_supplement` |
 | 4 | Valider med approved=true direkte | 409, intet ændres |
 | 3-4 | Registrér supplement og valider med approved=true | `under_assessment` (trin 5) |
 | - | Hent historik | 6 hændelser |
 | - | Én leveringsfejl og ét vellykket forsøg | 2 forsøg, `sent`, én journalreference |
 
-Et møde under 90 dage efter anmodningen afvises med 409 (`test_raadsmoede_under_90_dage_afvises`). En sag med anmodning 1. august 2026 og møde 11 (18. november 2026) får `overdue = true` (`test_passeret_raadsmoede_giver_overskredet_frist`).
+Et møde, hvis ansøgningsdag ligger under 90 dage efter anmodningen, afvises med 409 (`test_raadsmoede_under_90_dage_afvises`). En sag med anmodning 1. august 2026 og møde 15 (17. marts 2027, ansøgningsdag 11. november 2026) får `overdue = true`, fordi ansøgningen ikke er kommet (`test_passeret_ansoegningsdag_giver_overskredet_frist`).
 
 Alle trin køres automatisk i `test_accepttesten` i `tests/test_service.py`.
 

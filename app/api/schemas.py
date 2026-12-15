@@ -64,7 +64,7 @@ class Case(BaseModel):
     # blevet tilknyttet et rådsmøde.
     meeting_id: int | None
 
-    # Tidligste rådsmøde: 90 dage efter anmodningen (domænereglen).
+    # Tidligste rådsmøde: 90 dage til ansøgningsdagen og derefter 18 uger (domænereglen).
     earliest_meeting_date: date
 
     # True hvis fristen er passeret (domænereglen timeline.is_overdue).
@@ -76,6 +76,9 @@ class Meeting(BaseModel):
     # Repræsenterer et rådsmøde med ID og mødedato.
     meeting_id: int
     council_meeting_date: date
+
+    # Fast ansøgningsdag (dag 0): 18 uger før rådsmødet.
+    application_day: date
 
 
 class Event(BaseModel):

@@ -9,8 +9,8 @@ from sqlalchemy import create_engine
 from app import service
 from app.database import repository as repo
 
-FIRST_MEETING = 13           # rådsmøde 13 = 20. januar 2027 (møde 1-12 er 2026)
-NOVEMBER_2026 = 11           # rådsmøde 11 = 18. november 2026 (allerede passeret)
+MAY_2027 = 17                # rådsmøde 17 = 19. maj 2027, ansøgningsdag 13. januar 2027
+MARCH_2027 = 15              # rådsmøde 15 = 17. marts 2027, ansøgningsdag 11. november 2026 (passeret)
 
 
 @pytest.fixture(autouse=True)
@@ -24,7 +24,7 @@ def tom_database(monkeypatch, tmp_path):
     engine.dispose()                                     # luk forbindelsen igen
 
 
-def opret(request_date=date(2026, 10, 22)):
+def opret(request_date=date(2026, 10, 15)):
     return service.create_case("EMS001", "Demo Pharma", "Test A", request_date)
 
 
@@ -32,10 +32,10 @@ def test_opret_og_hent_sag():
     assert service.list_cases() == []
     case = opret()
     assert case == {"case_id": case["case_id"], "reference": "EMS001", "applicant": "Demo Pharma",
-                    "medicine": "Test A", "request_date": "2026-10-22", "application_date": None,
+                    "medicine": "Test A", "request_date": "2026-10-15", "application_date": None,
                     "status": "awaiting_plan", "next_activity": "Vælg rådsmøde",
                     "deadline": None, "meeting_id": None,
-                    "earliest_meeting_date": "2027-01-20", "overdue": False}
+                    "earliest_meeting_date": "2027-05-19", "overdue": False}
     assert service.get_case(case["case_id"]) == case
 
 
@@ -73,13 +73,13 @@ def test_fejl_foer_commit_ruller_alt_tilbage(monkeypatch):
 def test_kalenderen_er_indlaest():
     meetings = service.list_meetings()
     assert len(meetings) == 24                                     # 12 i 2026 og 12 i 2027
-    assert {"meeting_id": FIRST_MEETING, "council_meeting_date": "2027-01-20"} in meetings
+    assert {"meeting_id": 13, "council_meeting_date": "2027-01-20", "application_day": "2026-09-16"} in meetings
 
 
 def test_raadsmoede_under_90_dage_afvises():
-    case_id = opret(request_date=date(2026, 11, 1))["case_id"]   # 80 dage før 20. januar
+    case_id = opret(request_date=date(2026, 11, 1))["case_id"]   # 73 dage før ansøgningsdagen 13. januar
     with pytest.raises(ValueError, match="90 dage"):
-        service.assign_meeting(case_id, FIRST_MEETING)
+        service.assign_meeting(case_id, MAY_2027)
     assert service.get_case(case_id)["status"] == "awaiting_plan"   # intet er gemt
 
 
@@ -89,12 +89,13 @@ def test_accepttesten():
         service.receive_application(case_id)
     with pytest.raises(KeyError):                         # ukendt møde -> 404
         service.assign_meeting(case_id, 999)
-    case = service.assign_meeting(case_id, FIRST_MEETING)
+    case = service.assign_meeting(case_id, MAY_2027)
     assert case["status"] == "awaiting_application"
-    assert case["deadline"] == "2027-01-20"               # fristen er rådsmødet
+    assert case["deadline"] == "2027-01-13"               # fristen er ansøgningsdagen
 
     case = service.receive_application(case_id)
     assert case["application_date"] == date.today().isoformat()
+    assert case["deadline"] == "2027-05-19"               # nu er fristen rådsmødet
     assert service.validate_application(case_id, False)["status"] == "awaiting_supplement"
     with pytest.raises(ValueError):                       # direkte godkendelse -> 409
         service.validate_application(case_id, True)
@@ -140,10 +141,11 @@ def test_ukendt_levering():
         repo.record_delivery(999)
 
 
-def test_passeret_raadsmoede_giver_overskredet_frist():
-    # Anmodning 1. august 2026, rådsmøde 18. november 2026: mødet er passeret, sagen er ikke klar.
+def test_passeret_ansoegningsdag_giver_overskredet_frist():
+    # Anmodning 1. august 2026, rådsmøde 17. marts 2027: ansøgningsdagen 11. november 2026 er passeret
+    # uden ansøgning.
     case_id = opret(request_date=date(2026, 8, 1))["case_id"]
-    case = service.assign_meeting(case_id, NOVEMBER_2026)
-    assert case["deadline"] == "2026-11-18"
+    case = service.assign_meeting(case_id, MARCH_2027)
+    assert case["deadline"] == "2026-11-11"
     assert case["overdue"] is True
     assert case["status"] == "awaiting_application"      # markeringen ændrer ikke status
