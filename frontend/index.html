@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<!-- Sagskoordinering for sekretariatet: sidebar til venstre, indhold til højre.
-     Logikken ligger i app.js. Farverne følger Power BI-dashboardet, så de to flader ligner hinanden. -->
+<!-- Sagskoordinering for sekretariatet: smal topbar og én side med overblik, sager og detaljer.
+     Nøgletallene er også filtre på tabellen. Logikken ligger i app.js.
+     Farverne følger Power BI-dashboardet, så de to flader ligner hinanden. -->
 <html lang="da">
 <head>
   <meta charset="UTF-8">
@@ -9,51 +10,41 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <aside>
+  <header class="topbar">
     <div class="brand">
       <span class="logo" aria-hidden="true">M</span>
-      <div>Medicinrådet<small>Sagskoordinering</small></div>
+      <span>Medicinrådet <small>Sagskoordinering</small></span>
     </div>
-    <nav>
-      <a href="#overblik">Overblik</a>
-      <a href="#sager">Sager</a>
-      <a href="#opret">Opret sag</a>
-    </nav>
-    <p class="aside-note">MVP · syntetiske data<br>Ressourcer og prognoser ligger i Power BI.</p>
-  </aside>
+    <span id="api-status" class="api-status">Forbinder…</span>
+  </header>
 
   <main>
-    <header class="page-head" id="overblik">
-      <div>
-        <p class="eyebrow">Fra anmodning i MAP til rådsmøde</p>
-        <h1>Sagsoverblik</h1>
-      </div>
-      <span id="api-status" class="api-status">Forbinder…</span>
-    </header>
+    <h1>Sagsoverblik</h1>
 
     <!-- Fejl fra API'et vises her på dansk -->
     <p id="error" class="error" role="alert" hidden></p>
 
-    <!-- Fire nøgletal, samme regler som de fire tal i Power BI-overblikket -->
-    <section class="kpis" aria-label="Nøgletal">
-      <div class="kpi"><span>Sager i alt</span><strong id="kpi-total">–</strong></div>
-      <div class="kpi"><span>Afventer materiale</span><strong id="kpi-waiting">–</strong></div>
-      <div class="kpi"><span>Klar til mødeplanlægning</span><strong id="kpi-ready">–</strong></div>
-      <div class="kpi alert"><span>Overskredet frist</span><strong id="kpi-overdue">–</strong></div>
+    <!-- Fire nøgletal, samme regler som de fire tal i Power BI-overblikket.
+         Et klik filtrerer tabellen til netop de sager, et nyt klik viser alle igen. -->
+    <section class="kpis" aria-label="Nøgletal og filtre">
+      <button class="kpi active" data-filter="all"><span>Sager i alt</span><strong id="kpi-total">–</strong></button>
+      <button class="kpi" data-filter="waiting"><span>Afventer materiale</span><strong id="kpi-waiting">–</strong></button>
+      <button class="kpi" data-filter="ready"><span>Klar til mødeplanlægning</span><strong id="kpi-ready">–</strong></button>
+      <button class="kpi alert" data-filter="overdue"><span>Overskredet frist</span><strong id="kpi-overdue">–</strong></button>
     </section>
 
     <div class="layout">
       <!-- Sagsoversigt: udfyldes fra GET /sager. Klik på en række for at se detaljer. -->
       <section id="sager" class="panel">
         <div class="panel-head">
-          <h2>Alle sager</h2>
+          <h2 id="table-title">Alle sager</h2>
           <input id="search" type="search" placeholder="Søg reference, ansøger eller lægemiddel" aria-label="Søg i sager">
         </div>
         <table>
           <thead><tr><th>Reference</th><th>Lægemiddel</th><th>Status</th><th>Næste aktivitet</th><th>Frist</th></tr></thead>
           <tbody id="case-rows"></tbody>
         </table>
-        <p id="empty" class="empty" hidden>Ingen sager endnu. Opret den første sag til højre.</p>
+        <p id="empty" class="empty" hidden></p>
       </section>
 
       <!-- Opret sag: sender POST /sager -->

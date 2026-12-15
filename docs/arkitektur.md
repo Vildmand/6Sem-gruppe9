@@ -182,7 +182,7 @@ Hele forklaringen, inklusive hvordan dashboardet bygges, står i [power-bi.md](p
 
 ### 4.5 Frontend (`frontend/`)
 
-- `index.html` har en **sidebar**, **fire nøgletal** øverst (samme regler som de fire tal i Power BI), tabellen med alle sager og søgefelt, "Opret sag" og sagsdetaljer med **procestrin**, næste aktivitet/frist/rådsmøde, knapperne og historikken som tidslinje.
+- `index.html` har en smal **topbar** med API-status, **fire nøgletal** øverst (samme regler som de fire tal i Power BI, og et klik på et nøgletal filtrerer tabellen), tabellen med alle sager og søgefelt, "Opret sag" og sagsdetaljer med **procestrin**, næste aktivitet/frist/rådsmøde, knapperne og historikken som tidslinje.
 - `style.css` er styling uden frameworks i Power BI-dashboardets farver (mørkegrøn, lys grågrøn og rød kun til overskredne frister).
 - `app.js`:
   - `api(path, method, body)` er ét sted til alle kald. Ved fejl vises en dansk besked: 404 "findes ikke", 409 serverens egen tekst, 422 "Udfyld felterne korrekt" og "Kan ikke få kontakt til API'et", hvis serveren ikke svarer.

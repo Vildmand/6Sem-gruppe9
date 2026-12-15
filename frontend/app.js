@@ -27,9 +27,19 @@ const STEP_OF = {
   under_assessment: 2, meeting_scheduled: 3,
 };
 
+// Reglerne bag de fire nøgletal. Samme regel bruges både til tallet og til filteret,
+// så tallet på kortet altid passer med antallet af rækker i tabellen.
+const FILTERS = {
+  all:     { title: "Alle sager",               test: () => true },
+  waiting: { title: "Afventer materiale",       test: c => c.status === "awaiting_application" || c.status === "awaiting_supplement" },
+  ready:   { title: "Klar til mødeplanlægning", test: c => c.status === "under_assessment" && !c.meeting_id },
+  overdue: { title: "Overskredet frist",        test: c => c.overdue },
+};
+
 const $ = (id) => document.getElementById(id);
 let selectedId = null;        // den sag der vises i detaljerne
-let allCases = [];            // seneste svar fra GET /sager (bruges af søgefeltet)
+let allCases = [];            // seneste svar fra GET /sager (bruges af søgefelt og filter)
+let activeFilter = "all";     // det nøgletal, der er valgt som filter
 
 // ---------- Hjælpere ----------
 
@@ -104,16 +114,26 @@ function button(text, action, className = "") {
 // ---------- Nøgletal og sagsoversigt ----------
 
 function renderKpis(cases) {
-  const count = (test) => cases.filter(test).length;
+  const count = (name) => cases.filter(FILTERS[name].test).length;
   $("kpi-total").textContent = cases.length;
-  $("kpi-waiting").textContent = count(c => c.status === "awaiting_application" || c.status === "awaiting_supplement");
-  $("kpi-ready").textContent = count(c => c.status === "under_assessment" && !c.meeting_id);
-  $("kpi-overdue").textContent = count(c => c.overdue);
+  $("kpi-waiting").textContent = count("waiting");
+  $("kpi-ready").textContent = count("ready");
+  $("kpi-overdue").textContent = count("overdue");
+}
+
+// Klik på et nøgletal: filtrér tabellen. Klik igen på det valgte: vis alle.
+function setFilter(name) {
+  activeFilter = activeFilter === name ? "all" : name;
+  for (const card of document.querySelectorAll(".kpi")) {
+    card.classList.toggle("active", card.dataset.filter === activeFilter);
+  }
+  $("table-title").textContent = FILTERS[activeFilter].title;
+  renderTable();
 }
 
 function renderTable() {
   const query = $("search").value.trim().toLowerCase();
-  const visible = allCases.filter(c =>
+  const visible = allCases.filter(FILTERS[activeFilter].test).filter(c =>
     [c.reference, c.applicant, c.medicine].some(v => v.toLowerCase().includes(query)));
   $("case-rows").replaceChildren(...visible.map(c => {
     const tr = document.createElement("tr");
@@ -124,10 +144,16 @@ function renderTable() {
     tr.append(ref, el("td", c.medicine), status, el("td", c.next_activity),
               el("td", deadlineText(c), c.overdue ? "overdue" : ""));
     if (c.case_id === selectedId) tr.className = "selected";
-    tr.onclick = () => showCase(c.case_id);
+    tr.onclick = async () => {
+      await showCase(c.case_id);
+      $("detaljer").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
     return tr;
   }));
-  $("empty").hidden = allCases.length > 0;
+  $("empty").textContent = allCases.length === 0
+    ? "Ingen sager endnu. Opret den første sag til højre."
+    : "Ingen sager matcher filteret eller søgningen.";
+  $("empty").hidden = visible.length > 0;
 }
 
 async function loadCases() {
@@ -217,4 +243,5 @@ async function showCase(caseId) {
 
 $("create-form").onsubmit = createCase;
 $("search").oninput = renderTable;
+for (const card of document.querySelectorAll(".kpi")) card.onclick = () => setFilter(card.dataset.filter);
 loadCases();
