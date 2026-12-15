@@ -1,0 +1,6 @@
+﻿employee_name,department,cases,remaining_hours,available_hours,utilization
+Brian,Kræft,6,416,360,1.156
+Mie,Kræft,1,32,360,0.089
+Nicklas,Kræft,1,52,360,0.146
+René,Kronisk,6,316,360,0.877
+Tobias,Kronisk,3,202,360,0.562

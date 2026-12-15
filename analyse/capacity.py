@@ -10,6 +10,7 @@
 # Resultat i analyse/data/:
 #   department_load.csv     belastningen nu (de næste 18 uger) pr. afdeling
 #   department_history.csv  belastningen pr. kvartal de sidste 2 år pr. afdeling
+#   employee_load.csv       belastningen nu pr. sagsbehandler
 import csv
 from collections import defaultdict
 from datetime import date
@@ -55,6 +56,17 @@ for team in sorted(team_size):
                  "utilization": round(remaining[team] / available, 3)})
 save("department_load.csv", load)
 
+# ---------- Nu pr. person: samme beregning for hver sagsbehandler ----------
+people = []
+for e in employees:
+    mine = [c for c in cases if c["employee_id"] == e["employee_id"]]
+    left = sum(hours[c["case_id"]] * WORK_LEFT[c["status"]] for c in mine)
+    available = HOURS_PER_WEEK * PROCESS_WEEKS
+    people.append({"employee_name": e["employee_name"], "department": e["department"], "cases": len(mine),
+                   "remaining_hours": round(left), "available_hours": available,
+                   "utilization": round(left / available, 3)})
+save("employee_load.csv", people)
+
 # ---------- Historik: brugte timer pr. kvartal mod timer i kvartalet ----------
 used = defaultdict(int)
 for h in history:
@@ -72,8 +84,8 @@ for team in sorted(team_size):
                       "utilization": round(used[(team, q)] / available, 3)})
 save("department_history.csv", trend)
 
-for r in load:
-    print(f"{r['department']:20} nu {r['utilization']:.0%}")
+for r in load + people:
+    print(f"{r.get('employee_name', r['department']):20} nu {r['utilization']:.0%}")
 for team in sorted(team_size):
     rows = [r["utilization"] for r in trend if r["department"] == team]
     print(f"{team:20} historisk gennemsnit {sum(rows) / len(rows):.0%}")

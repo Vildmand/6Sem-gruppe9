@@ -1,6 +1,6 @@
 # Medicinrådet · Sagskoordinering (MVP)
 
-En lille løsning, hvor sekretariatet kan følge en sag fra anmodning i MAP til et tilknyttet rådsmøde.
+En lille løsning, hvor sekretariatet kan følge en sag fra anmodning i ansøgerportalen til et tilknyttet rådsmøde.
 
 **Stack:** Python, FastAPI, SQLAlchemy, PostgreSQL, almindelig HTML/CSS/JavaScript, scikit-learn, Power BI og Docker.
 

@@ -2,11 +2,11 @@
 # Kør fra projektets rod: python analyse/generate_data.py
 #
 # Resultat i analyse/data/ (kan indlæses direkte i Power BI):
-#   cases.csv      100 nuværende sager med de samme felter som webappen (status, næste aktivitet, frist, rådsmøde)
-#                  plus medarbejder og tre oplysninger, ML-modellen bruger
+#   cases.csv      1-6 nuværende sager pr. sagsbehandler med de samme felter som webappen (status, næste
+#                  aktivitet, frist, rådsmøde) plus medarbejder, afdeling, fagudvalg og tre oplysninger til ML
 #   meetings.csv   rådsmøderne
-#   employees.csv  12 sagsbehandlere i 4 afdelinger med kapacitet
-#   history.csv    360 afsluttede sager fra de sidste 2 år med kendt timeforbrug
+#   employees.csv  5 testsagsbehandlere (gruppens fornavne) i 2 afdelinger med kapacitet
+#   history.csv    180 afsluttede sager fra de sidste 2 år med kendt timeforbrug
 #                  (træningsdata til ML og historik over afdelingernes belastning)
 import csv
 import random
@@ -38,12 +38,19 @@ STATUS_TEXT = {
 meetings = [{"meeting_id": i + 1, "council_meeting_date": d.isoformat()}
             for i, d in enumerate(timeline.council_meetings(2026) + timeline.council_meetings(2027))]
 
-# ---------- Medarbejdere: 3 i hver af 4 afdelinger (fagområder) ----------
-DEPARTMENTS = ["Onkologi", "Hæmatologi", "Neurologi", "Infektionssygdomme"]
-employees = [{"employee_id": i + 1, "employee_name": f"Sagsbehandler {i + 1:02d}",
-              "department": DEPARTMENTS[i // 3],
-              "capacity_hours": 360}                  # timer til sagsarbejde i en 18-ugers periode
-             for i in range(12)]
+# ---------- Afdelinger og fagudvalg ----------
+# 2 afdelinger med 5 af Medicinrådets fagudvalg hver (medicinraadet.dk/om-os/organisation/fagudvalg).
+COMMITTEES = {
+    "Kræft": ["Brystkræft", "Lungekræft", "Lymfekræft", "Myelomatose", "Tyk- og endetarmskræft"],
+    "Kronisk": ["Gigtsygdomme", "Inflammatoriske tarmsygdomme", "Multipel sklerose", "Psoriasis", "Type 2-diabetes"],
+}
+DEPARTMENTS = list(COMMITTEES)
+
+# ---------- Medarbejdere: gruppens fornavne som testpersoner ----------
+EMPLOYEES = [("Brian", "Kræft"), ("Mie", "Kræft"), ("Nicklas", "Kræft"), ("René", "Kronisk"), ("Tobias", "Kronisk")]
+employees = [{"employee_id": i + 1, "employee_name": name, "department": department,
+              "capacity_hours": 360}                  # 20 timer sagsarbejde om ugen i en 18-ugers periode
+             for i, (name, department) in enumerate(EMPLOYEES)]
 
 
 def workload():
@@ -59,11 +66,11 @@ def hours(w):
             + 25 * w["expert_committee_meeting_2"] + random.randint(-10, 10))
 
 
-# ---------- 100 nuværende sager ----------
+# ---------- Nuværende sager: 1-6 pr. sagsbehandler ----------
 APPLICANTS = ["Demo Pharma", "Nordic Bio", "Alfa Medical", "Beta Therapeutics", "Gamma Health"]
+assigned = [e for e in employees for _ in range(random.randint(1, 6))]
 cases = []
-for i in range(100):
-    employee = random.choice(employees)
+for i, employee in enumerate(assigned):
     status = random.choice(rules.STATUSES)
     request_date = TODAY - timedelta(days=random.randint(0, 150))          # anmodningen kom ind
     # Efter trin 2 har sagen et rådsmøde, som overholder 90-dages-reglen (et af de 3 første mulige).
@@ -79,7 +86,7 @@ for i in range(100):
     deadline = timeline.deadline(status, council_meeting_date)              # samme regel som appen
     cases.append({
         "case_id": i + 1,
-        "reference": f"MAP-{i + 1:03d}",
+        "reference": f"EMS{i + 1:03d}",
         "applicant": random.choice(APPLICANTS),
         "medicine": f"Lægemiddel {chr(65 + i % 26)}{i + 1}",
         "application_date": application_date.isoformat() if application_date else "",
@@ -91,15 +98,15 @@ for i in range(100):
         "meeting_id": meeting["meeting_id"] if meeting else "",
         "employee_id": employee["employee_id"],
         "department": employee["department"],
+        "committee": random.choice(COMMITTEES[employee["department"]]),
         **workload(),
     })
 
-# ---------- 360 afsluttede sager fra de sidste 2 år (ML-træning og historik) ----------
-# Nogle afdelinger får flere sager end andre, så historikken viser et fast mønster:
-# Infektionssygdomme og Onkologi er oftere pressede end Hæmatologi og Neurologi.
-DEPARTMENT_WEIGHTS = [1.2, 0.8, 0.7, 1.4]          # samme rækkefølge som DEPARTMENTS
+# ---------- 180 afsluttede sager fra de sidste 2 år (ML-træning og historik) ----------
+# Kræft får flere sager end Kronisk, så historikken viser et fast mønster: Kræft er oftere presset.
+DEPARTMENT_WEIGHTS = [0.7, 0.3]                  # samme rækkefølge som DEPARTMENTS
 history = []
-for i in range(360):
+for i in range(180):
     w = workload()
     history.append({"department": random.choices(DEPARTMENTS, DEPARTMENT_WEIGHTS)[0],
                     "finished_date": (TODAY - timedelta(days=random.randint(12, 730))).isoformat(),

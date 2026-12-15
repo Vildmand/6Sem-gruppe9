@@ -41,7 +41,7 @@ def _change(db, case, event_type):
 # ---------- Funktionerne fra kontrakten ----------
 
 def create_case(reference, applicant, medicine, request_date=None):
-    """POST /sager: trin 1, anmodningen fra MAP. Uden anmodningsdato bruges dags dato."""
+    """POST /sager: trin 1, anmodningen fra ansøgerportalen. Uden anmodningsdato bruges dags dato."""
     case = Case(reference=_text(reference, "reference"), applicant=_text(applicant, "applicant"),
                 medicine=_text(medicine, "medicine"), request_date=request_date or date.today(),
                 status=rules.START_STATUS, next_activity=timeline.next_activity(rules.START_STATUS))

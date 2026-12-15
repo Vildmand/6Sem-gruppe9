@@ -26,13 +26,14 @@ python analyse/generate_data.py
 
 | Fil | Indhold |
 |---|---|
-| `cases.csv` | 100 sager med de samme felter som webappen: reference, ansøger, lægemiddel, `status`, næste aktivitet, frist (`deadline`) og `meeting_id`. Desuden sagsbehandler, afdeling og tre oplysninger til ML. |
-| `meetings.csv` | De 24 rådsmøder i 2026 og 2027, samme kalender og møde-id som webappen (3. onsdag i måneden, intet i juli, ekstra møde 1. onsdag i september). Sager får kun møder, der ligger mindst 90 dage efter anmodningen. Sager med møde i oktober eller november 2026 står derfor som overskredne (7 sager). |
-| `employees.csv` | 12 sagsbehandlere, 3 i hver af 4 afdelinger, med 360 timers kapacitet. |
-| `history.csv` | 360 afsluttede sager fra de sidste 2 år med afdeling, afslutningsdato og kendt timeforbrug. Bruges til ML og historik. |
+| `cases.csv` | 17 sager (1-6 pr. sagsbehandler, referencer EMS001 osv.) med de samme felter som webappen: reference, ansøger, lægemiddel, `status`, næste aktivitet, frist (`deadline`) og `meeting_id`. Desuden sagsbehandler, afdeling, fagudvalg og tre oplysninger til ML. |
+| `meetings.csv` | De 24 rådsmøder i 2026 og 2027, samme kalender og møde-id som webappen (3. onsdag i måneden, intet i juli, ekstra møde 1. onsdag i september). Sager får kun møder, der ligger mindst 90 dage efter anmodningen. Sager med møde i oktober eller november 2026 står derfor som overskredne (2 sager). |
+| `employees.csv` | 5 testsagsbehandlere (gruppens fornavne) med 360 timers kapacitet. Brian, Mie og Nicklas er i afdeling Kræft, René og Tobias i Kronisk. |
+| `history.csv` | 180 afsluttede sager fra de sidste 2 år med afdeling, afslutningsdato og kendt timeforbrug. Bruges til ML og historik. |
 | `forecast.csv` | ML-modellens forventede timer pr. sag (lavet af `train_model.py`). |
 | `department_load.csv` | Belastning nu pr. afdeling (lavet af `capacity.py`). |
 | `department_history.csv` | Belastning pr. kvartal pr. afdeling (lavet af `capacity.py`). |
+| `employee_load.csv` | Belastning nu pr. sagsbehandler (lavet af `capacity.py`). |
 
 Status, næste aktivitet og frist beregnes med webappens egne domæneregler (`app/domain/case.py` og `timeline.py`), så tallene i Power BI betyder det samme som i appen. "I dag" er fastsat til 12. december 2026 i scriptet, så filerne altid bliver ens. DAX-målingerne bruger samme dato (`DATE(2026, 12, 12)`) i stedet for `TODAY()`, så tallene i dashboardet ikke ændrer sig efter afleveringen (ellers ville rådsmødet 16. december forsvinde fra grafen, og flere sager blive "overskredet" for hver dag). Ændres datoen i scriptet, skal den også ændres i målingerne.
 
@@ -80,7 +81,7 @@ python analyse/train_model.py
 python analyse/capacity.py
 ```
 
-1. `train_model.py` træner en lineær regression på de 360 afsluttede sager og forudsiger, hvor mange timer hver nuværende sag kræver i alt. Den bruger antal suppleringer, om der kræves en sundhedsøkonomisk model, og om der kræves et ekstra fagudvalgsmøde. Den rammer i gennemsnit cirka 5 timer ved siden af (MAE).
+1. `train_model.py` træner en lineær regression på de 180 afsluttede sager og forudsiger, hvor mange timer hver nuværende sag kræver i alt. Den bruger antal suppleringer, om der kræves en sundhedsøkonomisk model, og om der kræves et ekstra fagudvalgsmøde. Den rammer i gennemsnit cirka 5 timer ved siden af (MAE).
 2. `capacity.py` laver to tabeller:
    - `department_load.csv`, **belastning nu**: timer der er tilbage på afdelingens åbne sager ÷ (medarbejdere × 20 timer om ugen × 18 uger). De 18 uger er Medicinrådets tidsbegrænsning. Hvor meget der er tilbage af en sag, afhænger af status (vores antagelse): afventer processpor 100 %, afventer ansøgning 80 %, afventer supplement 70 %, klar til validering 60 %, under vurdering 30 %.
    - `department_history.csv`, **belastning pr. kvartal**: brugte timer på sager afsluttet i kvartalet ÷ (medarbejdere × 20 timer × 13 uger).
@@ -92,14 +93,33 @@ python analyse/capacity.py
 | 100 %-søjler | Hvor langt afdelingens sager er: andel i hver status. |
 | Linjer | Belastning pr. kvartal de sidste 2 år, én linje pr. afdeling. Her ses, om en afdeling altid er presset. |
 
-I historikken er Onkologi og Infektionssygdomme med vilje gjort mere pressede end Hæmatologi og Neurologi, så mønsteret kan ses over tid. Belastningen nu afhænger af, hvilke åbne sager afdelingerne tilfældigvis har.
+I historikken får Kræft med vilje flere sager end Kronisk, så mønsteret kan ses over tid. Belastningen nu afhænger af, hvilke åbne sager afdelingerne tilfældigvis har.
 
 Tallene er en demonstration på syntetiske data, ikke en dokumenteret forudsigelse. Derfor ligger de på deres egen side og ikke blandt de fire tal på overblikssiden.
 
-## 5. Opdatér data
+### Afdelinger og fagudvalg
+
+Der er 2 afdelinger med 5 af Medicinrådets fagudvalg hver (udvalgt fra medicinraadet.dk/om-os/organisation/fagudvalg). Hver sag har et fagudvalg (`committee`) i sagsbehandlerens afdeling.
+
+| Afdeling | Fagudvalg |
+|---|---|
+| Kræft | Brystkræft, Lungekræft, Lymfekræft, Myelomatose, Tyk- og endetarmskræft |
+| Kronisk | Gigtsygdomme, Inflammatoriske tarmsygdomme, Multipel sklerose, Psoriasis, Type 2-diabetes |
+
+## 5. Siden "Ressourcer pr. person"
+
+Samme beregning som for afdelingerne, men for hver sagsbehandler: timer der er tilbage på personens åbne sager ÷ 360 timer (20 timer om ugen × 18 uger). Siden viser mest pressede person, antal personer over 100 %, belastningen samlet, en søjle pr. person (rød over 100 %) og en tabel med personens sager, fagudvalg, status og frist. Så kan koordinatoren se, hvem der kan tage en sag fra en kollega.
+
+| Målinger i `employee_load` | DAX |
+|---|---|
+| Belastning person | `DIVIDE(SUM(employee_load[remaining_hours]), SUM(employee_load[available_hours]))` |
+| Mest presset person | `FIRSTNONBLANK(TOPN(1, VALUES(employee_load[employee_name]), [Belastning person]), 1)` |
+| Personer over 100 % | `COUNTROWS(FILTER(VALUES(employee_load[employee_name]), [Belastning person] > 1))` |
+
+## 6. Opdatér data
 
 Kør de tre scripts igen og klik **Opdater** i Power BI.
 
-## 6. Forbindelse til den rigtige database (senere)
+## 7. Forbindelse til den rigtige database (senere)
 
-I stedet for CSV-filer kan Power BI hente direkte fra PostgreSQL (**Hent data → PostgreSQL-database**, server `localhost:5432`, database `medicinraadet`) og bruge tabellerne `cases` og `meetings`. Medarbejder og afdeling findes ikke i webappen endnu, så ressourcesiden kræver fortsat CSV-filerne.
+I stedet for CSV-filer kan Power BI hente direkte fra PostgreSQL (**Hent data → PostgreSQL-database**, server `localhost:5432`, database `medicinraadet`) og bruge tabellerne `cases` og `meetings`. Medarbejder, afdeling og fagudvalg findes ikke i webappen endnu, så ressourcesiderne kræver fortsat CSV-filerne.

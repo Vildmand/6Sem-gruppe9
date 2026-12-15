@@ -293,6 +293,13 @@
             "summarizeBy": "none"
           },
           {
+            "name": "committee",
+            "dataType": "string",
+            "lineageTag": "4936e824-6738-4009-804c-acd5e8ccf479",
+            "sourceColumn": "committee",
+            "summarizeBy": "none"
+          },
+          {
             "name": "supplements",
             "dataType": "int64",
             "lineageTag": "c6584b6b-6c95-4575-aec4-b4a00e08f096",
@@ -390,7 +397,7 @@
                 "let",
                 "    Source = Csv.Document(File.Contents(DataFolder & \"cases.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
                 "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
-                "    Typed = Table.TransformColumnTypes(Headers, {{\"case_id\", Int64.Type}, {\"reference\", type text}, {\"applicant\", type text}, {\"medicine\", type text}, {\"application_date\", type date}, {\"status\", type text}, {\"status_text\", type text}, {\"status_order\", Int64.Type}, {\"next_activity\", type text}, {\"deadline\", type date}, {\"meeting_id\", Int64.Type}, {\"employee_id\", Int64.Type}, {\"department\", type text}, {\"supplements\", Int64.Type}, {\"health_economic_model\", Int64.Type}, {\"expert_committee_meeting_2\", Int64.Type}})",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"case_id\", Int64.Type}, {\"reference\", type text}, {\"applicant\", type text}, {\"medicine\", type text}, {\"application_date\", type date}, {\"status\", type text}, {\"status_text\", type text}, {\"status_order\", Int64.Type}, {\"next_activity\", type text}, {\"deadline\", type date}, {\"meeting_id\", Int64.Type}, {\"employee_id\", Int64.Type}, {\"department\", type text}, {\"committee\", type text}, {\"supplements\", Int64.Type}, {\"health_economic_model\", Int64.Type}, {\"expert_committee_meeting_2\", Int64.Type}})",
                 "in",
                 "    Typed"
               ],
@@ -626,6 +633,95 @@
                 "    Typed"
               ],
               "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "employee_load",
+        "columns": [
+          {
+            "name": "employee_name",
+            "dataType": "string",
+            "lineageTag": "286d71cf-6e61-4a65-83d1-569888ed9d76",
+            "sourceColumn": "employee_name",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "department",
+            "dataType": "string",
+            "lineageTag": "089f0874-3af5-4cbb-b2ed-ff5837bc6f42",
+            "sourceColumn": "department",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "cases",
+            "dataType": "int64",
+            "lineageTag": "c5dffdc0-08bb-40b2-82f1-46955e0786e8",
+            "sourceColumn": "cases",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "remaining_hours",
+            "dataType": "int64",
+            "lineageTag": "d25703f0-a9ae-4054-93db-a0ce5719c55a",
+            "sourceColumn": "remaining_hours",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "available_hours",
+            "dataType": "int64",
+            "lineageTag": "ab16d8cc-e110-4fa1-bccd-5144d3343b47",
+            "sourceColumn": "available_hours",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "utilization",
+            "dataType": "double",
+            "lineageTag": "ba95475f-a8bb-4ee1-8168-740a18f2f72b",
+            "sourceColumn": "utilization",
+            "summarizeBy": "none"
+          }
+        ],
+        "lineageTag": "708a77ad-9eb6-4bc5-b40e-a0ec92f6e501",
+        "measures": [
+          {
+            "name": "Belastning person",
+            "expression": "DIVIDE(SUM('employee_load'[remaining_hours]), SUM('employee_load'[available_hours]))",
+            "formatString": "0%",
+            "lineageTag": "6b07ddcd-30c8-4d7d-9c1c-ba91189e9120"
+          },
+          {
+            "name": "Person farve",
+            "expression": "IF([Belastning person] > 1, \"#B42318\", \"#005B50\")",
+            "lineageTag": "85831c4a-79ff-455a-852b-3188a59d9eda"
+          },
+          {
+            "name": "Mest presset person",
+            "expression": "FIRSTNONBLANK(TOPN(1, VALUES('employee_load'[employee_name]), [Belastning person]), 1)",
+            "lineageTag": "b86ed3ca-9643-49af-9130-d0782333a58f"
+          },
+          {
+            "name": "Personer over 100 %",
+            "expression": "COUNTROWS(FILTER(VALUES('employee_load'[employee_name]), [Belastning person] > 1)) + 0",
+            "formatString": "0",
+            "lineageTag": "4f2c1c44-084c-49c6-b691-4ddb426b7957"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "employee_load",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(DataFolder & \"employee_load.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"employee_name\", type text}, {\"department\", type text}, {\"cases\", Int64.Type}, {\"remaining_hours\", Int64.Type}, {\"available_hours\", Int64.Type}, {\"utilization\", type number}})",
+                "in",
+                "    Typed"
+              ]
             }
           }
         ]

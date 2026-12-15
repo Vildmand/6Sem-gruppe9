@@ -13,7 +13,7 @@ const STATUS_TEXT = {
 
 // Danske tekster for hændelserne i historikken.
 const EVENT_TEXT = {
-  request_received: "Anmodning modtaget fra MAP",
+  request_received: "Anmodning modtaget fra ansøgerportalen",
   application_received: "Ansøgning modtaget",
   supplement_requested: "Supplement anmodet",
   validation_approved: "Materiale godkendt",

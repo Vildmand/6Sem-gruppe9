@@ -25,10 +25,10 @@ class Case(Base):
     """En sag. Felterne er de samme som Case-JSON'en i kontrakten."""
     __tablename__ = "cases"
     case_id = Column(Integer, primary_key=True)
-    reference = Column(String, unique=True, nullable=False)   # fx "MAP-001", må ikke findes to gange
+    reference = Column(String, unique=True, nullable=False)   # fx "EMS001", må ikke findes to gange
     applicant = Column(String, nullable=False)
     medicine = Column(String, nullable=False)
-    request_date = Column(Date, nullable=False)               # anmodningsdato (fra MAP)
+    request_date = Column(Date, nullable=False)               # anmodningsdato (fra ansøgerportalen)
     application_date = Column(Date, nullable=True)            # dagen ansøgningen blev modtaget
     status = Column(String, nullable=False)
     next_activity = Column(String, nullable=False)

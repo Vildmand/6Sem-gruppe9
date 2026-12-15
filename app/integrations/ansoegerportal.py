@@ -8,7 +8,7 @@ import httpx
 API_URL = os.getenv("API_URL", "http://localhost:8000")
 
 
-# Simulerer, at MAP sender en anmodning om
+# Simulerer, at ansøgerportalen sender en anmodning om
 # lægemiddelvurdering til sagskoordineringsløsningen.
 def create_case(reference, applicant, medicine, request_date=None):
 
@@ -35,13 +35,13 @@ def create_case(reference, applicant, medicine, request_date=None):
     # Konverterer API'ets JSON-svar til en Python-dictionary.
     return response.json()
 
-# Styrer rækkefølgen af handlingerne i MAP-simuleringen.
+# Styrer rækkefølgen af handlingerne i simuleringen af ansøgerportalen.
 def main():
 
-    # Simulerer, at MAP sender en ny anmodning (trin 1)
+    # Simulerer, at ansøgerportalen sender en ny anmodning (trin 1)
     # om lægemiddelvurdering med fiktive testdata.
     case = create_case(
-        reference="MAP-002",
+        reference="EMS001",
         applicant="Demo Pharma",
         medicine="Test B",
         request_date="2026-10-15"
@@ -56,7 +56,7 @@ def main():
     # En ældre anmodning, så et passeret rådsmøde (18. november 2026) kan vælges
     # i webappen og vise en overskreden frist.
     old_case = create_case(
-        reference="MAP-003",
+        reference="EMS002",
         applicant="Demo Pharma",
         medicine="Test C",
         request_date="2026-08-01"

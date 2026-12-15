@@ -1,5 +1,3 @@
 ﻿department,employees,remaining_hours,available_hours,utilization
-Hæmatologi,3,1670,1080,1.546
-Infektionssygdomme,3,1677,1080,1.553
-Neurologi,3,1085,1080,1.004
-Onkologi,3,1110,1080,1.028
+Kronisk,2,518,720,0.719
+Kræft,3,501,1080,0.464

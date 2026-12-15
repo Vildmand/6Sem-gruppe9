@@ -1,6 +1,6 @@
 # Forudsiger ressourcebehov: hvor mange timer vil hver åben sag kræve?
 # Modellen lærer af de afsluttede sager i history.csv (hvor timeforbruget er kendt) og
-# forudsiger timerne for de 100 nuværende sager i cases.csv. Power BI lægger dem sammen pr. medarbejder og afdeling.
+# forudsiger timerne for de nuværende sager i cases.csv. Power BI lægger dem sammen pr. person og afdeling.
 # Kør fra projektets rod (efter generate_data.py): python analyse/train_model.py
 import csv
 from pathlib import Path

@@ -27,7 +27,7 @@ def client(tmp_path, monkeypatch):
 
 # Fælles testdata til oprettelse af sager.
 CASE_DATA = {
-    "reference": "MAP-TEST-001",
+    "reference": "EMS999",
     "applicant": "Demo Pharma",
     "medicine": "Test A",
     "request_date": "2026-10-22"

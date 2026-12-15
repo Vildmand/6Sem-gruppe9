@@ -10,7 +10,7 @@ Se også:
 
 ## 1. Hvad løsningen gør
 
-En koordinator i Medicinrådets sekretariat skal kunne følge en sag fra en anmodning i Medicinrådets Ansøgerportal (MAP) til et tilknyttet rådsmøde. Løsningen viser for hver sag:
+En koordinator i Medicinrådets sekretariat skal kunne følge en sag fra en anmodning i ansøgerportalen til et tilknyttet rådsmøde. Løsningen viser for hver sag:
 
 - **status**, fx "Afventer ansøgning"
 - **næste aktivitet**, fx "Validér materiale"
@@ -28,7 +28,7 @@ Ved siden af webappen ligger et **Power BI-dashboard**. Det bruger en ML-model t
 ```mermaid
 flowchart TD
     FE[Frontend<br>index.html, app.js] -->|HTTP + JSON| API[FastAPI<br>main.py, api/routes.py]
-    MAP[Simuleret MAP] -->|HTTP + JSON| API
+    PORTAL[Simuleret ansøgerportal] -->|HTTP + JSON| API
     API -->|kalder funktion| SVC[Service<br>service.py]
     SVC -->|spørger om regler| DOM[Domæne<br>case.py, timeline.py]
     SVC -->|læs og gem| REPO[Repository<br>repository.py]
@@ -172,11 +172,11 @@ Hjælpefunktioner:
 
 ### 4.4 ML og Power BI (`analyse/`)
 
-ML'en forudsiger **ressourcebehov**: hvor mange timer hver åben sag vil kræve. `capacity.py` lægger timerne sammen pr. afdeling og sammenligner med afdelingens timer (belastning i %).
+ML'en forudsiger **ressourcebehov**: hvor mange timer hver åben sag vil kræve. `capacity.py` lægger timerne sammen pr. afdeling og pr. person og sammenligner med de timer, der er til rådighed (belastning i %).
 
-- `generate_data.py` laver 100 fake sager og 12 medarbejdere i 4 afdelinger. Afsluttede sager har kendt timeforbrug (`actual_hours`), åbne sager har ikke.
+- `generate_data.py` laver 5 testsagsbehandlere med 1-6 fake sager hver, fordelt på afdelingerne Kræft og Kronisk med 5 fagudvalg hver. Afsluttede sager har kendt timeforbrug (`actual_hours`), åbne sager har ikke.
 - `train_model.py` træner en **lineær regression** på de afsluttede sager med tre features (`supplements`, `health_economic_model`, `expert_committee_meeting_2`). Den udskriver den gennemsnitlige fejl (MAE, ca. 5 timer) og hvor mange timer hver feature koster. Til sidst skriver den `forecast.csv` med forventede timer for de åbne sager.
-- `capacity.py` beregner belastningen nu (`department_load.csv`) og pr. kvartal (`department_history.csv`).
+- `capacity.py` beregner belastningen nu pr. afdeling (`department_load.csv`), pr. kvartal (`department_history.csv`) og nu pr. person (`employee_load.csv`).
 - CSV-filerne i `analyse/data/` indlæses i Power BI.
 
 Hele forklaringen, inklusive hvordan dashboardet bygges, står i [power-bi.md](power-bi.md).
@@ -224,8 +224,8 @@ Hver test i `test_service.py` får sin egen midlertidige SQLite-fil (pytests `tm
 
 | Trin | Kald | Forventet |
 |---|---|---|
-| 1 | Opret MAP-001 med anmodningsdato 2026-10-22 | 201, status `awaiting_plan`, tidligste møde 2027-01-20 |
-| 1 | Opret MAP-001 igen | 409 "Referencen findes allerede", stadig én sag |
+| 1 | Opret EMS001 med anmodningsdato 2026-10-22 | 201, status `awaiting_plan`, tidligste møde 2027-01-20 |
+| 1 | Opret EMS001 igen | 409 "Referencen findes allerede", stadig én sag |
 | 2 | Registrér ansøgning før processpor | 409, intet ændres |
 | 2 | Vælg møde 13 (20. januar 2027) | `awaiting_application`, frist 2027-01-20 |
 | 3 | Registrér ansøgning | `ready_for_validation`, ansøgningsdato = i dag |
@@ -315,4 +315,4 @@ docker compose exec db psql -U medicinraadet -c "select * from outbox;"
 
 **Hvad sker der, hvis to koordinatorer ændrer samme sag samtidig?** Det håndterer MVP'en ikke. Begge kan læse samme status, før den ene gemmer. I produktion ville man låse rækken (`SELECT ... FOR UPDATE`). Vi har valgt det fra for at holde koden enkel, da demoen kun har én bruger.
 
-**Hvad mangler før produktion?** Rækkelåsning ved samtidige ændringer, rigtige integrationer til MAP og GetOrganized, login og roller, fulde 18-ugers frister med helligdage og clock-stop, medarbejder og timeregistrering på sagerne, så Power BI kan bruge rigtige data og automatisk udrulning.
+**Hvad mangler før produktion?** Rækkelåsning ved samtidige ændringer, rigtige integrationer til ansøgerportalen og GetOrganized, login og roller, fulde 18-ugers frister med helligdage og clock-stop, medarbejder og timeregistrering på sagerne, så Power BI kan bruge rigtige data og automatisk udrulning.

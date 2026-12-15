@@ -25,13 +25,13 @@ def tom_database(monkeypatch, tmp_path):
 
 
 def opret(request_date=date(2026, 10, 22)):
-    return service.create_case("MAP-001", "Demo Pharma", "Test A", request_date)
+    return service.create_case("EMS001", "Demo Pharma", "Test A", request_date)
 
 
 def test_opret_og_hent_sag():
     assert service.list_cases() == []
     case = opret()
-    assert case == {"case_id": case["case_id"], "reference": "MAP-001", "applicant": "Demo Pharma",
+    assert case == {"case_id": case["case_id"], "reference": "EMS001", "applicant": "Demo Pharma",
                     "medicine": "Test A", "request_date": "2026-10-22", "application_date": None,
                     "status": "awaiting_plan", "next_activity": "Vælg rådsmøde",
                     "deadline": None, "meeting_id": None,
@@ -40,11 +40,11 @@ def test_opret_og_hent_sag():
 
 
 def test_uden_anmodningsdato_bruges_dags_dato():
-    assert service.create_case("MAP-002", "A", "B")["request_date"] == date.today().isoformat()
+    assert service.create_case("EMS002", "A", "B")["request_date"] == date.today().isoformat()
 
 
 def test_tekst_trimmes_og_tom_tekst_afvises():
-    assert service.create_case("  MAP-002 ", "A", "B")["reference"] == "MAP-002"
+    assert service.create_case("  EMS002 ", "A", "B")["reference"] == "EMS002"
     with pytest.raises(ValueError):
         service.create_case("   ", "A", "B")
 
