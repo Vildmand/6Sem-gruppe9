@@ -111,7 +111,7 @@ td { padding: .7rem .5rem; border-bottom: 1px solid var(--line); vertical-align:
 .steps li.waiting::before { border-color: var(--amber); color: var(--amber); }
 .steps li small { color: var(--amber); font-weight: 600; }
 
-.facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; background: var(--bg);
+.facts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; background: var(--bg);
          border-radius: 10px; padding: 1rem 1.2rem; }
 .facts span { font-size: .78rem; color: var(--muted); }
 .facts strong { display: block; margin-top: .2rem; }
