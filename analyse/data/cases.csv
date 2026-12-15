@@ -4,14 +4,14 @@
 3,EMS003,Nordic Bio,Lægemiddel C3,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-02-10,18,1,Kræft,Myelomatose,1,1,0
 4,EMS004,Alfa Medical,Lægemiddel D4,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2027-01-13,17,1,Kræft,Lungekræft,0,1,0
 5,EMS005,Demo Pharma,Lægemiddel E5,,awaiting_plan,Afventer processpor,1,Tildel rådsmøde,,,1,Kræft,Lymfekræft,0,1,0
-6,EMS006,Beta Therapeutics,Lægemiddel F6,2026-08-12,awaiting_supplement,Afventer supplement,4,Indsend supplement,2026-12-16,12,1,Kræft,Brystkræft,1,1,1
-7,EMS007,Nordic Bio,Lægemiddel G7,2026-10-14,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-02-17,14,2,Kræft,Brystkræft,0,0,0
+6,EMS006,Demo Pharma,Lægemiddel F6,2026-11-11,ready_for_meeting,Klar til rådsmøde,6,Klar til rådsmøde,2027-03-17,15,1,Kræft,Myelomatose,0,1,1
+7,EMS007,Nordic Bio,Lægemiddel G7,2026-10-14,under_assessment,Under vurdering,5,Vurdér materiale,2027-02-17,14,2,Kræft,Brystkræft,0,0,0
 8,EMS008,Nordic Bio,Lægemiddel H8,,awaiting_plan,Afventer processpor,1,Tildel rådsmøde,,,3,Kræft,Brystkræft,1,1,0
-9,EMS009,Alfa Medical,Lægemiddel I9,2026-09-16,ready_for_validation,Klar til validering,3,Validér materiale,2027-01-20,13,4,Kronisk,Inflammatoriske tarmsygdomme,2,1,1
-10,EMS010,Nordic Bio,Lægemiddel J10,,awaiting_plan,Afventer processpor,1,Tildel rådsmøde,,,4,Kronisk,Type 2-diabetes,2,0,0
+9,EMS009,Alfa Medical,Lægemiddel I9,2026-10-14,ready_for_meeting,Klar til rådsmøde,6,Klar til rådsmøde,2027-02-17,14,4,Kronisk,Multipel sklerose,0,1,1
+10,EMS010,Nordic Bio,Lægemiddel J10,2026-08-12,ready_for_meeting,Klar til rådsmøde,6,Klar til rådsmøde,2026-12-16,12,4,Kronisk,Type 2-diabetes,2,0,0
 11,EMS011,Gamma Health,Lægemiddel K11,2026-11-11,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-03-17,15,4,Kronisk,Inflammatoriske tarmsygdomme,2,1,0
 12,EMS012,Alfa Medical,Lægemiddel L12,,awaiting_application,Afventer ansøgning,2,Indsend ansøgning,2026-10-14,14,4,Kronisk,Psoriasis,0,0,0
-13,EMS013,Beta Therapeutics,Lægemiddel M13,2026-10-14,under_assessment,Under vurdering,5,Forbered rådsmøde,2027-02-17,14,4,Kronisk,Psoriasis,2,1,0
+13,EMS013,Beta Therapeutics,Lægemiddel M13,2026-10-14,under_assessment,Under vurdering,5,Vurdér materiale,2027-02-17,14,4,Kronisk,Psoriasis,2,1,0
 14,EMS014,Gamma Health,Lægemiddel N14,2026-09-16,ready_for_validation,Klar til validering,3,Validér materiale,2027-01-20,13,4,Kronisk,Type 2-diabetes,0,1,1
 15,EMS015,Nordic Bio,Lægemiddel O15,2026-10-14,awaiting_supplement,Afventer supplement,4,Indsend supplement,2027-02-17,14,5,Kronisk,Type 2-diabetes,1,0,0
 16,EMS016,Nordic Bio,Lægemiddel P16,,awaiting_plan,Afventer processpor,1,Tildel rådsmøde,,,5,Kronisk,Psoriasis,1,0,0
