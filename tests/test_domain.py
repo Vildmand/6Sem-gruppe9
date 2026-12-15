@@ -66,6 +66,13 @@ def test_raadsmoede_tildeles_naermest_oensket_dag_0():
         timeline.assign_meeting_date(date(2026, 10, 15), date(2027, 1, 15), [date(2026, 1, 21)])
 
 
+def test_koordinatoren_kan_vaelge_forslaget_eller_de_naeste_moeder():
+    meetings = timeline.council_meetings(2026) + timeline.council_meetings(2027)
+    choices = timeline.meeting_choices(date(2026, 10, 15), date(2027, 1, 15), meetings)
+    # Forslaget først (19. maj), derefter de næste 3 møder i kalenderen (ingen i juli).
+    assert choices == [date(2027, 5, 19), date(2027, 6, 16), date(2027, 8, 18), date(2027, 9, 1)]
+
+
 def test_uden_oensket_dag_0_bruges_den_tidligste():
     assert timeline.default_requested_day(date(2026, 10, 15)) == date(2027, 1, 13)      # 90 dage efter
 

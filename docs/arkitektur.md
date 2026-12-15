@@ -105,6 +105,7 @@ Forløbet har **5 trin**: 1 Anmodning, 2 Processpor (rådsmøde tildeles), 3 Ans
 - **Processen:** I anmodningen skriver ansøgeren en **ønsket dag 0** (`requested_day`). Ansøgeren vælger ikke selv rådsmødet. Medicinrådet retter den ønskede dag til, så den rammer et rådsmøde, og så er ansøgningsdagen (18 uger før) fristen for ansøgningen. Fra dag 0 kører de 18 uger frem til rådsmødet.
 - `earliest_meeting_date(request_date)`: anmodningen skal komme **mindst 90 dage (3 måneder) før ansøgningsdagen**, så det tidligste møde er anmodningsdatoen + 90 dage + 18 uger.
 - `assign_meeting_date(request_date, requested_day, meeting_dates)` finder det rådsmøde, hvis ansøgningsdag ligger **tættest på den ønskede dag 0**, blandt de møder, der overholder 90-dages-reglen. Fx giver anmodning 15. oktober 2026 og ønsket dag 0 15. januar 2027 mødet 19. maj 2027 (ansøgningsdag 13. januar). Er der intet muligt møde i kalenderen, rejses `ValueError` (409).
+- `meeting_choices(request_date, requested_day, meeting_dates)` giver de møder, koordinatoren kan vælge i trin 2: **forslaget** fra `assign_meeting_date` og de **næste 3 møder** efter det (`LATER_CHOICES`). Da alle ligger efter forslaget, overholder de også 90-dages-reglen. Systemet foreslår altså, men koordinatoren bestemmer.
 - `default_requested_day(request_date)`: uden ønsket dag 0 bruges den tidligste (anmodning + 90 dage). En ønsket dag 0 tidligere end det afvises ved oprettelsen med `ValueError` (409), og Opret sag-siden tillader ikke at vælge den.
 - `council_meetings(year)` laver årets rådsmøder: 3. onsdag i hver måned, intet i juli og et ekstra møde 1. onsdag i september (12 møder om året; 2026 og 2027 indlæses, så demoen også har passerede møder. Det første i 2027 er 20. januar).
 - `is_overdue(deadline_date, today)` er `True`, hvis fristen er passeret. Den **ændrer ikke status**. Servicelaget lægger resultatet i feltet `overdue` på sagen, så webappen kan markere en overskreden frist med rødt.
@@ -164,7 +165,8 @@ Service er "dirigenten". Hver funktion svarer til ét HTTP-kald i kontrakten.
 | POST /sager/{id}/ansoegning | `receive_application(case_id)` | Trin 3. Ansøgning eller supplement modtaget. Første gang sættes `application_date` til dags dato |
 | POST /sager/{id}/validering | `validate_application(case_id, approved)` | Trin 4. Godkend eller afvis materialet |
 | GET /raadsmoeder | `list_meetings()` | Alle rådsmøder |
-| POST /sager/{id}/raadsmoede | `assign_meeting(case_id)` | Trin 2. Tildeler rådsmødet nærmest den ønskede dag 0 (ingen request body), fristen bliver ansøgningsdagen |
+| GET /sager/{id}/raadsmoeder | `meeting_choices(case_id)` | Trin 2. Forslaget (`suggested: true`) og de næste 3 møder, som koordinatoren kan vælge |
+| POST /sager/{id}/raadsmoede | `assign_meeting(case_id, meeting_id=None)` | Trin 2. Valgfri body `{"meeting_id": 18}`. Uden den tildeles forslaget (mødet nærmest ønsket dag 0). Et møde uden for valgmulighederne giver 409. Fristen bliver ansøgningsdagen |
 | GET /sager/{id}/historik | `get_history(case_id)` | Sagens hændelser, ældste først |
 
 Hjælpefunktioner:
@@ -195,7 +197,7 @@ Hele forklaringen, inklusive hvordan dashboardet bygges, står i [power-bi.md](p
 - `app.js`:
   - `api(path, method, body)` er ét sted til alle kald. Ved fejl vises en dansk besked: 404 "findes ikke", 409 serverens egen tekst, 422 "Udfyld felterne korrekt" og "Kan ikke få kontakt til API'et", hvis serveren ikke svarer.
   - `loadCases()` henter `GET /sager`, beregner nøgletallene og tegner tabellen. Overskredne frister (feltet `overdue`) vises med rødt.
-  - I trin 2 er der kun knappen **Tildel rådsmøde**. Mødet vælges ikke i brugerfladen.
+  - I trin 2 vises en **liste med rådsmøder** (fra `GET /sager/{id}/raadsmoeder`) og knappen **Tildel rådsmøde**. Forslaget er valgt på forhånd og mærket "forslag". Passer det ikke, vælger koordinatoren et af de næste møder.
   - `showCase(id)` henter sag og historik, tegner procestrinnene med `renderSteps()` og viser **kun de knapper, som status tillader**. Har brugeren klikket på en anden sag, mens svarene var undervejs, stopper funktionen, så den gamle sag aldrig overskriver den nye.
   - `STATUS_TEXT` og `EVENT_TEXT` oversætter de engelske navne fra koden til danske tekster.
   - `textContent` bruges i stedet for `innerHTML`, så tekst fra brugeren aldrig kan køre som kode (beskyttelse mod XSS).

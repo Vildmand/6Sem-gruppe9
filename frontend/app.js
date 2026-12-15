@@ -201,8 +201,20 @@ async function showCase(caseId) {
       button("Bed om supplement", () => api(`/sager/${caseId}/validering`, "POST", { approved: false }), "secondary"));
   }
   if (c.status === "awaiting_plan") {
-    // Rådsmødet vælges ikke: API'et tildeler det første møde, sagen kan nå (90-dages-reglen).
-    actions.append(button("Tildel rådsmøde", () => api(`/sager/${caseId}/raadsmoede`, "POST"), "primary"));
+    // API'et foreslår mødet tættest på ønsket dag 0 (valgt på forhånd). Passer det ikke,
+    // kan koordinatoren vælge et af de næste møder. Listen indeholder kun møder, der overholder 90-dages-reglen.
+    const choices = await api(`/sager/${caseId}/raadsmoeder`);
+    if (selectedId !== caseId) return;
+    const select = el("select");
+    select.setAttribute("aria-label", "Vælg rådsmøde");
+    select.append(...choices.map(m => {
+      const text = `${formatDate(m.council_meeting_date)} (dag 0: ${formatDate(m.application_day)})`;
+      const option = el("option", m.suggested ? `${text} · forslag` : text);
+      option.value = m.meeting_id;
+      return option;
+    }));
+    actions.append(select, button("Tildel rådsmøde",
+      () => api(`/sager/${caseId}/raadsmoede`, "POST", { meeting_id: Number(select.value) }), "primary"));
   }
   if (!actions.children.length) actions.append(el("p", "Ingen handlinger. Sagen er klar til rådsmødet.", "hint"));
 

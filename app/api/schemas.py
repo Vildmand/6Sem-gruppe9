@@ -29,6 +29,11 @@ class CaseCreate(BaseModel):
     requested_day: date | None = None
 
 
+class MeetingChoice(BaseModel):
+    # Det rådsmøde koordinatoren vælger i trin 2. Udelades det, bruges systemets forslag.
+    meeting_id: int | None = None
+
+
 class ApplicationValidation(BaseModel):
     # Angiver, om ansøgningsmaterialet er godkendt.
     # True = godkendt, False = ikke godkendt.
@@ -75,6 +80,11 @@ class Meeting(BaseModel):
 
     # Fast ansøgningsdag (dag 0): 18 uger før rådsmødet.
     application_day: date
+
+
+class MeetingOption(Meeting):
+    # Et møde koordinatoren kan vælge. True for forslaget (tættest på ønsket dag 0).
+    suggested: bool
 
 
 class Event(BaseModel):

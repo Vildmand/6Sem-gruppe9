@@ -63,6 +63,18 @@ def assign_meeting_date(request_date, requested_day, meeting_dates):
     return min(possible, key=lambda d: abs((application_day(d) - requested_day).days))
 
 
+# Hvor mange møder efter forslaget koordinatoren kan vælge imellem, hvis forslaget ikke passer.
+LATER_CHOICES = 3
+
+
+def meeting_choices(request_date, requested_day, meeting_dates):
+    """De møder koordinatoren kan vælge i trin 2: forslaget (tættest på ønsket dag 0) først,
+    og derefter de næste møder i kalenderen. Alle ligger efter forslaget, så 90-dages-reglen holder."""
+    suggested = assign_meeting_date(request_date, requested_day, meeting_dates)
+    later = [d for d in sorted(meeting_dates) if d > suggested][:LATER_CHOICES]
+    return [suggested, *later]
+
+
 def council_meetings(year):
     """Rådsmøderne i et år: 3. onsdag i hver måned, intet i juli og et ekstra møde 1. onsdag i september."""
     def wednesday(month, number):

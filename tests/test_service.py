@@ -85,6 +85,25 @@ def test_raadsmoede_overholder_90_dages_reglen():
     assert service.assign_meeting(case_id)["meeting_id"] == JUNE_2027
 
 
+def test_koordinatoren_kan_vaelge_et_senere_moede():
+    case_id = opret()["case_id"]
+    choices = service.meeting_choices(case_id)
+    assert [m["meeting_id"] for m in choices] == [MAY_2027, JUNE_2027, 19, 20]
+    assert [m["suggested"] for m in choices] == [True, False, False, False]
+    case = service.assign_meeting(case_id, JUNE_2027)       # forslaget passer ikke, næste møde vælges
+    assert case["meeting_id"] == JUNE_2027
+    assert case["deadline"] == "2027-02-10"                   # ansøgningsdag for juni-mødet
+
+
+def test_moede_uden_for_valgmulighederne_afvises():
+    case_id = opret()["case_id"]
+    with pytest.raises(ValueError):                           # marts 2027 bryder 90-dages-reglen -> 409
+        service.assign_meeting(case_id, MARCH_2027)
+    with pytest.raises(KeyError):                             # mødet findes ikke -> 404
+        service.assign_meeting(case_id, 999)
+    assert service.get_case(case_id)["status"] == "awaiting_plan"     # intet er gemt
+
+
 def test_accepttesten():
     case_id = opret()["case_id"]
     with pytest.raises(ValueError):                       # ansøgning før processpor -> 409

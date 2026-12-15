@@ -246,6 +246,25 @@ def test_meeting_respects_90_days(client):
     assert response.json()["meeting_id"] == 18
 
 
+# Koordinatoren vælger et andet møde end forslaget: listen viser forslaget først,
+# et senere møde kan vælges, og et for tidligt møde afvises med 409.
+def test_choose_other_meeting(client):
+
+    case_id = client.post("/sager", json=CASE_DATA).json()["case_id"]
+
+    response = client.get(f"/sager/{case_id}/raadsmoeder")
+    assert response.status_code == 200
+    assert [m["meeting_id"] for m in response.json()] == [17, 18, 19, 20]
+    assert response.json()[0]["suggested"] is True
+
+    response = client.post(f"/sager/{case_id}/raadsmoede", json={"meeting_id": 15})
+    assert response.status_code == 409
+
+    response = client.post(f"/sager/{case_id}/raadsmoede", json={"meeting_id": 18})
+    assert response.status_code == 200
+    assert response.json()["meeting_id"] == 18
+
+
 def test_requested_day_within_3_months_is_rejected(client):
     response = client.post("/sager", json={**CASE_DATA, "requested_day": "2026-12-01"})
     assert response.status_code == 409

@@ -74,14 +74,33 @@ def list_meetings():
         return [repo.meeting_to_dict(m) for m in repo.list_meetings(db)]
 
 
-def assign_meeting(case_id):
-    """POST /sager/{id}/raadsmoede: trin 2, processpor. Sagen tildeles det rådsmøde, hvis ansøgningsdag
-    (18 uger før) ligger tættest på den ønskede dag 0. Fristen bliver ansøgningsdagen."""
+def _choices(db, case):
+    """Møderne koordinatoren kan vælge for sagen, forslaget først (domænereglen meeting_choices)."""
+    meetings = {m.council_meeting_date: m for m in repo.list_meetings(db)}
+    return [meetings[d] for d in timeline.meeting_choices(case.request_date, case.requested_day, meetings)]
+
+
+def meeting_choices(case_id):
+    """GET /sager/{id}/raadsmoeder: forslaget og de næste møder. Forslaget er markeret med suggested."""
+    with repo.new_session() as db:
+        choices = _choices(db, repo.get_case(db, case_id))
+        return [{**repo.meeting_to_dict(m), "suggested": i == 0} for i, m in enumerate(choices)]
+
+
+def assign_meeting(case_id, meeting_id=None):
+    """POST /sager/{id}/raadsmoede: trin 2, processpor. Uden meeting_id får sagen forslaget: det rådsmøde,
+    hvis ansøgningsdag (18 uger før) ligger tættest på den ønskede dag 0. Passer det ikke, kan koordinatoren
+    vælge et af de næste møder. Andre møder afvises (409). Fristen bliver ansøgningsdagen."""
     with repo.new_session() as db:
         case = repo.get_case(db, case_id)
-        meetings = {m.council_meeting_date: m for m in repo.list_meetings(db)}
-        chosen = timeline.assign_meeting_date(case.request_date, case.requested_day, meetings)
-        case.meeting_id = meetings[chosen].meeting_id
+        choices = _choices(db, case)
+        if meeting_id is None:
+            chosen = choices[0]
+        else:
+            chosen = repo.get_meeting(db, meeting_id)            # KeyError (404) hvis mødet ikke findes
+            if chosen not in choices:
+                raise ValueError("Rådsmødet kan ikke vælges: vælg forslaget eller et af de næste møder")
+        case.meeting_id = chosen.meeting_id
         return _change(db, case, "meeting_assigned")
 
 

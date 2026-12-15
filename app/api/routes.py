@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 
 from app import service
-from app.api.schemas import ApplicationValidation, Case, CaseCreate, Event, Meeting
+from app.api.schemas import ApplicationValidation, Case, CaseCreate, Event, Meeting, MeetingChoice, MeetingOption
 
 # Opretter en router, som samler API'ets endpoints.
 # Routeren registreres i main.py, så routing og
@@ -102,19 +102,32 @@ def validate_application(id: int, data: ApplicationValidation):
         raise HTTPException(status_code=409, detail=str(e))
 
 
-# Tildeler sagen et rådsmøde. Man vælger ikke selv mødet, så der
-# kræves kun et sags-ID og derfor ingen request body.
-@router.post("/sager/{id}/raadsmoede", response_model=Case)
-def assign_meeting(id: int):
+# De rådsmøder koordinatoren kan vælge for sagen i trin 2:
+# systemets forslag (suggested=true) og de næste møder efter det.
+@router.get("/sager/{id}/raadsmoeder", response_model=list[MeetingOption])
+def meeting_choices(id: int):
     try:
-        # Servicelaget koordinerer tildelingen, mens domænelaget
-        # finder det første rådsmøde, sagen kan nå.
-        return service.assign_meeting(case_id=id)
+        return service.meeting_choices(case_id=id)
     except KeyError as e:
-        # Sagen eksisterer ikke.
         raise HTTPException(status_code=404, detail=e.args[0])
     except ValueError as e:
-        # Tildelingen strider mod en forretningsregel.
+        # Intet møde i kalenderen, som sagen kan nå.
+        raise HTTPException(status_code=409, detail=str(e))
+
+
+# Tildeler sagen et rådsmøde. Body er valgfri: uden meeting_id bruges
+# systemets forslag, ellers det møde koordinatoren har valgt.
+@router.post("/sager/{id}/raadsmoede", response_model=Case)
+def assign_meeting(id: int, data: MeetingChoice | None = None):
+    try:
+        # Servicelaget koordinerer tildelingen, mens domænelaget
+        # afgør hvilke møder der må vælges (90-dages-reglen).
+        return service.assign_meeting(case_id=id, meeting_id=data.meeting_id if data else None)
+    except KeyError as e:
+        # Sagen eller mødet eksisterer ikke.
+        raise HTTPException(status_code=404, detail=e.args[0])
+    except ValueError as e:
+        # Mødet kan ikke vælges, eller tildelingen strider mod en anden regel.
         raise HTTPException(status_code=409, detail=str(e))
 
 
