@@ -1,10 +1,9 @@
 ﻿department,committee,cases,remaining_hours
-Kronisk,Gigtsygdomme,8,518
-Kronisk,Inflammatoriske tarmsygdomme,5,269
-Kronisk,Psoriasis,5,219
-Kronisk,Type 2-diabetes,8,414
-Kræft,Brystkræft,9,488
-Kræft,Lungekræft,8,409
-Kræft,Lymfekræft,4,162
-Kræft,Myelomatose,6,271
-Kræft,Tyk- og endetarmskræft,9,519
+Kronisk,Inflammatoriske tarmsygdomme,2,152
+Kronisk,Psoriasis,3,117
+Kronisk,Type 2-diabetes,4,213
+Kræft,Brystkræft,3,183
+Kræft,Lungekræft,2,140
+Kræft,Lymfekræft,1,75
+Kræft,Myelomatose,1,72
+Kræft,Tyk- og endetarmskræft,1,60

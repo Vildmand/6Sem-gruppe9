@@ -1,21 +1,6 @@
 ﻿employee_name,department,cases,remaining_hours,available_hours,utilization
-Brian,Kræft,6,384,180,2.133
-Mie,Kronisk,1,90,180,0.5
-Nicklas,Kræft,1,77,180,0.43
-René,Kronisk,6,305,180,1.694
-Tobias,Kræft,3,124,180,0.689
-Testperson 06,Kronisk,2,94,180,0.523
-Testperson 07,Kræft,2,108,180,0.599
-Testperson 08,Kronisk,2,62,180,0.342
-Testperson 09,Kræft,6,311,180,1.728
-Testperson 10,Kronisk,1,63,180,0.35
-Testperson 11,Kræft,6,302,180,1.68
-Testperson 12,Kronisk,6,305,180,1.693
-Testperson 13,Kræft,5,195,180,1.082
-Testperson 14,Kronisk,1,73,180,0.404
-Testperson 15,Kræft,5,302,180,1.678
-Testperson 16,Kronisk,4,255,180,1.418
-Testperson 17,Kræft,1,12,180,0.068
-Testperson 18,Kronisk,1,72,180,0.4
-Testperson 19,Kræft,1,33,180,0.183
-Testperson 20,Kronisk,2,101,180,0.562
+Brian,Kræft,6,428,180,2.379
+Mie,Kræft,1,12,180,0.065
+Nicklas,Kræft,1,90,180,0.5
+René,Kronisk,6,344,180,1.913
+Tobias,Kronisk,3,137,180,0.763

@@ -1,21 +1,6 @@
 ﻿employee_id,employee_name,department,capacity_hours
 1,Brian,Kræft,180
-2,Mie,Kronisk,180
+2,Mie,Kræft,180
 3,Nicklas,Kræft,180
 4,René,Kronisk,180
-5,Tobias,Kræft,180
-6,Testperson 06,Kronisk,180
-7,Testperson 07,Kræft,180
-8,Testperson 08,Kronisk,180
-9,Testperson 09,Kræft,180
-10,Testperson 10,Kronisk,180
-11,Testperson 11,Kræft,180
-12,Testperson 12,Kronisk,180
-13,Testperson 13,Kræft,180
-14,Testperson 14,Kronisk,180
-15,Testperson 15,Kræft,180
-16,Testperson 16,Kronisk,180
-17,Testperson 17,Kræft,180
-18,Testperson 18,Kronisk,180
-19,Testperson 19,Kræft,180
-20,Testperson 20,Kronisk,180
+5,Tobias,Kronisk,180

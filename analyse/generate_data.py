@@ -5,8 +5,8 @@
 #   cases.csv      1-6 nuværende sager pr. sagsbehandler (højst 100) med de samme felter som webappen (status, næste
 #                  aktivitet, frist, rådsmøde) plus medarbejder, afdeling, fagudvalg og tre oplysninger til ML
 #   meetings.csv   rådsmøderne
-#   employees.csv  20 testsagsbehandlere (gruppens fornavne + testpersoner) i 2 afdelinger med kapacitet
-#   history.csv    320 afsluttede sager fra de sidste 2 år med kendt timeforbrug
+#   employees.csv  5 testsagsbehandlere (gruppens fornavne) i 2 afdelinger med kapacitet
+#   history.csv    80 afsluttede sager fra de sidste 2 år med kendt timeforbrug
 #                  (træningsdata til ML og historik over afdelingernes belastning)
 import csv
 import random
@@ -47,9 +47,9 @@ COMMITTEES = {
 }
 DEPARTMENTS = list(COMMITTEES)
 
-# ---------- Medarbejdere: 10 i hver afdeling. Gruppens fornavne plus nummererede testpersoner ----------
-NAMES = ["Brian", "Mie", "Nicklas", "René", "Tobias"] + [f"Testperson {n:02d}" for n in range(6, 21)]
-employees = [{"employee_id": i + 1, "employee_name": name, "department": DEPARTMENTS[i % 2],
+# ---------- Medarbejdere: gruppens fornavne som testpersoner, 3 i Kræft og 2 i Kronisk ----------
+NAMES = {"Brian": "Kræft", "Mie": "Kræft", "Nicklas": "Kræft", "René": "Kronisk", "Tobias": "Kronisk"}
+employees = [{"employee_id": i + 1, "employee_name": name, "department": NAMES[name],
               "capacity_hours": 180}                  # 10 timer sagsarbejde om ugen i en 18-ugers periode
              for i, name in enumerate(NAMES)]
 
@@ -69,8 +69,7 @@ def hours(w):
 
 # ---------- Nuværende sager: 1-6 pr. sagsbehandler ----------
 APPLICANTS = ["Demo Pharma", "Nordic Bio", "Alfa Medical", "Beta Therapeutics", "Gamma Health"]
-MAX_CASES = 100
-assigned = [e for e in employees for _ in range(random.randint(1, 6))][:MAX_CASES]
+assigned = [e for e in employees for _ in range(random.randint(1, 6))]
 cases = []
 # Rådsmøder hvis ansøgningsdag (18 uger før) lige er passeret eller kommer snart, og møder der er i gang nu.
 UPCOMING = [m for m in meetings
@@ -112,11 +111,11 @@ for i, employee in enumerate(assigned):
         **workload(),
     })
 
-# ---------- 320 afsluttede sager fra de sidste 2 år (ML-træning og historik) ----------
+# ---------- 80 afsluttede sager fra de sidste 2 år (ML-træning og historik) ----------
 # Kræft får flere sager end Kronisk, så historikken viser et fast mønster: Kræft er oftere presset.
-DEPARTMENT_WEIGHTS = [0.6, 0.4]                  # samme rækkefølge som DEPARTMENTS
+DEPARTMENT_WEIGHTS = [0.65, 0.35]                  # samme rækkefølge som DEPARTMENTS
 history = []
-for i in range(320):
+for i in range(80):
     w = workload()
     history.append({"department": random.choices(DEPARTMENTS, DEPARTMENT_WEIGHTS)[0],
                     "finished_date": (TODAY - timedelta(days=random.randint(12, 730))).isoformat(),
