@@ -7,8 +7,8 @@ import pytest
 from app.domain import case, timeline
 
 
-def test_hele_forloebet_i_5_trin():
-    # anmodning -> rådsmøde valgt -> ansøgning -> afvist -> supplement -> godkendt
+def test_hele_forloebet_i_6_trin():
+    # anmodning -> rådsmøde valgt -> ansøgning -> afvist -> supplement -> godkendt -> vurderet
     status = case.START_STATUS
     assert status == "awaiting_plan"
     status = case.next_status(status, "meeting_assigned")
@@ -21,10 +21,14 @@ def test_hele_forloebet_i_5_trin():
     assert status == "ready_for_validation"
     status = case.next_status(status, case.validation_event(approved=True))
     assert status == "under_assessment"
+    assert case.next_status(status, case.assessment_event(approved=False)) == "awaiting_supplement"
+    status = case.next_status(status, case.assessment_event(approved=True))
+    assert status == "ready_for_meeting"
 
 
 # Alle kombinationer der IKKE står i TRANSITIONS skal give ValueError.
-ALL_EVENTS = ["meeting_assigned", "application_received", "supplement_requested", "validation_approved"]
+ALL_EVENTS = ["meeting_assigned", "application_received", "supplement_requested", "validation_approved",
+              "assessment_approved"]
 ILLEGAL = [(s, e) for s in case.STATUSES for e in ALL_EVENTS if (s, e) not in case.TRANSITIONS]
 
 
@@ -39,11 +43,17 @@ def test_ulovlige_overgange_giver_valueerror(status, event_type):
     ("awaiting_application", "Indsend ansøgning", date(2026, 9, 16)),      # ansøgningsdagen
     ("ready_for_validation", "Validér materiale", date(2027, 1, 20)),
     ("awaiting_supplement", "Indsend supplement", date(2027, 1, 20)),
-    ("under_assessment", "Forbered rådsmøde", date(2027, 1, 20)),
+    ("under_assessment", "Vurdér materiale", date(2027, 1, 20)),
+    ("ready_for_meeting", "Klar til rådsmøde", date(2027, 1, 20)),
 ])
 def test_naeste_aktivitet_og_frist(status, activity, expected_deadline):
     assert timeline.next_activity(status) == activity
     assert timeline.deadline(status, date(2027, 1, 20)) == expected_deadline
+
+
+def test_forslag_til_sagsbehandler_er_den_med_faerrest_sager():
+    assert case.suggest_caseworker({}) == "Brian"                                  # alle har 0: den første
+    assert case.suggest_caseworker({"Brian": 2, "Mie": 1, "Nicklas": 1, "René": 1}) == "Tobias"
 
 
 def test_overskredet_frist():

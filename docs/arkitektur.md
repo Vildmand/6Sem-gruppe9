@@ -64,7 +64,7 @@ Koordinatoren trykker **"Godkend materiale"** på sag 1.
 3. **Service** (`service.py`) åbner en databaseforbindelse og henter sagen med `repository.get_case(db, 1)`.
 4. Service spørger **domænet** (`case.py`): hvilken hændelse er det? `validation_event(True)` giver `"validation_approved"`.
 5. Domænet tjekker overgangen: `next_status("ready_for_validation", "validation_approved")` giver `"under_assessment"`. Er sagen i en anden status, rejses `ValueError`, og intet gemmes.
-6. Service spørger **timeline.py** om næste aktivitet ("Forbered rådsmøde") og frist (rådsmødets dato, fordi ansøgningen er modtaget).
+6. Service spørger **timeline.py** om næste aktivitet ("Vurdér materiale") og frist (rådsmødets dato, fordi ansøgningen er modtaget).
 7. **Repository** (`save_change`) gemmer sagen, én hændelse og én outbox-række og committer dem samlet.
 8. Service returnerer sagen som en dict. API'et sender den som JSON med status 200. Frontend tegner siden igen.
 9. Lidt senere henter **workeren** outbox-rækken (`fetch_pending_outbox`), kalder GetOrganized og registrerer resultatet (`record_delivery`).
@@ -77,13 +77,15 @@ Koordinatoren trykker **"Godkend materiale"** på sag 1.
 
 #### `case.py`: statusovergange
 
-Forløbet har **5 trin**: 1 Anmodning, 2 Processpor (rådsmøde tildeles), 3 Ansøgning, 4 Teknisk validering og 5 Rådsmøde.
+Forløbet har **6 trin**: 1 Anmodning, 2 Processpor (rådsmøde og sagsbehandler tildeles), 3 Ansøgning, 4 Teknisk validering, 5 Vurdering (sagsbehandleren vurderer, om materialet er tilstrækkeligt til rådsmødet) og 6 Rådsmøde.
 
-- `STATUSES` er listen over de fem statusser i forløbets rækkefølge.
+- `STATUSES` er listen over de seks statusser i forløbets rækkefølge.
 - `START_STATUS` og `START_EVENT` angiver, at en ny sag (trin 1) starter i `awaiting_plan` og får hændelsen `request_received`.
 - `TRANSITIONS` er en ordbog med alle **lovlige** overgange: `(nuværende status, hændelse) -> ny status`. Det, der ikke står her, er ulovligt.
 - `next_status(status, event_type)` slår op i ordbogen. Findes overgangen ikke, rejses `ValueError`, som API'et laver om til **409 Conflict**.
 - `validation_event(approved)` oversætter teknisk validering: `True` giver `validation_approved`, og `False` giver `supplement_requested`.
+- `assessment_event(approved)` gør det samme for vurderingen (trin 5): `True` giver `assessment_approved`, og `False` giver `supplement_requested`.
+- `CASEWORKERS` er sagsbehandlerne (gruppens navne som testpersoner). `suggest_caseworker(case_counts)` foreslår den med **færrest sager** lige nu.
 
 | Fra | Hændelse | Til |
 |---|---|---|
@@ -93,6 +95,8 @@ Forløbet har **5 trin**: 1 Anmodning, 2 Processpor (rådsmøde tildeles), 3 Ans
 | awaiting_supplement | application_received | ready_for_validation |
 | ready_for_validation | supplement_requested (trin 4) | awaiting_supplement |
 | ready_for_validation | validation_approved (trin 4) | under_assessment (trin 5) |
+| under_assessment | assessment_approved (trin 5) | ready_for_meeting (trin 6) |
+| under_assessment | supplement_requested (trin 5) | awaiting_supplement |
 
 **Hvorfor en tabel og ikke en masse `if`-sætninger?** Tabellen kan læses som kontraktens tabel. En ny regel er én ny linje, og testen kan automatisk finde alle ulovlige kombinationer.
 
@@ -164,9 +168,11 @@ Service er "dirigenten". Hver funktion svarer til ét HTTP-kald i kontrakten.
 | GET /sager/{id} | `get_case(case_id)` | Én sag |
 | POST /sager/{id}/ansoegning | `receive_application(case_id)` | Trin 3. Ansøgning eller supplement modtaget. Første gang sættes `application_date` til dags dato |
 | POST /sager/{id}/validering | `validate_application(case_id, approved)` | Trin 4. Godkend eller afvis materialet |
+| POST /sager/{id}/vurdering | `assess_application(case_id, approved)` | Trin 5. Sagsbehandleren vurderer, om materialet er tilstrækkeligt til rådsmødet (ellers supplement) |
+| GET /sagsbehandlere | `list_caseworkers()` | Hver sagsbehandler med antal sager lige nu; `suggested` = færrest sager |
 | GET /raadsmoeder | `list_meetings()` | Alle rådsmøder |
 | GET /sager/{id}/raadsmoeder | `meeting_choices(case_id)` | Trin 2. Forslaget (`suggested: true`) og de næste 3 møder, som koordinatoren kan vælge |
-| POST /sager/{id}/raadsmoede | `assign_meeting(case_id, meeting_id=None)` | Trin 2. Valgfri body `{"meeting_id": 18}`. Uden den tildeles forslaget (mødet nærmest ønsket dag 0). Et møde uden for valgmulighederne giver 409. Fristen bliver ansøgningsdagen |
+| POST /sager/{id}/raadsmoede | `assign_meeting(case_id, meeting_id=None, caseworker=None)` | Trin 2. Valgfri body `{"meeting_id": 18, "caseworker": "Mie"}`. Uden sagsbehandler vælges den med færrest sager. Uden den tildeles forslaget (mødet nærmest ønsket dag 0). Et møde uden for valgmulighederne giver 409. Fristen bliver ansøgningsdagen |
 | GET /sager/{id}/historik | `get_history(case_id)` | Sagens hændelser, ældste først |
 
 Hjælpefunktioner:
@@ -197,7 +203,9 @@ Hele forklaringen, inklusive hvordan dashboardet bygges, står i [power-bi.md](p
 - `app.js`:
   - `api(path, method, body)` er ét sted til alle kald. Ved fejl vises en dansk besked: 404 "findes ikke", 409 serverens egen tekst, 422 "Udfyld felterne korrekt" og "Kan ikke få kontakt til API'et", hvis serveren ikke svarer.
   - `loadCases()` henter `GET /sager`, beregner nøgletallene og tegner tabellen. Overskredne frister (feltet `overdue`) vises med rødt.
-  - I trin 2 vises en **liste med rådsmøder** (fra `GET /sager/{id}/raadsmoeder`) og knappen **Tildel rådsmøde**. Forslaget er valgt på forhånd og mærket "forslag". Passer det ikke, vælger koordinatoren et af de næste møder.
+  - I trin 2 vises en **liste med rådsmødedatoer** (fra `GET /sager/{id}/raadsmoeder`), en **liste med sagsbehandlere** med antal sager (fra `GET /sagsbehandlere`) og knappen **Tildel rådsmøde**. Forslagene (mødet nærmest ønsket dag 0 og sagsbehandleren med færrest sager) er valgt på forhånd. Passer de ikke, vælger koordinatoren noget andet.
+  - I trin 5 er der knapperne **Tilstrækkeligt til rådsmødet** og **Bed om supplement**.
+  - Tabellen og sagsdetaljerne viser sagsbehandleren.
   - `showCase(id)` henter sag og historik, tegner procestrinnene med `renderSteps()` og viser **kun de knapper, som status tillader**. Har brugeren klikket på en anden sag, mens svarene var undervejs, stopper funktionen, så den gamle sag aldrig overskriver den nye.
   - `STATUS_TEXT` og `EVENT_TEXT` oversætter de engelske navne fra koden til danske tekster.
   - `textContent` bruges i stedet for `innerHTML`, så tekst fra brugeren aldrig kan køre som kode (beskyttelse mod XSS).
@@ -239,7 +247,8 @@ Hver test i `test_service.py` får sin egen midlertidige SQLite-fil (pytests `tm
 | 4 | Valider med approved=false | `awaiting_supplement` |
 | 4 | Valider med approved=true direkte | 409, intet ændres |
 | 3-4 | Registrér supplement og valider med approved=true | `under_assessment` (trin 5) |
-| - | Hent historik | 6 hændelser |
+| 5 | Vurdér materialet tilstrækkeligt | `ready_for_meeting` (trin 6) |
+| - | Hent historik | 7 hændelser |
 | - | Én leveringsfejl og ét vellykket forsøg | 2 forsøg, `sent`, én journalreference |
 
 Ligger det møde, der er tættest på den ønskede dag 0, under 90 dage efter anmodningen, tildeles det næste møde (`test_raadsmoede_overholder_90_dages_reglen`). En sag med anmodning 1. august 2026 og ønsket dag 0 10. november 2026 får møde 15 (17. marts 2027, ansøgningsdag 11. november 2026) og `overdue = true`, fordi ansøgningen ikke er kommet (`test_passeret_ansoegningsdag_giver_overskredet_frist`).
@@ -323,3 +332,7 @@ docker compose exec db psql -U medicinraadet -c "select * from outbox;"
 **Hvad sker der, hvis to koordinatorer ændrer samme sag samtidig?** Det håndterer MVP'en ikke. Begge kan læse samme status, før den ene gemmer. I produktion ville man låse rækken (`SELECT ... FOR UPDATE`). Vi har valgt det fra for at holde koden enkel, da demoen kun har én bruger.
 
 **Hvad mangler før produktion?** Rækkelåsning ved samtidige ændringer, rigtige integrationer til ansøgerportalen og GetOrganized, login og roller, fulde 18-ugers frister med helligdage og clock-stop, medarbejder og timeregistrering på sagerne, så Power BI kan bruge rigtige data og automatisk udrulning.
+
+### Demosager
+
+Med `DEMO_DATA=1` (sat i `compose.yaml`) kalder `main.py` ved opstart `service.seed_demo_cases()`, som opretter **6 demosager** (EMS101-EMS106) fordelt på de 5 sagsbehandlere og på forskellige trin. Brian har 2, de andre 1, så man kan se, hvem der har flest. Sagerne oprettes kun, hvis de ikke findes i forvejen. Testene sætter ikke `DEMO_DATA` og starter derfor med en tom database. Den nye kolonne `caseworker` kræver en ny database: `docker compose down -v`.

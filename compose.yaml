@@ -19,6 +19,7 @@ services:
     build: .
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-medicinraadet}:${POSTGRES_PASSWORD:-medicinraadet}@db:5432/medicinraadet
+      DEMO_DATA: "1"                    # 6 demosager fordelt på sagsbehandlerne ved opstart
     ports: ["127.0.0.1:8000:8000"]
     restart: unless-stopped             # starter igen, hvis processen fejler
     depends_on:

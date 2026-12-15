@@ -13,7 +13,8 @@ NEXT_ACTIVITY = {
     "awaiting_application": "Indsend ansøgning",
     "ready_for_validation": "Validér materiale",
     "awaiting_supplement": "Indsend supplement",
-    "under_assessment": "Forbered rådsmøde",
+    "under_assessment": "Vurdér materiale",
+    "ready_for_meeting": "Klar til rådsmøde",
 }
 
 

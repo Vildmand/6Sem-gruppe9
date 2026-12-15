@@ -30,8 +30,10 @@ class CaseCreate(BaseModel):
 
 
 class MeetingChoice(BaseModel):
-    # Det rådsmøde koordinatoren vælger i trin 2. Udelades det, bruges systemets forslag.
+    # Det rådsmøde og den sagsbehandler koordinatoren vælger i trin 2.
+    # Udelades de, bruges systemets forslag.
     meeting_id: int | None = None
+    caseworker: str | None = None
 
 
 class ApplicationValidation(BaseModel):
@@ -68,6 +70,9 @@ class Case(BaseModel):
     # blevet tilknyttet et rådsmøde.
     meeting_id: int | None
 
+    # Sagsbehandleren, None indtil trin 2.
+    caseworker: str | None
+
     # True hvis fristen er passeret (domænereglen timeline.is_overdue).
     # Ændrer ikke status, det er kun en markering til koordinatoren.
     overdue: bool
@@ -84,6 +89,13 @@ class Meeting(BaseModel):
 
 class MeetingOption(Meeting):
     # Et møde koordinatoren kan vælge. True for forslaget (tættest på ønsket dag 0).
+    suggested: bool
+
+
+class Caseworker(BaseModel):
+    # En sagsbehandler med antal sager lige nu. suggested = færrest sager.
+    name: str
+    cases: int
     suggested: bool
 
 

@@ -32,6 +32,7 @@ STATUS_TEXT = {
     "ready_for_validation": "Klar til validering",
     "awaiting_supplement": "Afventer supplement",
     "under_assessment": "Under vurdering",
+    "ready_for_meeting": "Klar til rådsmøde",
 }
 
 # ---------- Rådsmøder: samme kalender som webappen (2026 og 2027) ----------

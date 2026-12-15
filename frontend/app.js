@@ -9,6 +9,7 @@ const STATUS_TEXT = {
   ready_for_validation: "Klar til validering",
   awaiting_supplement: "Afventer supplement",
   under_assessment: "Under vurdering",
+  ready_for_meeting: "Klar til rådsmøde",
 };
 
 // Danske tekster for hændelserne i historikken.
@@ -17,15 +18,16 @@ const EVENT_TEXT = {
   application_received: "Ansøgning modtaget",
   supplement_requested: "Supplement anmodet",
   validation_approved: "Materiale godkendt",
-  meeting_assigned: "Rådsmøde tildelt (processpor)",
+  meeting_assigned: "Rådsmøde og sagsbehandler tildelt (processpor)",
+  assessment_approved: "Materialet vurderet tilstrækkeligt",
 };
 
-// De fem trin i forløbet. Tallet er det trin, sagen er nået til (0 = trin 1).
+// De seks trin i forløbet. Tallet er det trin, sagen er nået til (0 = trin 1).
 // Afventer supplement er en sløjfe tilbage til trin 3 (Ansøgning).
-const STEPS = ["Anmodning", "Processpor", "Ansøgning", "Teknisk validering", "Rådsmøde"];
+const STEPS = ["Anmodning", "Processpor", "Ansøgning", "Teknisk validering", "Vurdering", "Rådsmøde"];
 const STEP_OF = {
   awaiting_plan: 1, awaiting_application: 2, awaiting_supplement: 2,
-  ready_for_validation: 3, under_assessment: 4,
+  ready_for_validation: 3, under_assessment: 4, ready_for_meeting: 5,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -93,6 +95,19 @@ function el(tag, text, className) {
   return node;
 }
 
+// En <select> ud fra [værdi, tekst, valgt på forhånd]-par.
+function dropdown(label, items) {
+  const select = el("select");
+  select.setAttribute("aria-label", label);
+  select.append(...items.map(([value, text, selected]) => {
+    const option = el("option", text);
+    option.value = value;
+    option.selected = selected;
+    return option;
+  }));
+  return select;
+}
+
 function statusPill(status) {
   return el("span", STATUS_TEXT[status], `pill ${status}`);
 }
@@ -138,7 +153,7 @@ function renderTable() {
     ref.append(el("strong", c.reference), el("small", c.applicant));
     const status = el("td");
     status.append(statusPill(c.status));
-    tr.append(ref, el("td", c.medicine), status, el("td", c.next_activity),
+    tr.append(ref, el("td", c.medicine), status, el("td", c.caseworker ?? "–"), el("td", c.next_activity),
               el("td", deadlineText(c), c.overdue ? "overdue" : ""));
     if (c.case_id === selectedId) tr.className = "selected";
     tr.onclick = () => showCase(c.case_id);
@@ -187,6 +202,7 @@ async function showCase(caseId) {
   const kind = c.status === "awaiting_application" ? "Ansøgningsdag" : "Rådsmøde";
   $("fact-meeting").textContent = c.meeting_id ? `${kind} ${deadlineText(c)}` : "Rådsmøde tildeles i trin 2";
   $("fact-meeting").className = c.overdue ? "overdue" : "";
+  $("fact-caseworker").textContent = c.caseworker ?? "Tildeles i trin 2";
 
   // Kun de handlinger som den aktuelle status tillader.
   const actions = $("actions");
@@ -200,21 +216,22 @@ async function showCase(caseId) {
       button("Godkend materiale", () => api(`/sager/${caseId}/validering`, "POST", { approved: true }), "primary"),
       button("Bed om supplement", () => api(`/sager/${caseId}/validering`, "POST", { approved: false }), "secondary"));
   }
+  if (c.status === "under_assessment") {
+    // Trin 5: sagsbehandleren vurderer, om materialet er tilstrækkeligt til rådsmødet.
+    actions.append(
+      button("Tilstrækkeligt til rådsmødet", () => api(`/sager/${caseId}/vurdering`, "POST", { approved: true }), "primary"),
+      button("Bed om supplement", () => api(`/sager/${caseId}/vurdering`, "POST", { approved: false }), "secondary"));
+  }
   if (c.status === "awaiting_plan") {
-    // API'et foreslår mødet tættest på ønsket dag 0 (valgt på forhånd). Passer det ikke,
-    // kan koordinatoren vælge et af de næste møder. Listen indeholder kun møder, der overholder 90-dages-reglen.
-    const choices = await api(`/sager/${caseId}/raadsmoeder`);
+    // API'et foreslår mødet tættest på ønsket dag 0 og sagsbehandleren med færrest sager (valgt på forhånd).
+    // Passer det ikke, kan koordinatoren vælge et af de næste møder eller en anden sagsbehandler.
+    // Mødelisten indeholder kun møder, der overholder 90-dages-reglen.
+    const [meetings, workers] = await Promise.all([api(`/sager/${caseId}/raadsmoeder`), api("/sagsbehandlere")]);
     if (selectedId !== caseId) return;
-    const select = el("select");
-    select.setAttribute("aria-label", "Vælg rådsmøde");
-    select.append(...choices.map(m => {
-      const text = `${formatDate(m.council_meeting_date)} (dag 0: ${formatDate(m.application_day)})`;
-      const option = el("option", m.suggested ? `${text} · forslag` : text);
-      option.value = m.meeting_id;
-      return option;
-    }));
-    actions.append(select, button("Tildel rådsmøde",
-      () => api(`/sager/${caseId}/raadsmoede`, "POST", { meeting_id: Number(select.value) }), "primary"));
+    const meeting = dropdown("Vælg rådsmøde", meetings.map(m => [m.meeting_id, formatDate(m.council_meeting_date), m.suggested]));
+    const worker = dropdown("Vælg sagsbehandler", workers.map(w => [w.name, `${w.name} (${w.cases} sager)`, w.suggested]));
+    actions.append(meeting, worker, button("Tildel rådsmøde", () => api(`/sager/${caseId}/raadsmoede`, "POST",
+      { meeting_id: Number(meeting.value), caseworker: worker.value }), "primary"));
   }
   if (!actions.children.length) actions.append(el("p", "Ingen handlinger. Sagen er klar til rådsmødet.", "hint"));
 

@@ -44,7 +44,7 @@
         <input id="search" type="search" placeholder="Søg reference, ansøger eller lægemiddel" aria-label="Søg i sager">
       </div>
       <table>
-        <thead><tr><th>Reference</th><th>Lægemiddel</th><th>Status</th><th>Næste aktivitet</th><th>Frist</th></tr></thead>
+        <thead><tr><th>Reference</th><th>Lægemiddel</th><th>Status</th><th>Sagsbehandler</th><th>Næste aktivitet</th><th>Frist</th></tr></thead>
         <tbody id="case-rows"></tbody>
       </table>
       <p id="empty" class="empty" hidden></p>
@@ -68,6 +68,7 @@
         <div><span>Næste aktivitet</span><strong id="fact-next"></strong></div>
         <div><span>Anmodning · ønsket dag 0</span><strong id="fact-request"></strong></div>
         <div><span>Frist</span><strong id="fact-meeting"></strong></div>
+        <div><span>Sagsbehandler</span><strong id="fact-caseworker"></strong></div>
       </div>
 
       <!-- Kun de knapper som sagens status tillader -->

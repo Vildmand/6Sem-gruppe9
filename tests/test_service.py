@@ -35,7 +35,7 @@ def test_opret_og_hent_sag():
     assert case == {"case_id": case["case_id"], "reference": "EMS001", "applicant": "Demo Pharma",
                     "medicine": "Test A", "request_date": "2026-10-15", "requested_day": "2027-01-15",
                     "application_date": None, "status": "awaiting_plan", "next_activity": "Tildel rådsmøde",
-                    "deadline": None, "meeting_id": None, "overdue": False}
+                    "deadline": None, "meeting_id": None, "caseworker": None, "overdue": False}
     assert service.get_case(case["case_id"]) == case
 
 
@@ -104,6 +104,33 @@ def test_moede_uden_for_valgmulighederne_afvises():
     assert service.get_case(case_id)["status"] == "awaiting_plan"     # intet er gemt
 
 
+def test_sagsbehandler_vaelges_sammen_med_raadsmoedet():
+    first = service.create_case("EMS001", "Demo Pharma", "Test A", date(2026, 10, 15), date(2027, 1, 15))
+    second = service.create_case("EMS002", "Demo Pharma", "Test B", date(2026, 10, 15), date(2027, 1, 15))
+    assert service.assign_meeting(first["case_id"], caseworker="Mie")["caseworker"] == "Mie"
+    workers = service.list_caseworkers()
+    assert {"name": "Mie", "cases": 1, "suggested": False} in workers
+    assert {"name": "Brian", "cases": 0, "suggested": True} in workers       # færrest sager
+    assert service.assign_meeting(second["case_id"])["caseworker"] == "Brian"   # uden navn: forslaget
+
+
+def test_ukendt_sagsbehandler_afvises():
+    case_id = opret()["case_id"]
+    with pytest.raises(ValueError):
+        service.assign_meeting(case_id, caseworker="Ukendt")
+    assert service.get_case(case_id)["status"] == "awaiting_plan"
+
+
+def test_demosager_fordeles_paa_de_5_sagsbehandlere():
+    service.seed_demo_cases()
+    service.seed_demo_cases()                                 # kører kun én gang
+    cases = service.list_cases()
+    assert len(cases) == 6
+    assert [w["cases"] for w in service.list_caseworkers()] == [2, 1, 1, 1, 1]   # Brian har flest
+    assert {c["status"] for c in cases} == {"awaiting_application", "ready_for_validation",
+                                            "awaiting_supplement", "under_assessment", "ready_for_meeting"}
+
+
 def test_accepttesten():
     case_id = opret()["case_id"]
     with pytest.raises(ValueError):                       # ansøgning før processpor -> 409
@@ -122,21 +149,24 @@ def test_accepttesten():
     service.receive_application(case_id)
     case = service.validate_application(case_id, True)
     assert case["status"] == "under_assessment"
-    assert case["next_activity"] == "Forbered rådsmøde"
+    assert case["next_activity"] == "Vurdér materiale"
+    case = service.assess_application(case_id, True)      # trin 5: tilstrækkeligt til rådsmødet
+    assert case["status"] == "ready_for_meeting"
+    assert case["deadline"] == "2027-05-19"
 
     history = service.get_history(case_id)
     assert [e["event_type"] for e in history] == [
         "request_received", "meeting_assigned", "application_received", "supplement_requested",
-        "application_received", "validation_approved"]
+        "application_received", "validation_approved", "assessment_approved"]
 
     # Worker-delen: én fejl og et vellykket genforsøg på samme hændelse.
     pending = repo.fetch_pending_outbox()
-    assert len(pending) == 6
+    assert len(pending) == 7
     first = pending[0]["event_id"]
     repo.record_delivery(first)                           # fejl
     result = repo.record_delivery(first, "GO-1")          # succes
     assert result == {"event_id": first, "delivery_status": "sent", "attempts": 2, "journal_reference": "GO-1"}
-    assert service.get_case(case_id)["status"] == "under_assessment"   # levering ændrer ikke sagen
+    assert service.get_case(case_id)["status"] == "ready_for_meeting"  # levering ændrer ikke sagen
 
 
 def test_tre_fejl_giver_failed():

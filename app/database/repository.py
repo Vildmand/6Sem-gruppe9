@@ -2,7 +2,7 @@
 # service.py og worker.py kalder funktionerne her i stedet for at skrive SQL selv.
 import os
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -59,6 +59,12 @@ def reference_exists(db, reference):
 
 def list_cases(db):
     return db.query(Case).order_by(Case.case_id).all()
+
+
+def caseworker_counts(db):
+    """Antal sager pr. sagsbehandler, fx {"Brian": 2, "Mie": 1}. Sager uden sagsbehandler tælles ikke."""
+    rows = db.query(Case.caseworker, func.count()).filter(Case.caseworker.isnot(None)).group_by(Case.caseworker)
+    return dict(rows.all())
 
 
 def list_meetings(db):
@@ -140,7 +146,7 @@ def case_to_dict(case):
             "requested_day": _iso(case.requested_day),
             "application_date": _iso(case.application_date),
             "status": case.status, "next_activity": case.next_activity,
-            "deadline": _iso(case.deadline), "meeting_id": case.meeting_id}
+            "deadline": _iso(case.deadline), "meeting_id": case.meeting_id, "caseworker": case.caseworker}
 
 
 def meeting_to_dict(meeting):

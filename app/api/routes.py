@@ -1,7 +1,16 @@
 from fastapi import APIRouter, HTTPException
 
 from app import service
-from app.api.schemas import ApplicationValidation, Case, CaseCreate, Event, Meeting, MeetingChoice, MeetingOption
+from app.api.schemas import (
+    ApplicationValidation,
+    Case,
+    CaseCreate,
+    Caseworker,
+    Event,
+    Meeting,
+    MeetingChoice,
+    MeetingOption,
+)
 
 # Opretter en router, som samler API'ets endpoints.
 # Routeren registreres i main.py, så routing og
@@ -102,6 +111,25 @@ def validate_application(id: int, data: ApplicationValidation):
         raise HTTPException(status_code=409, detail=str(e))
 
 
+# Sagsbehandlerne med antal sager lige nu, så koordinatoren kan se hvem der har flest.
+@router.get("/sagsbehandlere", response_model=list[Caseworker])
+def list_caseworkers():
+    return service.list_caseworkers()
+
+
+# Trin 5: sagsbehandleren vurderer, om materialet er tilstrækkeligt til rådsmødet.
+# Samme body som teknisk validering: approved = true/false.
+@router.post("/sager/{id}/vurdering", response_model=Case)
+def assess_application(id: int, data: ApplicationValidation):
+    try:
+        return service.assess_application(case_id=id, approved=data.approved)
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=e.args[0])
+    except ValueError as e:
+        # Sagen er ikke i trin 5.
+        raise HTTPException(status_code=409, detail=str(e))
+
+
 # De rådsmøder koordinatoren kan vælge for sagen i trin 2:
 # systemets forslag (suggested=true) og de næste møder efter det.
 @router.get("/sager/{id}/raadsmoeder", response_model=list[MeetingOption])
@@ -122,7 +150,8 @@ def assign_meeting(id: int, data: MeetingChoice | None = None):
     try:
         # Servicelaget koordinerer tildelingen, mens domænelaget
         # afgør hvilke møder der må vælges (90-dages-reglen).
-        return service.assign_meeting(case_id=id, meeting_id=data.meeting_id if data else None)
+        data = data or MeetingChoice()
+        return service.assign_meeting(case_id=id, meeting_id=data.meeting_id, caseworker=data.caseworker)
     except KeyError as e:
         # Sagen eller mødet eksisterer ikke.
         raise HTTPException(status_code=404, detail=e.args[0])

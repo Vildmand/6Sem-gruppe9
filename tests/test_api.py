@@ -152,6 +152,11 @@ def test_case_workflow(client):
     assert response.status_code == 200
     assert response.json()["status"] == "under_assessment"
 
+    # Trin 5: sagsbehandleren vurderer materialet tilstrækkeligt. Sagen er klar til rådsmødet (trin 6).
+    response = client.post(f"/sager/{case_id}/vurdering", json={"approved": True})
+    assert response.status_code == 200
+    assert response.json()["status"] == "ready_for_meeting"
+
     # Kontrollerer sagens historik.
     response = client.get(f"/sager/{case_id}/historik")
     assert response.status_code == 200
@@ -159,14 +164,15 @@ def test_case_workflow(client):
     events = response.json()
 
     # Verificerer antal og rækkefølge af hændelser.
-    assert len(events) == 6
+    assert len(events) == 7
     assert [event["event_type"] for event in events] == [
         "request_received",
         "meeting_assigned",
         "application_received",
         "supplement_requested",
         "application_received",
-        "validation_approved"
+        "validation_approved",
+        "assessment_approved"
     ]
 
 
@@ -260,9 +266,22 @@ def test_choose_other_meeting(client):
     response = client.post(f"/sager/{case_id}/raadsmoede", json={"meeting_id": 15})
     assert response.status_code == 409
 
-    response = client.post(f"/sager/{case_id}/raadsmoede", json={"meeting_id": 18})
+    response = client.post(f"/sager/{case_id}/raadsmoede", json={"meeting_id": 18, "caseworker": "René"})
     assert response.status_code == 200
     assert response.json()["meeting_id"] == 18
+    assert response.json()["caseworker"] == "René"
+
+    # Sagsbehandlerlisten viser antal sager pr. person.
+    response = client.get("/sagsbehandlere")
+    assert {"name": "René", "cases": 1, "suggested": False} in response.json()
+
+
+# Vurdering (trin 5) er kun tilladt, når den tekniske validering er godkendt.
+def test_assessment_before_validation_is_rejected(client):
+
+    case_id = client.post("/sager", json=CASE_DATA).json()["case_id"]
+    response = client.post(f"/sager/{case_id}/vurdering", json={"approved": True})
+    assert response.status_code == 409
 
 
 def test_requested_day_within_3_months_is_rejected(client):

@@ -35,6 +35,7 @@ class Case(Base):
     next_activity = Column(String, nullable=False)
     deadline = Column(Date, nullable=True)
     meeting_id = Column(Integer, ForeignKey("meetings.meeting_id"), nullable=True)
+    caseworker = Column(String, nullable=True)                # sagsbehandler, tildeles i trin 2
 
 
 class Event(Base):

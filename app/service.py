@@ -87,12 +87,25 @@ def meeting_choices(case_id):
         return [{**repo.meeting_to_dict(m), "suggested": i == 0} for i, m in enumerate(choices)]
 
 
-def assign_meeting(case_id, meeting_id=None):
+def list_caseworkers():
+    """GET /sagsbehandlere: hver sagsbehandler med antal sager lige nu. suggested = færrest sager."""
+    with repo.new_session() as db:
+        counts = repo.caseworker_counts(db)
+    suggested = rules.suggest_caseworker(counts)
+    return [{"name": n, "cases": counts.get(n, 0), "suggested": n == suggested} for n in rules.CASEWORKERS]
+
+
+def assign_meeting(case_id, meeting_id=None, caseworker=None):
     """POST /sager/{id}/raadsmoede: trin 2, processpor. Uden meeting_id får sagen forslaget: det rådsmøde,
     hvis ansøgningsdag (18 uger før) ligger tættest på den ønskede dag 0. Passer det ikke, kan koordinatoren
-    vælge et af de næste møder. Andre møder afvises (409). Fristen bliver ansøgningsdagen."""
+    vælge et af de næste møder. Andre møder afvises (409). Fristen bliver ansøgningsdagen.
+    Sagsbehandleren vælges samtidig. Uden navn får sagen den med færrest sager."""
     with repo.new_session() as db:
         case = repo.get_case(db, case_id)
+        if caseworker is None:
+            caseworker = rules.suggest_caseworker(repo.caseworker_counts(db))
+        if caseworker not in rules.CASEWORKERS:
+            raise ValueError("Ukendt sagsbehandler")
         choices = _choices(db, case)
         if meeting_id is None:
             chosen = choices[0]
@@ -101,6 +114,7 @@ def assign_meeting(case_id, meeting_id=None):
             if chosen not in choices:
                 raise ValueError("Rådsmødet kan ikke vælges: vælg forslaget eller et af de næste møder")
         case.meeting_id = chosen.meeting_id
+        case.caseworker = caseworker
         return _change(db, case, "meeting_assigned")
 
 
@@ -118,6 +132,35 @@ def validate_application(case_id, approved):
     """POST /sager/{id}/validering: trin 4, teknisk validering, godkendt eller afvist."""
     with repo.new_session() as db:
         return _change(db, repo.get_case(db, case_id), rules.validation_event(approved))
+
+
+def assess_application(case_id, approved):
+    """POST /sager/{id}/vurdering: trin 5, sagsbehandleren vurderer om materialet er tilstrækkeligt
+    til rådsmødet. Ja giver klar til rådsmøde, nej giver et nyt supplement."""
+    with repo.new_session() as db:
+        return _change(db, repo.get_case(db, case_id), rules.assessment_event(approved))
+
+
+def seed_demo_cases():
+    """6 demosager ved opstart, fordelt på de 5 sagsbehandlere og på forskellige trin, så man kan se
+    hvem der har flest sager. Kører kun hvis demosagerne ikke allerede findes (DEMO_DATA=1 i compose.yaml)."""
+    with repo.new_session() as db:
+        if repo.reference_exists(db, "EMS101"):
+            return
+    # (reference, lægemiddel, sagsbehandler, hvor langt sagen er nået)
+    demo = [("EMS101", "Test D", "Brian", 0), ("EMS102", "Test E", "Mie", 1), ("EMS103", "Test F", "Nicklas", 2),
+            ("EMS104", "Test G", "René", 3), ("EMS105", "Test H", "Tobias", 4), ("EMS106", "Test I", "Brian", 1)]
+    for reference, medicine, caseworker, progress in demo:
+        case_id = create_case(reference, "Demo Pharma", medicine, date(2026, 10, 15), date(2027, 1, 15))["case_id"]
+        assign_meeting(case_id, caseworker=caseworker)                  # trin 2: afventer ansøgning
+        if progress >= 1:
+            receive_application(case_id)                                 # trin 3: klar til validering
+        if progress == 2:
+            validate_application(case_id, False)                         # afventer supplement
+        if progress >= 3:
+            validate_application(case_id, True)                          # trin 5: under vurdering
+        if progress == 4:
+            assess_application(case_id, True)                            # trin 6: klar til rådsmøde
 
 
 def get_history(case_id):
