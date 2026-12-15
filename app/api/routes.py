@@ -6,6 +6,7 @@ from app.api.schemas import (
     Case,
     CaseCreate,
     Caseworker,
+    Estimate,
     Event,
     Meeting,
     MeetingChoice,
@@ -158,6 +159,15 @@ def assign_meeting(id: int, data: MeetingChoice | None = None):
     except ValueError as e:
         # Mødet kan ikke vælges, eller tildelingen strider mod en anden regel.
         raise HTTPException(status_code=409, detail=str(e))
+
+
+# ML-modellens estimat af sagens ressourcebehov (domain service i app/domain/estimation.py).
+@router.get("/sager/{id}/estimat", response_model=Estimate)
+def estimate_case(id: int):
+    try:
+        return service.estimate_case(case_id=id)
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=e.args[0])
 
 
 # ---------- Historik og sporbarhed ----------

@@ -3,6 +3,7 @@
 # forudsiger timerne for de nuværende sager i cases.csv. Power BI lægger dem sammen pr. person og afdeling.
 # Kør fra projektets rod (efter generate_data.py): python analyse/train_model.py
 import csv
+import json
 from pathlib import Path
 
 from sklearn.linear_model import LinearRegression
@@ -52,3 +53,13 @@ with open(FOLDER / "forecast.csv", "w", newline="", encoding="utf-8-sig") as f:
     for case in open_cases:
         writer.writerow([case["case_id"], round(model.predict([features(case)])[0])])
 print(f"Forudsigelser gemt i {FOLDER / 'forecast.csv'}")
+
+# 5. Gem modellen til applikationen (ResourceEstimationService i app/domain/estimation.py).
+#    share = andelen af afsluttede sager med forholdet, bruges når oplysningen endnu ikke kendes.
+MODEL_FILE = Path(__file__).parent.parent / "app" / "domain" / "estimation_model.json"
+saved = {"intercept": round(float(model.intercept_), 2),
+         "coefficients": {n: round(float(c), 2) for n, c in zip(FEATURES, model.coef_)},
+         "share": {n: round(sum(row[i] for row in X) / len(X), 2) for i, n in enumerate(FEATURES)},
+         "mae_hours": round(error, 1), "trained_cases": len(finished)}
+MODEL_FILE.write_text(json.dumps(saved, indent=2) + "\n", encoding="utf-8")
+print(f"Model gemt i {MODEL_FILE}")

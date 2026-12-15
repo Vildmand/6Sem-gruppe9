@@ -28,7 +28,7 @@ ruff check .
 pytest -v
 ```
 
-ML-scriptene til Power BI kræver desuden `pip install -r analyse/requirements.txt` (se [docs/power-bi.md](docs/power-bi.md)).
+ML-modellen bruges også i appen: `ResourceEstimationService` (`app/domain/estimation.py`) estimerer timer pr. sag (`GET /sager/{id}/estimat`), og sagsbehandleren med færrest resterende estimerede timer foreslås i trin 2. Efter ny træning (`python analyse/train_model.py`) opdateres `app/domain/estimation_model.json`. ML-scriptene til Power BI kræver desuden `pip install -r analyse/requirements.txt` (se [docs/power-bi.md](docs/power-bi.md)).
 
 ## Dokumentation
 

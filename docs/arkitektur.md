@@ -85,7 +85,8 @@ Forløbet har **6 trin**: 1 Anmodning, 2 Processpor (rådsmøde og sagsbehandler
 - `next_status(status, event_type)` slår op i ordbogen. Findes overgangen ikke, rejses `ValueError`, som API'et laver om til **409 Conflict**.
 - `validation_event(approved)` oversætter teknisk validering: `True` giver `validation_approved`, og `False` giver `supplement_requested`.
 - `assessment_event(approved)` gør det samme for vurderingen (trin 5): `True` giver `assessment_approved`, og `False` giver `supplement_requested`.
-- `CASEWORKERS` er sagsbehandlerne (gruppens navne som testpersoner). `suggest_caseworker(case_counts)` foreslår den med **færrest sager** lige nu.
+- `CASEWORKERS` er sagsbehandlerne (gruppens navne som testpersoner). `suggest_caseworker(load)` foreslår den med **lavest belastning**, dvs. færrest resterende estimerede timer fra ML-modellen.
+- `estimation.py` er **ResourceEstimationService** (domain service): beregner sagens timer ud fra ML-modellens koefficienter i `estimation_model.json` (antal suppleringer, sundhedsøkonomisk model, andet fagudvalgsmøde). Ukendte oplysninger erstattes af deres andel i træningsdata, og estimatet markeres som foreløbigt. `remaining()` giver den del, der er tilbage i sagens status.
 
 | Fra | Hændelse | Til |
 |---|---|---|
@@ -169,10 +170,11 @@ Service er "dirigenten". Hver funktion svarer til ét HTTP-kald i kontrakten.
 | POST /sager/{id}/ansoegning | `receive_application(case_id)` | Trin 3. Ansøgning eller supplement modtaget. Første gang sættes `application_date` til dags dato |
 | POST /sager/{id}/validering | `validate_application(case_id, approved)` | Trin 4. Godkend eller afvis materialet |
 | POST /sager/{id}/vurdering | `assess_application(case_id, approved)` | Trin 5. Sagsbehandleren vurderer, om materialet er tilstrækkeligt til rådsmødet (ellers supplement) |
-| GET /sagsbehandlere | `list_caseworkers()` | Hver sagsbehandler med antal sager lige nu; `suggested` = færrest sager |
+| GET /sagsbehandlere | `list_caseworkers()` | Hver sagsbehandler med antal sager og resterende estimerede timer; `suggested` = færrest timer |
+| GET /sager/{id}/estimat | `estimate_case(case_id)` | ML-estimatet for sagen: suppleringer, estimerede timer, resterende timer og `preliminary` |
 | GET /raadsmoeder | `list_meetings()` | Alle rådsmøder |
 | GET /sager/{id}/raadsmoeder | `meeting_choices(case_id)` | Trin 2. Forslaget (`suggested: true`) og de næste 3 møder, som koordinatoren kan vælge |
-| POST /sager/{id}/raadsmoede | `assign_meeting(case_id, meeting_id=None, caseworker=None)` | Trin 2. Valgfri body `{"meeting_id": 18, "caseworker": "Mie"}`. Uden sagsbehandler vælges den med færrest sager. Uden den tildeles forslaget (mødet nærmest ønsket dag 0). Et møde uden for valgmulighederne giver 409. Fristen bliver ansøgningsdagen |
+| POST /sager/{id}/raadsmoede | `assign_meeting(case_id, meeting_id=None, caseworker=None)` | Trin 2. Valgfri body `{"meeting_id": 18, "caseworker": "Mie"}`. Uden sagsbehandler vælges den med færrest resterende estimerede timer. Uden den tildeles forslaget (mødet nærmest ønsket dag 0). Et møde uden for valgmulighederne giver 409. Fristen bliver ansøgningsdagen |
 | GET /sager/{id}/historik | `get_history(case_id)` | Sagens hændelser, ældste først |
 
 Hjælpefunktioner:
@@ -187,7 +189,7 @@ Hjælpefunktioner:
 ML'en forudsiger **ressourcebehov**: hvor mange timer hver åben sag vil kræve. `capacity.py` lægger timerne sammen pr. person og sammenligner med de timer, der er til rådighed (belastning i %).
 
 - `generate_data.py` laver 5 testsagsbehandlere (gruppens fornavne) med 1-6 fake sager hver, fordelt på afdelingerne Kræft og Kronisk med 5 fagudvalg hver. Afsluttede sager har kendt timeforbrug (`actual_hours`), åbne sager har ikke.
-- `train_model.py` træner en **lineær regression** på de afsluttede sager med tre features (`supplements`, `health_economic_model`, `expert_committee_meeting_2`). Den udskriver den gennemsnitlige fejl (MAE, ca. 5 timer) og hvor mange timer hver feature koster. Til sidst skriver den `forecast.csv` med forventede timer for de åbne sager.
+- `train_model.py` træner en **lineær regression** på de afsluttede sager med tre features (`supplements`, `health_economic_model`, `expert_committee_meeting_2`). Den udskriver den gennemsnitlige fejl (MAE, ca. 5 timer) og hvor mange timer hver feature koster. Til sidst skriver den `forecast.csv` med forventede timer for de åbne sager og gemmer koefficienterne i `app/domain/estimation_model.json`, som appen bruger gennem ResourceEstimationService.
 - `capacity.py` beregner belastningen nu pr. person (`employee_load.csv`). Afdelingsfanerne i Power BI viser kun antal sager og overskredne frister pr. fagudvalg, ingen timer.
 - CSV-filerne i `analyse/data/` indlæses i Power BI.
 
@@ -203,7 +205,7 @@ Hele forklaringen, inklusive hvordan dashboardet bygges, står i [power-bi.md](p
 - `app.js`:
   - `api(path, method, body)` er ét sted til alle kald. Ved fejl vises en dansk besked: 404 "findes ikke", 409 serverens egen tekst, 422 "Udfyld felterne korrekt" og "Kan ikke få kontakt til API'et", hvis serveren ikke svarer.
   - `loadCases()` henter `GET /sager`, beregner nøgletallene og tegner tabellen. Overskredne frister (feltet `overdue`) vises med rødt.
-  - I trin 2 vises en **liste med rådsmødedatoer** (fra `GET /sager/{id}/raadsmoeder`), en **liste med sagsbehandlere** med antal sager (fra `GET /sagsbehandlere`) og knappen **Tildel rådsmøde**. Forslagene (mødet nærmest ønsket dag 0 og sagsbehandleren med færrest sager) er valgt på forhånd. Passer de ikke, vælger koordinatoren noget andet.
+  - I trin 2 vises en **liste med rådsmødedatoer** (fra `GET /sager/{id}/raadsmoeder`), en **liste med sagsbehandlere** med antal sager og resterende timer (fra `GET /sagsbehandlere`) og knappen **Tildel rådsmøde**. Forslagene (mødet nærmest ønsket dag 0 og sagsbehandleren med færrest resterende estimerede timer) er valgt på forhånd. Passer de ikke, vælger koordinatoren noget andet.
   - I trin 5 er der knapperne **Tilstrækkeligt til rådsmødet** og **Bed om supplement**.
   - Tabellen og sagsdetaljerne viser sagsbehandleren.
   - `showCase(id)` henter sag og historik, tegner procestrinnene med `renderSteps()` og viser **kun de knapper, som status tillader**. Har brugeren klikket på en anden sag, mens svarene var undervejs, stopper funktionen, så den gamle sag aldrig overskriver den nye.
@@ -222,7 +224,7 @@ Hver test i `test_service.py` får sin egen midlertidige SQLite-fil (pytests `tm
 
 ### 4.7 Docker
 
-- `Dockerfile` bygger ét image med Python 3.12. Det installerer pakkerne, og kopierer koden. ML-modellen trænes ikke i imaget, så appen bruger den simple regel. Som standard starter det API'et på port 8000.
+- `Dockerfile` bygger ét image med Python 3.12. Det installerer pakkerne, og kopierer koden. ML-modellen trænes ikke i imaget. Appen bruger kun de gemte koefficienter, så scikit-learn ikke er med. Som standard starter det API'et på port 8000.
 - `compose.yaml` starter fire containere:
   - `db`: PostgreSQL 16 på port 5432 med en healthcheck, så de andre venter, til databasen er klar.
   - `api`: FastAPI på port 8000.

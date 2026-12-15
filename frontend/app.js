@@ -187,6 +187,7 @@ async function showCase(caseId) {
   selectedId = caseId;
   const c = await api(`/sager/${caseId}`);
   const history = await api(`/sager/${caseId}/historik`);
+  const estimate = await api(`/sager/${caseId}/estimat`);
   // Har brugeren klikket på en anden sag imens, så stop her, så vi ikke viser den forkerte sag.
   if (selectedId !== caseId) return;
   renderTable();                                  // markér den valgte række
@@ -203,6 +204,9 @@ async function showCase(caseId) {
   $("fact-meeting").textContent = c.meeting_id ? `${kind} ${deadlineText(c)}` : "Rådsmøde tildeles i trin 2";
   $("fact-meeting").className = c.overdue ? "overdue" : "";
   $("fact-caseworker").textContent = c.caseworker ?? "Tildeles i trin 2";
+  // ML-estimatet: hele sagens timer og den resterende del. Foreløbigt, indtil alle oplysninger kendes.
+  $("fact-estimate").textContent = `${estimate.estimated_hours} t, heraf ${estimate.remaining_hours} t tilbage`
+    + (estimate.preliminary ? " (foreløbigt)" : "");
 
   // Kun de handlinger som den aktuelle status tillader.
   const actions = $("actions");
@@ -223,13 +227,13 @@ async function showCase(caseId) {
       button("Bed om supplement", () => api(`/sager/${caseId}/vurdering`, "POST", { approved: false }), "secondary"));
   }
   if (c.status === "awaiting_plan") {
-    // API'et foreslår mødet tættest på ønsket dag 0 og sagsbehandleren med færrest sager (valgt på forhånd).
+    // API'et foreslår mødet tættest på ønsket dag 0 og sagsbehandleren med færrest resterende estimerede timer.
     // Passer det ikke, kan koordinatoren vælge et af de næste møder eller en anden sagsbehandler.
     // Mødelisten indeholder kun møder, der overholder 90-dages-reglen.
     const [meetings, workers] = await Promise.all([api(`/sager/${caseId}/raadsmoeder`), api("/sagsbehandlere")]);
     if (selectedId !== caseId) return;
     const meeting = dropdown("Vælg rådsmøde", meetings.map(m => [m.meeting_id, formatDate(m.council_meeting_date), m.suggested]));
-    const worker = dropdown("Vælg sagsbehandler", workers.map(w => [w.name, `${w.name} (${w.cases} sager)`, w.suggested]));
+    const worker = dropdown("Vælg sagsbehandler", workers.map(w => [w.name, `${w.name} (${w.cases} sager, ${w.remaining_hours} t tilbage)`, w.suggested]));
     actions.append(meeting, worker, button("Tildel rådsmøde", () => api(`/sager/${caseId}/raadsmoede`, "POST",
       { meeting_id: Number(meeting.value), caseworker: worker.value }), "primary"));
   }

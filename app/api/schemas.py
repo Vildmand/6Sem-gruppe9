@@ -93,10 +93,22 @@ class MeetingOption(Meeting):
 
 
 class Caseworker(BaseModel):
-    # En sagsbehandler med antal sager lige nu. suggested = færrest sager.
+    # En sagsbehandler med antal sager og resterende estimerede timer (ML-modellen).
+    # suggested = færrest resterende timer.
     name: str
     cases: int
+    remaining_hours: int
     suggested: bool
+
+
+class Estimate(BaseModel):
+    # ML-modellens estimat for én sag (ResourceEstimationService).
+    # preliminary = True, når ikke alle modellens oplysninger er kendt endnu.
+    case_id: int
+    supplements: int
+    estimated_hours: int
+    remaining_hours: int
+    preliminary: bool
 
 
 class Event(BaseModel):

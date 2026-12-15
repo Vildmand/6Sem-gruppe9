@@ -271,9 +271,23 @@ def test_choose_other_meeting(client):
     assert response.json()["meeting_id"] == 18
     assert response.json()["caseworker"] == "René"
 
-    # Sagsbehandlerlisten viser antal sager pr. person.
+    # Sagsbehandlerlisten viser antal sager og resterende estimerede timer pr. person.
     response = client.get("/sagsbehandlere")
-    assert {"name": "René", "cases": 1, "suggested": False} in response.json()
+    assert {"name": "René", "cases": 1, "remaining_hours": 52, "suggested": False} in response.json()
+
+
+# ML-estimatet for en sag (ResourceEstimationService) og 404 for en ukendt sag.
+def test_estimate(client):
+
+    case_id = client.post("/sager", json=CASE_DATA).json()["case_id"]
+
+    response = client.get(f"/sager/{case_id}/estimat")
+    assert response.status_code == 200
+    assert response.json()["estimated_hours"] == 65
+    assert response.json()["preliminary"] is True
+
+    response = client.get("/sager/999/estimat")
+    assert response.status_code == 404
 
 
 # Vurdering (trin 5) er kun tilladt, når den tekniske validering er godkendt.

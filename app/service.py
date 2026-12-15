@@ -8,6 +8,10 @@ from app.database import repository as repo
 from app.database.models import Case
 from app.domain import case as rules
 from app.domain import timeline
+from app.domain.estimation import ResourceEstimationService
+
+# Domain service med ML-modellens koefficienter (indlæses én gang ved opstart).
+estimator = ResourceEstimationService()
 
 # ---------- Små hjælpere ----------
 
@@ -34,6 +38,25 @@ def _change(db, case, event_type):
     case.deadline = timeline.deadline(case.status, meeting_date)
     repo.save_change(db, case, event_type)
     return _out(case)
+
+
+def _estimate(db, case):
+    """ML-estimatet for sagen. Antal suppleringer tælles i historikken. Sundhedsøkonomisk model og
+    andet fagudvalgsmøde registreres endnu ikke, så estimatet er foreløbigt (se estimation.py)."""
+    supplements = repo.count_events(db, case.case_id, "supplement_requested")
+    result = estimator.estimate(supplements)
+    return {"case_id": case.case_id, "supplements": supplements, "estimated_hours": result["hours"],
+            "remaining_hours": estimator.remaining(result["hours"], case.status),
+            "preliminary": result["preliminary"]}
+
+
+def _remaining_hours(db):
+    """Resterende estimerede timer pr. sagsbehandler, fx {"Brian": 120, "Mie": 31}."""
+    load = {}
+    for case in repo.list_cases(db):
+        if case.caseworker:
+            load[case.caseworker] = load.get(case.caseworker, 0) + _estimate(db, case)["remaining_hours"]
+    return load
 
 
 # ---------- Funktionerne fra kontrakten ----------
@@ -87,23 +110,31 @@ def meeting_choices(case_id):
         return [{**repo.meeting_to_dict(m), "suggested": i == 0} for i, m in enumerate(choices)]
 
 
-def list_caseworkers():
-    """GET /sagsbehandlere: hver sagsbehandler med antal sager lige nu. suggested = færrest sager."""
+def estimate_case(case_id):
+    """GET /sager/{id}/estimat: ML-modellens estimat af sagens timer og den resterende del."""
     with repo.new_session() as db:
-        counts = repo.caseworker_counts(db)
-    suggested = rules.suggest_caseworker(counts)
-    return [{"name": n, "cases": counts.get(n, 0), "suggested": n == suggested} for n in rules.CASEWORKERS]
+        return _estimate(db, repo.get_case(db, case_id))
+
+
+def list_caseworkers():
+    """GET /sagsbehandlere: hver sagsbehandler med antal sager og resterende estimerede timer.
+    suggested = færrest resterende timer ifølge ML-estimatet (ikke blot færrest sager)."""
+    with repo.new_session() as db:
+        counts, load = repo.caseworker_counts(db), _remaining_hours(db)
+    suggested = rules.suggest_caseworker(load)
+    return [{"name": n, "cases": counts.get(n, 0), "remaining_hours": load.get(n, 0), "suggested": n == suggested}
+            for n in rules.CASEWORKERS]
 
 
 def assign_meeting(case_id, meeting_id=None, caseworker=None):
     """POST /sager/{id}/raadsmoede: trin 2, processpor. Uden meeting_id får sagen forslaget: det rådsmøde,
     hvis ansøgningsdag (18 uger før) ligger tættest på den ønskede dag 0. Passer det ikke, kan koordinatoren
     vælge et af de næste møder. Andre møder afvises (409). Fristen bliver ansøgningsdagen.
-    Sagsbehandleren vælges samtidig. Uden navn får sagen den med færrest sager."""
+    Sagsbehandleren vælges samtidig. Uden navn får sagen den med færrest resterende estimerede timer."""
     with repo.new_session() as db:
         case = repo.get_case(db, case_id)
         if caseworker is None:
-            caseworker = rules.suggest_caseworker(repo.caseworker_counts(db))
+            caseworker = rules.suggest_caseworker(_remaining_hours(db))
         if caseworker not in rules.CASEWORKERS:
             raise ValueError("Ukendt sagsbehandler")
         choices = _choices(db, case)
