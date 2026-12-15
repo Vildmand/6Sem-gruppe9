@@ -39,6 +39,10 @@ jobs:
     # Bygger kun imaget, når testene er grønne.
     needs: test
     runs-on: ubuntu-latest
+    # Må kun skrive til GitHub Container Registry (least privilege).
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
 
@@ -53,3 +57,22 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
+
+      # Release: kun ved push til main publiceres det scannede image til ghcr.io,
+      # så docker compose kan hente præcis det image, som CI har testet og scannet.
+      - name: Log ind på GitHub Container Registry
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publicér image til ghcr.io
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          IMAGE=ghcr.io/$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          docker tag medicinraadet-app:ci $IMAGE:latest
+          docker tag medicinraadet-app:ci $IMAGE:${{ github.sha }}
+          docker push $IMAGE:latest
+          docker push $IMAGE:${{ github.sha }}

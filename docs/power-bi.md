@@ -81,7 +81,7 @@ python analyse/capacity.py
 ```
 
 1. `train_model.py` træner en lineær regression på de 80 afsluttede sager og forudsiger, hvor mange timer hver nuværende sag kræver i alt. Den bruger antal suppleringer, om der kræves en sundhedsøkonomisk model, og om der kræves et ekstra fagudvalgsmøde. Den rammer i gennemsnit cirka 4-5 timer ved siden af (MAE).
-2. `capacity.py` laver `employee_load.csv`, **belastning nu pr. person**: timer der er tilbage på personens åbne sager ÷ (10 timer om ugen × 18 uger). De 18 uger er Medicinrådets tidsbegrænsning. Hvor meget der er tilbage af en sag, afhænger af status (vores antagelse): afventer processpor 100 %, afventer ansøgning 80 %, afventer supplement 70 %, klar til validering 60 %, under vurdering 30 % (se afsnit 5).
+2. `capacity.py` laver `employee_load.csv`, **belastning nu pr. person**: timer der er tilbage på personens åbne sager ÷ (10 timer om ugen × 18 uger). De 18 uger er Medicinrådets tidsbegrænsning. Hvor meget der er tilbage af en sag, afhænger af status (vores antagelse): afventer processpor 100 %, afventer ansøgning 80 %, afventer supplement 70 %, klar til validering 60 %, under vurdering 30 %, klar til rådsmøde 10 % (se afsnit 5).
 
 Tallene er en demonstration på syntetiske data, ikke en dokumenteret forudsigelse. Derfor ligger de på deres egen side og ikke blandt de fire tal på overblikssiden.
 

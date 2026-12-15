@@ -4,7 +4,7 @@ Dette dokument forklarer hele løsningen: hvilke lag der findes, hvad hver fil g
 
 Se også:
 - [ubiquitous-language.md](ubiquitous-language.md) for de fælles navne
-- [power-bi.md](power-bi.md) for de 100 fake sager, ressource-ML og Power BI-dashboardet
+- [power-bi.md](power-bi.md) for de fake sager, ressource-ML og Power BI-dashboardet
 
 ---
 
@@ -36,7 +36,7 @@ flowchart TD
     DB --> OUT[Outbox-rækker]
     OUT -->|fetch_pending_outbox| W[Worker<br>worker.py]
     W -->|journalize| GO[Simuleret GetOrganized]
-    CSV[analyse/data/*.csv<br>100 fake sager + forecast] --> PBI[Power BI-dashboard]
+    CSV[analyse/data/*.csv<br>fake sager + forecast] --> PBI[Power BI-dashboard]
 ```
 
 **Hvorfor lag?** Hvert lag har ét ansvar, og et lag kalder kun laget under sig:
@@ -214,7 +214,7 @@ Hele forklaringen, inklusive hvordan dashboardet bygges, står i [power-bi.md](p
 
 | Fil | Tester | Database? |
 |---|---|---|
-| `test_domain.py` | Hele forløbet, alle ulovlige overgange (automatisk fundet), næste aktivitet og frist for alle fem statusser, overskredet frist | Nej |
+| `test_domain.py` | Hele forløbet, alle ulovlige overgange (automatisk fundet), næste aktivitet og frist for alle seks statusser, overskredet frist | Nej |
 | `test_api.py` | Alle endpoints via HTTP: 201/404/409/422, hele forløbet og workerens retry og `failed` | Ja |
 | `test_service.py` | Opret og hent, trimning, dublet (409), ukendt sag (404), rollback, **hele accepttesten** inkl. workerens fejl og genforsøg, tre fejl giver `failed`, afviste leveringer | Ja |
 
