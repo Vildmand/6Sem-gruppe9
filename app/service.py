@@ -21,10 +21,8 @@ def _text(value, name):
 
 
 def _out(case):
-    """Sagen som dict til API'et, plus domænets beregnede felter."""
-    return {**repo.case_to_dict(case),
-            "earliest_meeting_date": timeline.earliest_meeting_date(case.request_date).isoformat(),
-            "overdue": timeline.is_overdue(case.deadline)}
+    """Sagen som dict til API'et, plus domænets markering af overskreden frist."""
+    return {**repo.case_to_dict(case), "overdue": timeline.is_overdue(case.deadline)}
 
 
 def _change(db, case, event_type):
@@ -40,10 +38,13 @@ def _change(db, case, event_type):
 
 # ---------- Funktionerne fra kontrakten ----------
 
-def create_case(reference, applicant, medicine, request_date=None):
-    """POST /sager: trin 1, anmodningen fra ansøgerportalen. Uden anmodningsdato bruges dags dato."""
+def create_case(reference, applicant, medicine, request_date=None, requested_day=None):
+    """POST /sager: trin 1, anmodningen fra ansøgerportalen med ansøgerens ønskede dag 0.
+    Uden anmodningsdato bruges dags dato. Uden ønsket dag 0 bruges den tidligste mulige."""
+    request_date = request_date or date.today()
     case = Case(reference=_text(reference, "reference"), applicant=_text(applicant, "applicant"),
-                medicine=_text(medicine, "medicine"), request_date=request_date or date.today(),
+                medicine=_text(medicine, "medicine"), request_date=request_date,
+                requested_day=requested_day or timeline.default_requested_day(request_date),
                 status=rules.START_STATUS, next_activity=timeline.next_activity(rules.START_STATUS))
     with repo.new_session() as db:
         if repo.reference_exists(db, case.reference):
@@ -70,14 +71,14 @@ def list_meetings():
         return [repo.meeting_to_dict(m) for m in repo.list_meetings(db)]
 
 
-def assign_meeting(case_id, meeting_id):
-    """POST /sager/{id}/raadsmoede: trin 2, processpor. Mødets ansøgningsdag (18 uger før)
-    skal ligge mindst 90 dage efter anmodningen. Fristen bliver ansøgningsdagen."""
+def assign_meeting(case_id):
+    """POST /sager/{id}/raadsmoede: trin 2, processpor. Sagen tildeles det rådsmøde, hvis ansøgningsdag
+    (18 uger før) ligger tættest på den ønskede dag 0. Fristen bliver ansøgningsdagen."""
     with repo.new_session() as db:
         case = repo.get_case(db, case_id)
-        meeting = repo.get_meeting(db, meeting_id)
-        timeline.check_meeting(case.request_date, meeting.council_meeting_date)
-        case.meeting_id = meeting.meeting_id
+        meetings = {m.council_meeting_date: m for m in repo.list_meetings(db)}
+        chosen = timeline.assign_meeting_date(case.request_date, case.requested_day, meetings)
+        case.meeting_id = meetings[chosen].meeting_id
         return _change(db, case, "meeting_assigned")
 
 

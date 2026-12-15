@@ -137,6 +137,7 @@ def _iso(value):
 def case_to_dict(case):
     return {"case_id": case.case_id, "reference": case.reference, "applicant": case.applicant,
             "medicine": case.medicine, "request_date": _iso(case.request_date),
+            "requested_day": _iso(case.requested_day),
             "application_date": _iso(case.application_date),
             "status": case.status, "next_activity": case.next_activity,
             "deadline": _iso(case.deadline), "meeting_id": case.meeting_id}

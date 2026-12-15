@@ -9,12 +9,13 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- Topbar: navn til venstre, forbindelse til API'et til højre -->
+  <!-- Topbar: navn til venstre, sider i midten, forbindelse til API'et til højre -->
   <header class="topbar">
     <div class="brand">
       <span class="logo" aria-hidden="true">M</span>
       <div>Medicinrådet<small>Sagskoordinering</small></div>
     </div>
+    <nav class="nav"><a href="index.html" class="active">Sagsoverblik</a><a href="opret.html">Opret sag</a></nav>
     <span id="api-status" class="api-status">Forbinder…</span>
   </header>
 
@@ -36,32 +37,19 @@
       <button class="kpi alert" data-filter="overdue"><span>Overskredet frist</span><strong id="kpi-overdue">–</strong></button>
     </section>
 
-    <div class="layout">
-      <!-- Sagsoversigt: udfyldes fra GET /sager. Klik på en række for at se detaljer. -->
-      <section id="sager" class="panel">
-        <div class="panel-head">
-          <h2>Alle sager</h2>
-          <input id="search" type="search" placeholder="Søg reference, ansøger eller lægemiddel" aria-label="Søg i sager">
-        </div>
-        <table>
-          <thead><tr><th>Reference</th><th>Lægemiddel</th><th>Status</th><th>Næste aktivitet</th><th>Frist</th></tr></thead>
-          <tbody id="case-rows"></tbody>
-        </table>
-        <p id="empty" class="empty" hidden></p>
-      </section>
+    <!-- Sagsoversigt: udfyldes fra GET /sager. Klik på en række for at se detaljer. -->
+    <section id="sager" class="panel">
+      <div class="panel-head">
+        <h2>Alle sager</h2>
+        <input id="search" type="search" placeholder="Søg reference, ansøger eller lægemiddel" aria-label="Søg i sager">
+      </div>
+      <table>
+        <thead><tr><th>Reference</th><th>Lægemiddel</th><th>Status</th><th>Næste aktivitet</th><th>Frist</th></tr></thead>
+        <tbody id="case-rows"></tbody>
+      </table>
+      <p id="empty" class="empty" hidden></p>
+    </section>
 
-      <!-- Opret sag: sender POST /sager -->
-      <section id="opret" class="panel">
-        <h2>Opret sag</h2>
-        <p class="hint">Normalt kommer anmodningen fra ansøgerportalen. Her kan den oprettes manuelt med dags dato som anmodningsdato.</p>
-        <form id="create-form">
-          <label>Reference <input name="reference" placeholder="EMS001" required></label>
-          <label>Ansøger <input name="applicant" placeholder="Virksomhed" required></label>
-          <label>Lægemiddel <input name="medicine" required></label>
-          <button class="primary">Opret sag</button>
-        </form>
-      </section>
-    </div>
 
     <!-- Sagsdetaljer: vises når en sag er valgt -->
     <section id="detaljer" class="panel details" hidden>
@@ -78,7 +66,7 @@
 
       <div class="facts">
         <div><span>Næste aktivitet</span><strong id="fact-next"></strong></div>
-        <div><span>Anmodningsdato</span><strong id="fact-request"></strong></div>
+        <div><span>Anmodning · ønsket dag 0</span><strong id="fact-request"></strong></div>
         <div><span>Frist</span><strong id="fact-meeting"></strong></div>
       </div>
 

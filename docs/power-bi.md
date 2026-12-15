@@ -53,7 +53,7 @@ Status, næste aktivitet og frist beregnes med webappens egne domæneregler (`ap
 |---|---|---|
 | Sager i overblikket | Alle sager efter de valgte filtre. Hedder ikke "aktive sager", fordi MVP'en ikke registrerer, hvornår en sag afsluttes. | `DISTINCTCOUNT(cases[case_id])` |
 | Afventer materiale | Status *Afventer ansøgning* eller *Afventer supplement*. | `CALCULATE(COUNTROWS(cases), cases[status] IN {"awaiting_application", "awaiting_supplement"})` |
-| Klar til mødeplanlægning | Status *Afventer processpor* (trin 2: rådsmøde skal vælges). | `CALCULATE(COUNTROWS(cases), cases[status] = "awaiting_plan")` |
+| Klar til mødeplanlægning | Status *Afventer processpor* (trin 2: rådsmøde skal tildeles). | `CALCULATE(COUNTROWS(cases), cases[status] = "awaiting_plan")` |
 | Overskredet frist | Fristen er før i dag. Fristen er ansøgningsdagen, mens sagen venter på ansøgningen, og ellers rådsmødet. En frist i dag er stadig rettidig. Tom frist vises som *Ingen frist fastsat*. | `COUNTROWS(FILTER(cases, NOT ISBLANK(cases[deadline]) && cases[deadline] < DATE(2026, 12, 12)))` |
 
 Tallene kan overlappe: en sag kan både afvente ansøgning og have overskredet fristen. Hvert tal svarer på sit eget spørgsmål.

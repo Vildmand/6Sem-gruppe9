@@ -10,7 +10,8 @@ API_URL = os.getenv("API_URL", "http://localhost:8000")
 
 # Simulerer, at ansøgerportalen sender en anmodning om
 # lægemiddelvurdering til sagskoordineringsløsningen.
-def create_case(reference, applicant, medicine, request_date=None):
+# Ansøgeren skriver i anmodningen, hvilken dag 0 (ansøgningsdag) de ønsker.
+def create_case(reference, applicant, medicine, request_date=None, requested_day=None):
 
     # Payload indeholder de oplysninger, der skal sendes
     # til API'et i henhold til vores fælles API-kontrakt.
@@ -18,7 +19,8 @@ def create_case(reference, applicant, medicine, request_date=None):
         "reference": reference,
         "applicant": applicant,
         "medicine": medicine,
-        "request_date": request_date
+        "request_date": request_date,
+        "requested_day": requested_day
     }
 
     # Sender en HTTP POST-forespørgsel med JSON-data.
@@ -38,30 +40,28 @@ def create_case(reference, applicant, medicine, request_date=None):
 # Styrer rækkefølgen af handlingerne i simuleringen af ansøgerportalen.
 def main():
 
-    # Simulerer, at ansøgerportalen sender en ny anmodning (trin 1)
-    # om lægemiddelvurdering med fiktive testdata.
+    # Simulerer, at ansøgerportalen sender en ny anmodning (trin 1) med fiktive testdata.
+    # Ønsket dag 0 er 15. januar 2027. Medicinrådet retter den til rådsmødet 19. maj 2027
+    # (ansøgningsdag 13. januar 2027), når rådsmødet tildeles i webappen (trin 2).
     case = create_case(
         reference="EMS001",
         applicant="Demo Pharma",
         medicine="Test B",
-        request_date="2026-10-15"
+        request_date="2026-10-15",
+        requested_day="2027-01-15"
     )
+    print("Anmodning oprettet:", case["reference"], "ønsket dag 0:", case["requested_day"])
 
-    print("Anmodning oprettet:")
-    print(case)
-
-    # Sekretariatet vælger herefter rådsmøde (trin 2) i webappen.
-    print("Tidligste rådsmøde:", case["earliest_meeting_date"])
-
-    # En ældre anmodning. Vælges rådsmødet 17. marts 2027 i webappen, er ansøgningsdagen
-    # 11. november 2026 allerede passeret, og fristen vises som overskredet.
+    # En ældre anmodning med ønsket dag 0 i november 2026. Den får rådsmødet 17. marts 2027,
+    # hvis ansøgningsdag 11. november 2026 allerede er passeret, så fristen vises som overskredet.
     old_case = create_case(
         reference="EMS002",
         applicant="Demo Pharma",
         medicine="Test C",
-        request_date="2026-08-01"
+        request_date="2026-08-01",
+        requested_day="2026-11-10"
     )
-    print("Ældre anmodning oprettet, tidligste rådsmøde:", old_case["earliest_meeting_date"])
+    print("Anmodning oprettet:", old_case["reference"], "ønsket dag 0:", old_case["requested_day"])
 
 
 # Starter kun simuleringen, hvis filen afvikles direkte.

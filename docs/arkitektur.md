@@ -27,7 +27,7 @@ Ved siden af webappen ligger et **Power BI-dashboard**. Det bruger en ML-model t
 
 ```mermaid
 flowchart TD
-    FE[Frontend<br>index.html, app.js] -->|HTTP + JSON| API[FastAPI<br>main.py, api/routes.py]
+    FE[Frontend<br>index.html, opret.html] -->|HTTP + JSON| API[FastAPI<br>main.py, api/routes.py]
     PORTAL[Simuleret ansøgerportal] -->|HTTP + JSON| API
     API -->|kalder funktion| SVC[Service<br>service.py]
     SVC -->|spørger om regler| DOM[Domæne<br>case.py, timeline.py]
@@ -77,7 +77,7 @@ Koordinatoren trykker **"Godkend materiale"** på sag 1.
 
 #### `case.py`: statusovergange
 
-Forløbet har **5 trin**: 1 Anmodning, 2 Processpor (rådsmøde vælges), 3 Ansøgning, 4 Teknisk validering og 5 Rådsmøde.
+Forløbet har **5 trin**: 1 Anmodning, 2 Processpor (rådsmøde tildeles), 3 Ansøgning, 4 Teknisk validering og 5 Rådsmøde.
 
 - `STATUSES` er listen over de fem statusser i forløbets rækkefølge.
 - `START_STATUS` og `START_EVENT` angiver, at en ny sag (trin 1) starter i `awaiting_plan` og får hændelsen `request_received`.
@@ -102,7 +102,10 @@ Forløbet har **5 trin**: 1 Anmodning, 2 Processpor (rådsmøde vælges), 3 Ans�
 - `next_activity(status)` returnerer teksten.
 - `application_day(council_meeting_date)`: hvert rådsmøde har en **fast ansøgningsdag (dag 0) 18 uger før**. Man kan ikke ansøge en tilfældig dag. Alle ansøgninger fra ansøgningsdagen tages op på mødet. Fx har mødet 20. januar 2027 ansøgningsdag 16. september 2026.
 - `deadline(status, council_meeting_date)`: i `awaiting_plan` er der intet møde og ingen frist (`None`). I `awaiting_application` er fristen ansøgningsdagen. Derefter er fristen rådsmødet.
-- `earliest_meeting_date(request_date)`: anmodningen skal komme **mindst 90 dage (3 måneder) før ansøgningsdagen**, så det tidligste møde er anmodningsdatoen + 90 dage + 18 uger. `check_meeting()` rejser `ValueError` (409), hvis det valgte møde ligger tidligere. Fx kan mødet 19. maj 2027 (ansøgningsdag 13. januar 2027) kun nås, hvis anmodningen kom senest 15. oktober 2026.
+- **Processen:** I anmodningen skriver ansøgeren en **ønsket dag 0** (`requested_day`). Ansøgeren vælger ikke selv rådsmødet. Medicinrådet retter den ønskede dag til, så den rammer et rådsmøde, og så er ansøgningsdagen (18 uger før) fristen for ansøgningen. Fra dag 0 kører de 18 uger frem til rådsmødet.
+- `earliest_meeting_date(request_date)`: anmodningen skal komme **mindst 90 dage (3 måneder) før ansøgningsdagen**, så det tidligste møde er anmodningsdatoen + 90 dage + 18 uger.
+- `assign_meeting_date(request_date, requested_day, meeting_dates)` finder det rådsmøde, hvis ansøgningsdag ligger **tættest på den ønskede dag 0**, blandt de møder, der overholder 90-dages-reglen. Fx giver anmodning 15. oktober 2026 og ønsket dag 0 15. januar 2027 mødet 19. maj 2027 (ansøgningsdag 13. januar). Er der intet muligt møde i kalenderen, rejses `ValueError` (409).
+- `default_requested_day(request_date)`: uden ønsket dag 0 bruges den tidligste (anmodning + 90 dage).
 - `council_meetings(year)` laver årets rådsmøder: 3. onsdag i hver måned, intet i juli og et ekstra møde 1. onsdag i september (12 møder om året; 2026 og 2027 indlæses, så demoen også har passerede møder. Det første i 2027 er 20. januar).
 - `is_overdue(deadline_date, today)` er `True`, hvis fristen er passeret. Den **ændrer ikke status**. Servicelaget lægger resultatet i feltet `overdue` på sagen, så webappen kan markere en overskreden frist med rødt.
 
@@ -113,7 +116,7 @@ Forløbet har **5 trin**: 1 Anmodning, 2 Processpor (rådsmøde vælges), 3 Ans�
 | Tabel | Kolonner | Bemærkning |
 |---|---|---|
 | `meetings` | meeting_id (PK), council_meeting_date | Rådsmøder |
-| `cases` | case_id (PK), reference (unik), applicant, medicine, request_date, application_date, status, next_activity, deadline, meeting_id (FK) | `request_date` = anmodningsdato, `application_date` = dagen ansøgningen blev modtaget |
+| `cases` | case_id (PK), reference (unik), applicant, medicine, request_date, requested_day, application_date, status, next_activity, deadline, meeting_id (FK) | `request_date` = anmodningsdato, `requested_day` = ønsket dag 0, `application_date` = dagen ansøgningen blev modtaget |
 | `events` | event_id (PK), case_id (FK), event_type, created_at (UTC) | Historikken |
 | `outbox` | event_id (PK og FK), delivery_status, attempts, journal_reference | Det, workeren skal journalisere |
 
@@ -155,18 +158,18 @@ Service er "dirigenten". Hver funktion svarer til ét HTTP-kald i kontrakten.
 
 | HTTP | Funktion | Hvad sker der |
 |---|---|---|
-| POST /sager | `create_case(reference, applicant, medicine, request_date)` | Trin 1. Trimmer tekst, afviser tomme felter og dubletter, opretter sagen i `awaiting_plan`. Uden `request_date` bruges dags dato |
+| POST /sager | `create_case(reference, applicant, medicine, request_date, requested_day)` | Trin 1. Trimmer tekst, afviser tomme felter og dubletter, opretter sagen i `awaiting_plan`. Uden `request_date` bruges dags dato, uden `requested_day` den tidligste dag 0 |
 | GET /sager | `list_cases()` | Alle sager, `[]` hvis der ingen er |
 | GET /sager/{id} | `get_case(case_id)` | Én sag |
 | POST /sager/{id}/ansoegning | `receive_application(case_id)` | Trin 3. Ansøgning eller supplement modtaget. Første gang sættes `application_date` til dags dato |
 | POST /sager/{id}/validering | `validate_application(case_id, approved)` | Trin 4. Godkend eller afvis materialet |
 | GET /raadsmoeder | `list_meetings()` | Alle rådsmøder |
-| POST /sager/{id}/raadsmoede | `assign_meeting(case_id, meeting_id)` | Trin 2. Vælg rådsmøde (ansøgningsdagen mindst 90 dage efter anmodningen), fristen bliver ansøgningsdagen |
+| POST /sager/{id}/raadsmoede | `assign_meeting(case_id)` | Trin 2. Tildeler rådsmødet nærmest den ønskede dag 0 (ingen request body), fristen bliver ansøgningsdagen |
 | GET /sager/{id}/historik | `get_history(case_id)` | Sagens hændelser, ældste først |
 
 Hjælpefunktioner:
 - `_text()` trimmer tekst og kræver, at der er noget tilbage.
-- `_out()` gør sagen til et svar og tilføjer `earliest_meeting_date` og `overdue`.
+- `_out()` gør sagen til et svar og tilføjer `overdue`.
 - `_change()` er fælles for alle statusskift. Den tjekker reglen, sætter næste aktivitet og frist ud fra status og gemmer. Fordi alle tre skift går gennem samme funktion, gemmes de altid på samme måde.
 
 **Fejlregel:** `KeyError` betyder ukendt sag eller møde og giver 404. `ValueError` betyder dublet eller ulovlig overgang og giver 409. API'et oversætter dem. Et afvist kald ændrer hverken sagen eller skaber hændelser, fordi fejlen sker før `commit()`.
@@ -186,12 +189,13 @@ Hele forklaringen, inklusive hvordan dashboardet bygges, står i [power-bi.md](p
 
 ### 4.5 Frontend (`frontend/`)
 
-- `index.html` har en **topbar** og **fire nøgletal** øverst (samme regler som de fire tal i Power BI; klik på et tal filtrerer tabellen), tabellen med alle sager og søgefelt, "Opret sag" og sagsdetaljer med **procestrin**, næste aktivitet/frist/rådsmøde, knapperne og historikken som tidslinje.
+- `index.html` har en **topbar** og **fire nøgletal** øverst (samme regler som de fire tal i Power BI; klik på et tal filtrerer tabellen), tabellen med alle sager og søgefelt, og sagsdetaljer med **procestrin**, næste aktivitet/frist/rådsmøde, knapperne og historikken som tidslinje.
+- `opret.html` og `opret.js` er en side for sig til at oprette testsager (reference, ansøger, lægemiddel, anmodningsdato og ønsket dag 0). Den sender `POST /sager` og går til sagsoverblikket med den nye sag åben (`index.html?sag=7`). Normalt kommer anmodningen fra ansøgerportalen.
 - `style.css` er styling uden frameworks i Power BI-dashboardets farver (mørkegrøn, lys grågrøn og rød kun til overskredne frister).
 - `app.js`:
   - `api(path, method, body)` er ét sted til alle kald. Ved fejl vises en dansk besked: 404 "findes ikke", 409 serverens egen tekst, 422 "Udfyld felterne korrekt" og "Kan ikke få kontakt til API'et", hvis serveren ikke svarer.
   - `loadCases()` henter `GET /sager`, beregner nøgletallene og tegner tabellen. Overskredne frister (feltet `overdue`) vises med rødt.
-  - `createCase()` sender formularen som `POST /sager`.
+  - I trin 2 er der kun knappen **Tildel rådsmøde**. Mødet vælges ikke i brugerfladen.
   - `showCase(id)` henter sag og historik, tegner procestrinnene med `renderSteps()` og viser **kun de knapper, som status tillader**. Har brugeren klikket på en anden sag, mens svarene var undervejs, stopper funktionen, så den gamle sag aldrig overskriver den nye.
   - `STATUS_TEXT` og `EVENT_TEXT` oversætter de engelske navne fra koden til danske tekster.
   - `textContent` bruges i stedet for `innerHTML`, så tekst fra brugeren aldrig kan køre som kode (beskyttelse mod XSS).
@@ -225,10 +229,10 @@ Hver test i `test_service.py` får sin egen midlertidige SQLite-fil (pytests `tm
 
 | Trin | Kald | Forventet |
 |---|---|---|
-| 1 | Opret EMS001 med anmodningsdato 2026-10-15 | 201, status `awaiting_plan`, tidligste møde 2027-05-19 |
+| 1 | Opret EMS001 med anmodningsdato 2026-10-15 og ønsket dag 0 2027-01-15 | 201, status `awaiting_plan` |
 | 1 | Opret EMS001 igen | 409 "Referencen findes allerede", stadig én sag |
 | 2 | Registrér ansøgning før processpor | 409, intet ændres |
-| 2 | Vælg møde 17 (19. maj 2027) | `awaiting_application`, frist = ansøgningsdag 2027-01-13 |
+| 2 | Tildel rådsmøde | møde 17 (19. maj 2027), `awaiting_application`, frist = ansøgningsdag 2027-01-13 |
 | 3 | Registrér ansøgning | `ready_for_validation`, ansøgningsdato = i dag, frist = rådsmøde 2027-05-19 |
 | 4 | Valider med approved=false | `awaiting_supplement` |
 | 4 | Valider med approved=true direkte | 409, intet ændres |
@@ -236,7 +240,7 @@ Hver test i `test_service.py` får sin egen midlertidige SQLite-fil (pytests `tm
 | - | Hent historik | 6 hændelser |
 | - | Én leveringsfejl og ét vellykket forsøg | 2 forsøg, `sent`, én journalreference |
 
-Et møde, hvis ansøgningsdag ligger under 90 dage efter anmodningen, afvises med 409 (`test_raadsmoede_under_90_dage_afvises`). En sag med anmodning 1. august 2026 og møde 15 (17. marts 2027, ansøgningsdag 11. november 2026) får `overdue = true`, fordi ansøgningen ikke er kommet (`test_passeret_ansoegningsdag_giver_overskredet_frist`).
+Ligger det møde, der er tættest på den ønskede dag 0, under 90 dage efter anmodningen, tildeles det næste møde (`test_raadsmoede_overholder_90_dages_reglen`). En sag med anmodning 1. august 2026 og ønsket dag 0 10. november 2026 får møde 15 (17. marts 2027, ansøgningsdag 11. november 2026) og `overdue = true`, fordi ansøgningen ikke er kommet (`test_passeret_ansoegningsdag_giver_overskredet_frist`).
 
 Alle trin køres automatisk i `test_accepttesten` i `tests/test_service.py`.
 

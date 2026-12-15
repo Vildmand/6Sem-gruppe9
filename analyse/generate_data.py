@@ -83,7 +83,7 @@ for i, employee in enumerate(assigned):
     if status == "awaiting_plan":                                            # trin 1: intet rådsmøde endnu
         request_date = TODAY - timedelta(days=random.randint(0, 60))
     else:
-        # Trin 2: mødet er valgt, og anmodningen kom 90-150 dage før mødets ansøgningsdag.
+        # Trin 2: mødet er tildelt, og anmodningen kom 90-150 dage før mødets ansøgningsdag.
         # Venter sagen på ansøgningen, er det et kommende møde. Ellers er sagen i et forløb, der kører nu,
         # og ansøgningen kom på ansøgningsdagen.
         meeting = random.choice(UPCOMING if status == "awaiting_application" else RUNNING)

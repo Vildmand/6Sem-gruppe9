@@ -9,7 +9,7 @@ MIN_DAYS_BEFORE_APPLICATION = 90
 
 # Næste aktivitet for hver status.
 NEXT_ACTIVITY = {
-    "awaiting_plan": "Vælg rådsmøde",
+    "awaiting_plan": "Tildel rådsmøde",
     "awaiting_application": "Indsend ansøgning",
     "ready_for_validation": "Validér materiale",
     "awaiting_supplement": "Indsend supplement",
@@ -28,7 +28,7 @@ def application_day(council_meeting_date):
 
 
 def deadline(status, council_meeting_date=None):
-    """Ingen frist før der er valgt rådsmøde. Mens sagen venter på ansøgningen, er fristen
+    """Ingen frist før der er tildelt et rådsmøde. Mens sagen venter på ansøgningen, er fristen
     ansøgningsdagen. Derefter er fristen rådsmødet."""
     if status == "awaiting_plan":
         return None
@@ -48,10 +48,19 @@ def earliest_meeting_date(request_date):
     return request_date + timedelta(days=MIN_DAYS_BEFORE_APPLICATION, weeks=ASSESSMENT_WEEKS)
 
 
-def check_meeting(request_date, council_meeting_date):
-    """Rejs ValueError (409), hvis mødets ansøgningsdag ligger mindre end 90 dage efter anmodningen."""
-    if council_meeting_date < earliest_meeting_date(request_date):
-        raise ValueError(f"Ansøgningsdagen skal ligge mindst {MIN_DAYS_BEFORE_APPLICATION} dage efter anmodningen")
+def default_requested_day(request_date):
+    """Ønsker ansøgeren ingen bestemt dag 0, bruges den tidligste: 90 dage efter anmodningen."""
+    return request_date + timedelta(days=MIN_DAYS_BEFORE_APPLICATION)
+
+
+def assign_meeting_date(request_date, requested_day, meeting_dates):
+    """Medicinrådet retter ansøgerens ønskede dag 0 til: sagen tildeles det rådsmøde, hvis ansøgningsdag
+    ligger tættest på den ønskede dag. Ansøgningsdagen skal ligge mindst 90 dage efter anmodningen.
+    Rejs ValueError (409), hvis kalenderen ikke har et sådant møde."""
+    possible = [d for d in sorted(meeting_dates) if d >= earliest_meeting_date(request_date)]
+    if not possible:
+        raise ValueError("Der er intet rådsmøde i kalenderen, som sagen kan nå")
+    return min(possible, key=lambda d: abs((application_day(d) - requested_day).days))
 
 
 def council_meetings(year):

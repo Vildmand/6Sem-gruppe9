@@ -29,6 +29,7 @@ class Case(Base):
     applicant = Column(String, nullable=False)
     medicine = Column(String, nullable=False)
     request_date = Column(Date, nullable=False)               # anmodningsdato (fra ansøgerportalen)
+    requested_day = Column(Date, nullable=False)              # ansøgerens ønskede dag 0 (fra anmodningen)
     application_date = Column(Date, nullable=True)            # dagen ansøgningen blev modtaget
     status = Column(String, nullable=False)
     next_activity = Column(String, nullable=False)

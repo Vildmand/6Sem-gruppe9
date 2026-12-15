@@ -30,7 +30,8 @@ CASE_DATA = {
     "reference": "EMS999",
     "applicant": "Demo Pharma",
     "medicine": "Test A",
-    "request_date": "2026-10-15"
+    "request_date": "2026-10-15",
+    "requested_day": "2027-01-15"
 }
 
 
@@ -111,12 +112,10 @@ def test_case_workflow(client):
     assert response.status_code == 200
     assert {"meeting_id": 13, "council_meeting_date": "2027-01-20", "application_day": "2026-09-16"} in response.json()
 
-    # Trin 2: vælger rådsmøde 17 (19. maj 2027). Ansøgningsdagen 13. januar er mindst 90 dage efter anmodningen.
-    response = client.post(
-        f"/sager/{case_id}/raadsmoede",
-        json={"meeting_id": 17}
-    )
+    # Trin 2: rådsmødet tildeles. Ønsket dag 0 15. januar giver møde 17 (19. maj 2027, ansøgningsdag 13. januar).
+    response = client.post(f"/sager/{case_id}/raadsmoede")
     assert response.status_code == 200
+    assert response.json()["meeting_id"] == 17
     assert response.json()["status"] == "awaiting_application"
     assert response.json()["deadline"] == "2027-01-13"          # fristen er ansøgningsdagen
 
@@ -235,11 +234,13 @@ def test_worker_failed_delivery(client):
         assert row.journal_reference is None
 
 
-# Tester 90-dages-reglen: et rådsmøde med for tidlig ansøgningsdag afvises med 409.
-def test_meeting_too_early(client):
+# Tester 90-dages-reglen: ansøgningsdagen 13. januar er for tæt på anmodningen,
+# så sagen tildeles næste møde (18 = 16. juni 2027, ansøgningsdag 10. februar).
+def test_meeting_respects_90_days(client):
 
     response = client.post("/sager", json={**CASE_DATA, "request_date": "2026-11-01"})
     case_id = response.json()["case_id"]
 
-    response = client.post(f"/sager/{case_id}/raadsmoede", json={"meeting_id": 17})
-    assert response.status_code == 409
+    response = client.post(f"/sager/{case_id}/raadsmoede")
+    assert response.status_code == 200
+    assert response.json()["meeting_id"] == 18

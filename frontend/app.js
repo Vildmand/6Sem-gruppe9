@@ -17,7 +17,7 @@ const EVENT_TEXT = {
   application_received: "Ansøgning modtaget",
   supplement_requested: "Supplement anmodet",
   validation_approved: "Materiale godkendt",
-  meeting_assigned: "Rådsmøde valgt (processpor)",
+  meeting_assigned: "Rådsmøde tildelt (processpor)",
 };
 
 // De fem trin i forløbet. Tallet er det trin, sagen er nået til (0 = trin 1).
@@ -144,7 +144,7 @@ function renderTable() {
     tr.onclick = () => showCase(c.case_id);
     return tr;
   }));
-  $("empty").textContent = allCases.length ? "Ingen sager matcher filteret." : "Ingen sager endnu. Opret den første sag til højre.";
+  $("empty").textContent = allCases.length ? "Ingen sager matcher filteret." : "Ingen sager endnu. Opret den første under Opret sag.";
   $("empty").hidden = visible.length > 0;
 }
 
@@ -153,17 +153,6 @@ async function loadCases() {
   renderKpis(allCases);
   renderTable();
   if (selectedId) await showCase(selectedId);
-}
-
-// Opret sag: læs formularen og send POST /sager.
-async function createCase(event) {
-  event.preventDefault();                       // undgå at siden genindlæses
-  const form = new FormData(event.target);
-  const created = await api("/sager", "POST", Object.fromEntries(form));   // anmodningsdato = i dag
-  event.target.reset();
-  selectedId = created.case_id;
-  await loadCases();
-  $("detaljer").scrollIntoView({ behavior: "smooth" });
 }
 
 // ---------- Sagsdetaljer ----------
@@ -193,10 +182,10 @@ async function showCase(caseId) {
   $("details-status").replaceWith(Object.assign(statusPill(c.status), { id: "details-status" }));
   renderSteps(c.status);
   $("fact-next").textContent = c.next_activity;
-  $("fact-request").textContent = formatDate(c.request_date);
-  // Fristen er rådsmødet. Før trin 2 vises det tidligste møde, sagen må få (90-dages-reglen).
+  $("fact-request").textContent = `${formatDate(c.request_date)} · ${formatDate(c.requested_day)}`;
+  // Fristen er ansøgningsdagen, indtil ansøgningen er modtaget, og derefter rådsmødet.
   const kind = c.status === "awaiting_application" ? "Ansøgningsdag" : "Rådsmøde";
-  $("fact-meeting").textContent = c.meeting_id ? `${kind} ${deadlineText(c)}` : `Rådsmøde tidligst ${formatDate(c.earliest_meeting_date)}`;
+  $("fact-meeting").textContent = c.meeting_id ? `${kind} ${deadlineText(c)}` : "Rådsmøde tildeles i trin 2";
   $("fact-meeting").className = c.overdue ? "overdue" : "";
 
   // Kun de handlinger som den aktuelle status tillader.
@@ -212,16 +201,8 @@ async function showCase(caseId) {
       button("Bed om supplement", () => api(`/sager/${caseId}/validering`, "POST", { approved: false }), "secondary"));
   }
   if (c.status === "awaiting_plan") {
-    const meetings = await api("/raadsmoeder");
-    if (selectedId !== caseId) return;            // samme tjek: brugeren kan have skiftet sag
-    const select = el("select");
-    select.setAttribute("aria-label", "Vælg rådsmøde");
-    // Kun møder hvis ansøgningsdag er mindst 90 dage efter anmodningen (API'et afviser også et for tidligt møde).
-    for (const m of meetings.filter(m => m.council_meeting_date >= c.earliest_meeting_date)) {
-      select.add(new Option(`${formatDate(m.council_meeting_date)} · ansøgningsdag ${formatDate(m.application_day)}`, m.meeting_id));
-    }
-    actions.append(select, button("Tilknyt rådsmøde",
-      () => api(`/sager/${caseId}/raadsmoede`, "POST", { meeting_id: Number(select.value) }), "primary"));
+    // Rådsmødet vælges ikke: API'et tildeler det første møde, sagen kan nå (90-dages-reglen).
+    actions.append(button("Tildel rådsmøde", () => api(`/sager/${caseId}/raadsmoede`, "POST"), "primary"));
   }
   if (!actions.children.length) actions.append(el("p", "Ingen handlinger. Sagen er klar til rådsmødet.", "hint"));
 
@@ -236,8 +217,9 @@ async function showCase(caseId) {
 
 // ---------- Start ----------
 
-$("create-form").onsubmit = createCase;
 $("search").oninput = renderTable;
 document.querySelectorAll(".kpi").forEach(k => { k.onclick = () => setFilter(k.dataset.filter); });
+// Kommer man fra "Opret sag", står den nye sag i adressen (index.html?sag=7) og vises med det samme.
+selectedId = Number(new URLSearchParams(location.search).get("sag")) || null;
 $("today").textContent = new Date().toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 loadCases();

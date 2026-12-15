@@ -35,7 +35,7 @@ def test_ulovlige_overgange_giver_valueerror(status, event_type):
 
 
 @pytest.mark.parametrize("status, activity, expected_deadline", [
-    ("awaiting_plan", "Vælg rådsmøde", None),
+    ("awaiting_plan", "Tildel rådsmøde", None),
     ("awaiting_application", "Indsend ansøgning", date(2026, 9, 16)),      # ansøgningsdagen
     ("ready_for_validation", "Validér materiale", date(2027, 1, 20)),
     ("awaiting_supplement", "Indsend supplement", date(2027, 1, 20)),
@@ -56,12 +56,18 @@ def test_ansoegningsdag_er_18_uger_foer_raadsmoedet():
     assert timeline.application_day(date(2027, 1, 20)) == date(2026, 9, 16)
 
 
-def test_90_dages_reglen():
-    # Mødet 19. maj 2027 har ansøgningsdag 13. januar 2027, så anmodningen skal komme senest 15. oktober 2026.
-    assert timeline.earliest_meeting_date(date(2026, 10, 15)) == date(2027, 5, 19)
-    timeline.check_meeting(date(2026, 10, 15), date(2027, 5, 19))          # præcis 90 dage: ok
-    with pytest.raises(ValueError):
-        timeline.check_meeting(date(2026, 10, 16), date(2027, 5, 19))      # 89 dage: for tidligt
+def test_raadsmoede_tildeles_naermest_oensket_dag_0():
+    meetings = timeline.council_meetings(2026) + timeline.council_meetings(2027)
+    # Ønsket dag 0 15. januar rettes til mødet 19. maj 2027 (ansøgningsdag 13. januar).
+    assert timeline.assign_meeting_date(date(2026, 10, 15), date(2027, 1, 15), meetings) == date(2027, 5, 19)
+    # Én dag senere anmodning: 13. januar er kun 89 dage efter, så næste møde (ansøgningsdag 10. februar).
+    assert timeline.assign_meeting_date(date(2026, 10, 16), date(2027, 1, 15), meetings) == date(2027, 6, 16)
+    with pytest.raises(ValueError):                                           # intet møde i kalenderen
+        timeline.assign_meeting_date(date(2026, 10, 15), date(2027, 1, 15), [date(2026, 1, 21)])
+
+
+def test_uden_oensket_dag_0_bruges_den_tidligste():
+    assert timeline.default_requested_day(date(2026, 10, 15)) == date(2027, 1, 13)      # 90 dage efter
 
 
 def test_raadsmoedekalender_2027():

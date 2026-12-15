@@ -25,16 +25,14 @@ class CaseCreate(BaseModel):
     # Anmodningsdatoen er valgfri. Uden den bruges dags dato.
     request_date: date | None = None
 
+    # Ansøgerens ønskede dag 0 (ansøgningsdag). Medicinrådet retter den til nærmeste rådsmøde.
+    requested_day: date | None = None
+
 
 class ApplicationValidation(BaseModel):
     # Angiver, om ansøgningsmaterialet er godkendt.
     # True = godkendt, False = ikke godkendt.
     approved: bool
-
-
-class MeetingAssignment(BaseModel):
-    # Identificerer det rådsmøde, som sagen skal tilknyttes.
-    meeting_id: int
 
 
 # ---------- Response-modeller (udgående data) ----------
@@ -50,6 +48,7 @@ class Case(BaseModel):
     applicant: str
     medicine: str
     request_date: date
+    requested_day: date
 
     # Dagen ansøgningen blev modtaget (None indtil trin 3).
     application_date: date | None
@@ -63,9 +62,6 @@ class Case(BaseModel):
     # Kan være None, hvis sagen endnu ikke er
     # blevet tilknyttet et rådsmøde.
     meeting_id: int | None
-
-    # Tidligste rådsmøde: 90 dage til ansøgningsdagen og derefter 18 uger (domænereglen).
-    earliest_meeting_date: date
 
     # True hvis fristen er passeret (domænereglen timeline.is_overdue).
     # Ændrer ikke status, det er kun en markering til koordinatoren.

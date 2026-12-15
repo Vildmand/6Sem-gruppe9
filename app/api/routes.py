@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 
 from app import service
-from app.api.schemas import ApplicationValidation, Case, CaseCreate, Event, Meeting, MeetingAssignment
+from app.api.schemas import ApplicationValidation, Case, CaseCreate, Event, Meeting
 
 # Opretter en router, som samler API'ets endpoints.
 # Routeren registreres i main.py, så routing og
@@ -25,7 +25,8 @@ def create_case(data: CaseCreate):
             reference=data.reference,
             applicant=data.applicant,
             medicine=data.medicine,
-            request_date=data.request_date
+            request_date=data.request_date,
+            requested_day=data.requested_day
         )
     except ValueError as e:
         # Afviser eksempelvis en dublet med HTTP 409 Conflict.
@@ -101,19 +102,16 @@ def validate_application(id: int, data: ApplicationValidation):
         raise HTTPException(status_code=409, detail=str(e))
 
 
-# Tildeler et rådsmøde til en bestemt lægemiddelsag.
-# MeetingAssignment validerer det modtagne meeting_id.
+# Tildeler sagen et rådsmøde. Man vælger ikke selv mødet, så der
+# kræves kun et sags-ID og derfor ingen request body.
 @router.post("/sager/{id}/raadsmoede", response_model=Case)
-def assign_meeting(id: int, data: MeetingAssignment):
+def assign_meeting(id: int):
     try:
         # Servicelaget koordinerer tildelingen, mens domænelaget
-        # håndhæver reglerne for, hvornår et rådsmøde må tildeles.
-        return service.assign_meeting(
-            case_id=id,
-            meeting_id=data.meeting_id
-        )
+        # finder det første rådsmøde, sagen kan nå.
+        return service.assign_meeting(case_id=id)
     except KeyError as e:
-        # Sagen eller rådsmødet eksisterer ikke.
+        # Sagen eksisterer ikke.
         raise HTTPException(status_code=404, detail=e.args[0])
     except ValueError as e:
         # Tildelingen strider mod en forretningsregel.

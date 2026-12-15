@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!-- Opret sag: en side kun til at lave testdata. Normalt kommer anmodningen fra ansøgerportalen.
+     Logikken ligger i opret.js. -->
+<html lang="da">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Opret sag · Medicinrådet</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">M</span>
+      <div>Medicinrådet<small>Sagskoordinering</small></div>
+    </div>
+    <nav class="nav"><a href="index.html">Sagsoverblik</a><a href="opret.html" class="active">Opret sag</a></nav>
+    <span id="api-status" class="api-status">Klar</span>
+  </header>
+
+  <main class="narrow">
+    <div class="page-head"><h1>Opret sag</h1></div>
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <!-- Sender POST /sager, ligesom ansøgerportalen gør -->
+    <section class="panel">
+      <p class="hint">Normalt kommer anmodningen fra ansøgerportalen. Her kan den oprettes manuelt som testdata.
+        Rådsmødet tildeles bagefter i sagsoverblikket (trin 2), så ansøgningsdagen ligger tættest på den ønskede dag 0.</p>
+      <form id="create-form">
+        <label>Reference <input name="reference" placeholder="EMS003" required></label>
+        <label>Ansøger <input name="applicant" placeholder="Virksomhed" required></label>
+        <label>Lægemiddel <input name="medicine" required></label>
+        <label>Anmodningsdato <input name="request_date" type="date" required></label>
+        <label>Ønsket dag 0 (ansøgningsdag), mindst 3 måneder efter anmodningen <input name="requested_day" type="date" required></label>
+        <button class="primary">Opret sag</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="opret.js"></script>
+</body>
+</html>
