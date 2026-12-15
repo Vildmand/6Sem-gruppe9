@@ -5,7 +5,7 @@
     "x": 20,
     "y": 205,
     "z": 4000,
-    "height": 245,
+    "height": 495,
     "width": 620
   },
   "visual": {
@@ -19,13 +19,13 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "committee_load"
+                      "Entity": "cases"
                     }
                   },
                   "Property": "committee"
                 }
               },
-              "queryRef": "committee_load.committee",
+              "queryRef": "cases.committee",
               "active": true
             }
           ]
@@ -37,13 +37,26 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "committee_load"
+                      "Entity": "cases"
                     }
                   },
-                  "Property": "Timer tilbage"
+                  "Property": "Sager i overblikket"
                 }
               },
-              "queryRef": "committee_load.Timer tilbage"
+              "queryRef": "cases.Sager i overblikket"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "cases"
+                    }
+                  },
+                  "Property": "Overskredet frist"
+                }
+              },
+              "queryRef": "cases.Overskredet frist"
             }
           ]
         }
@@ -55,10 +68,10 @@
               "Measure": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "committee_load"
+                    "Entity": "cases"
                   }
                 },
-                "Property": "Timer tilbage"
+                "Property": "Sager i overblikket"
               }
             },
             "direction": "Descending"
@@ -81,6 +94,27 @@
                 }
               }
             }
+          },
+          "selector": {
+            "metadata": "cases.Sager i overblikket"
+          }
+        },
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#B42318'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "cases.Overskredet frist"
           }
         }
       ],
@@ -103,7 +137,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
                 }
               }
             }
@@ -158,7 +192,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Timer tilbage pr. fagudvalg (åbne sager)'"
+                  "Value": "'Sager og overskredne frister pr. fagudvalg'"
                 }
               }
             },
@@ -224,7 +258,7 @@
           "Column": {
             "Expression": {
               "SourceRef": {
-                "Entity": "committee_load"
+                "Entity": "cases"
               }
             },
             "Property": "department"
@@ -236,7 +270,7 @@
           "From": [
             {
               "Name": "t",
-              "Entity": "committee_load",
+              "Entity": "cases",
               "Type": 0
             }
           ],

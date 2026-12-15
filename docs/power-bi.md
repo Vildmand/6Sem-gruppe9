@@ -29,10 +29,8 @@ python analyse/generate_data.py
 | `cases.csv` | 17 sager (1-6 pr. sagsbehandler, referencer EMS001 osv.) med de samme felter som webappen: reference, ansøger, lægemiddel, `status`, næste aktivitet, frist (`deadline`) og `meeting_id`. Desuden sagsbehandler, afdeling, fagudvalg og tre oplysninger til ML. |
 | `meetings.csv` | De 24 rådsmøder i 2026 og 2027 med ansøgningsdag (`application_day`, 18 uger før), samme kalender og møde-id som webappen (3. onsdag i måneden, intet i juli, ekstra møde 1. onsdag i september). Anmodningen kommer altid mindst 90 dage før ansøgningsdagen. Sager, der stadig venter på ansøgningen efter ansøgningsdagen, står som overskredne (2 sager). |
 | `employees.csv` | 5 testsagsbehandlere med gruppens fornavne: Brian, Mie og Nicklas i Kræft, René og Tobias i Kronisk. Hver har 180 timers kapacitet (10 timer sagsarbejde om ugen i 18 uger). |
-| `history.csv` | 80 afsluttede sager fra de sidste 2 år med afdeling, afslutningsdato og kendt timeforbrug. Bruges til ML og historik. |
+| `history.csv` | 80 afsluttede sager fra de sidste 2 år med afdeling, afslutningsdato og kendt timeforbrug. Bruges til at træne ML-modellen. |
 | `forecast.csv` | ML-modellens forventede timer pr. sag (lavet af `train_model.py`). |
-| `department_load.csv` | Belastning nu pr. afdeling (lavet af `capacity.py`). |
-| `department_history.csv` | Belastning pr. kvartal pr. afdeling (lavet af `capacity.py`). |
 | `employee_load.csv` | Belastning nu pr. sagsbehandler (lavet af `capacity.py`). |
 
 Status, næste aktivitet og frist beregnes med webappens egne domæneregler (`app/domain/case.py` og `timeline.py`), så tallene i Power BI betyder det samme som i appen. "I dag" er fastsat til 12. december 2026 i scriptet, så filerne altid bliver ens. DAX-målingerne bruger samme dato (`DATE(2026, 12, 12)`) i stedet for `TODAY()`, så tallene i dashboardet ikke ændrer sig efter afleveringen (ellers ville rådsmødet 16. december forsvinde fra grafen, og flere sager blive "overskredet" for hver dag). Ændres datoen i scriptet, skal den også ændres i målingerne.
@@ -66,14 +64,15 @@ Lys grågrøn baggrund (`#F4F7F6`), hvide visuals, mørkegrøn (`#005B50`) til t
 
 ## 4. Fanerne "Kræft" og "Kronisk"
 
-Der er én fane pr. afdeling. Hvert visual på fanen har et filter på sin egen tabels `department`, så alt på fanen kun viser den afdeling. Personerne står kun på fanen "Ressourcer pr. person".
+Der er én fane pr. afdeling. Hvert visual på fanen har et filter på `cases[department]`, så fanen kun viser den afdeling. Afdelingerne vises **uden timer**: fanen svarer kun på, hvor mange sager hvert fagudvalg har, og hvor mange der har overskredet fristen. Timer og belastning står kun på fanen "Ressourcer pr. person".
 
-- **På kort sigt:** Hvilket fagudvalg og hvilken person har for meget på bordet lige nu? Kan en kollega tage over?
-- **På lang sigt:** Er afdelingen altid presset? Så skal Medicinrådet måske give den flere folk.
+| Visual | Viser |
+|---|---|
+| Kort | Antal sager i afdelingen og antal med overskredet frist (samme målinger som på overblikssiden). |
+| Søjler | Sager pr. fagudvalg, med overskredne frister som rød søjle ved siden af. |
+| 100 %-søjler | Hvor langt sagerne er pr. fagudvalg: andel i hver status. |
 
-**Belastning nu** = timer der er tilbage på de åbne sager ÷ timer til rådighed de næste 18 uger. Over 100 % betyder, at der er for lidt tid.
-
-Tre scripts laver tallene, i denne rækkefølge:
+Timerne til personsiden laves af tre scripts, i denne rækkefølge:
 
 ```
 python analyse/generate_data.py
@@ -82,20 +81,7 @@ python analyse/capacity.py
 ```
 
 1. `train_model.py` træner en lineær regression på de 80 afsluttede sager og forudsiger, hvor mange timer hver nuværende sag kræver i alt. Den bruger antal suppleringer, om der kræves en sundhedsøkonomisk model, og om der kræves et ekstra fagudvalgsmøde. Den rammer i gennemsnit cirka 4-5 timer ved siden af (MAE).
-2. `capacity.py` laver fire tabeller:
-   - `department_load.csv`, **belastning nu**: timer der er tilbage på afdelingens åbne sager ÷ (medarbejdere × 10 timer om ugen × 18 uger). De 18 uger er Medicinrådets tidsbegrænsning. Hvor meget der er tilbage af en sag, afhænger af status (vores antagelse): afventer processpor 100 %, afventer ansøgning 80 %, afventer supplement 70 %, klar til validering 60 %, under vurdering 30 %.
-   - `department_history.csv`, **belastning pr. kvartal**: brugte timer på sager afsluttet i kvartalet ÷ (medarbejdere × 10 timer × 13 uger).
-   - `committee_load.csv`, **timer tilbage pr. fagudvalg**. I timer, ikke %, fordi et fagudvalg ikke har sin egen kapacitet.
-   - `employee_load.csv`, **belastning nu pr. person** (se afsnit 5).
-
-| Visual | Viser |
-|---|---|
-| Kort | Afdelingens belastning nu, sager med overskredet frist og antal sager. |
-| Søjler | Timer tilbage pr. fagudvalg i afdelingen. |
-| 100 %-søjler | Hvor langt sagerne er pr. fagudvalg: andel i hver status. |
-| Linje | Afdelingens belastning pr. kvartal de sidste 2 år. Her ses, om afdelingen altid er presset. |
-
-I historikken får Kræft med vilje flere sager end Kronisk, så mønsteret kan ses over tid. Belastningen nu afhænger af, hvilke åbne sager afdelingerne tilfældigvis har.
+2. `capacity.py` laver `employee_load.csv`, **belastning nu pr. person**: timer der er tilbage på personens åbne sager ÷ (10 timer om ugen × 18 uger). De 18 uger er Medicinrådets tidsbegrænsning. Hvor meget der er tilbage af en sag, afhænger af status (vores antagelse): afventer processpor 100 %, afventer ansøgning 80 %, afventer supplement 70 %, klar til validering 60 %, under vurdering 30 % (se afsnit 5).
 
 Tallene er en demonstration på syntetiske data, ikke en dokumenteret forudsigelse. Derfor ligger de på deres egen side og ikke blandt de fire tal på overblikssiden.
 
@@ -110,7 +96,7 @@ Der er 2 afdelinger med 5 af Medicinrådets fagudvalg hver (udvalgt fra medicinr
 
 ## 5. Siden "Ressourcer pr. person"
 
-Samme beregning som for afdelingerne, men for hver sagsbehandler: timer der er tilbage på personens åbne sager ÷ 180 timer (10 timer om ugen × 18 uger). Siden viser mest pressede person, antal personer over 100 %, belastningen samlet, en søjle pr. person (rød over 100 %) og en tabel med personens sager, fagudvalg, status og frist. Så kan koordinatoren se, hvem der kan tage en sag fra en kollega.
+Timer der er tilbage på personens åbne sager ÷ 180 timer (10 timer om ugen × 18 uger). Siden viser mest pressede person, antal personer over 100 %, belastningen samlet, en søjle pr. person (rød over 100 %) og en tabel med personens sager, fagudvalg, status og frist. Så kan koordinatoren se, hvem der kan tage en sag fra en kollega.
 
 | Målinger i `employee_load` | DAX |
 |---|---|

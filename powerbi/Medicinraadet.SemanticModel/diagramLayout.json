@@ -23,33 +23,7 @@
         },
         {
           "location": {
-            "x": 809.23934358476686,
-            "y": 264.18111716106262
-          },
-          "nodeIndex": "department_history",
-          "nodeLineageTag": "842c39c2-c08f-48d7-8642-7d36b7a7c5be",
-          "size": {
-            "height": 272,
-            "width": 234
-          },
-          "zIndex": 0
-        },
-        {
-          "location": {
-            "x": 1093.2393435847669,
-            "y": 252.18111716106262
-          },
-          "nodeIndex": "department_load",
-          "nodeLineageTag": "d1a2b9e5-4c0d-4f8b-89b4-fc1c112e8dde",
-          "size": {
-            "height": 296,
-            "width": 234
-          },
-          "zIndex": 0
-        },
-        {
-          "location": {
-            "x": 575.23934358476663,
+            "x": 575.2393435847666,
             "y": -50
           },
           "nodeIndex": "employees",
@@ -76,7 +50,7 @@
         {
           "location": {
             "x": 459.95528110688457,
-            "y": 574.36223432212523
+            "y": 574.3622343221252
           },
           "nodeIndex": "meetings",
           "nodeLineageTag": "56a47d50-18e9-47d8-8843-db0a0a78c221",
@@ -89,7 +63,7 @@
         {
           "location": {
             "x": 1377.2393435847669,
-            "y": 336.18111716106262
+            "y": 336.1811171610626
           },
           "nodeIndex": "opdatering",
           "nodeLineageTag": "591dfea7-dc12-4775-a79a-fab8be5ad2dd",

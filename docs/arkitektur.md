@@ -19,7 +19,7 @@ En koordinator i Medicinrådets sekretariat skal kunne følge en sag fra en anmo
 
 Hver ændring af en sag bliver også lagt i en **outbox**, så en worker bagefter kan journalisere den i GetOrganized.
 
-Ved siden af webappen ligger et **Power BI-dashboard**. Det bruger en ML-model til at forudsige, hvor mange timer de åbne sager vil kræve, og sammenligner det med kapaciteten pr. afdeling. Se [power-bi.md](power-bi.md).
+Ved siden af webappen ligger et **Power BI-dashboard**. Det bruger en ML-model til at forudsige, hvor mange timer de åbne sager vil kræve, og sammenligner det med kapaciteten pr. person. Afdelingerne vises med antal sager og overskredne frister pr. fagudvalg. Se [power-bi.md](power-bi.md).
 
 ---
 
@@ -178,11 +178,11 @@ Hjælpefunktioner:
 
 ### 4.4 ML og Power BI (`analyse/`)
 
-ML'en forudsiger **ressourcebehov**: hvor mange timer hver åben sag vil kræve. `capacity.py` lægger timerne sammen pr. afdeling og pr. person og sammenligner med de timer, der er til rådighed (belastning i %).
+ML'en forudsiger **ressourcebehov**: hvor mange timer hver åben sag vil kræve. `capacity.py` lægger timerne sammen pr. person og sammenligner med de timer, der er til rådighed (belastning i %).
 
 - `generate_data.py` laver 5 testsagsbehandlere (gruppens fornavne) med 1-6 fake sager hver, fordelt på afdelingerne Kræft og Kronisk med 5 fagudvalg hver. Afsluttede sager har kendt timeforbrug (`actual_hours`), åbne sager har ikke.
 - `train_model.py` træner en **lineær regression** på de afsluttede sager med tre features (`supplements`, `health_economic_model`, `expert_committee_meeting_2`). Den udskriver den gennemsnitlige fejl (MAE, ca. 5 timer) og hvor mange timer hver feature koster. Til sidst skriver den `forecast.csv` med forventede timer for de åbne sager.
-- `capacity.py` beregner belastningen nu pr. afdeling (`department_load.csv`), pr. kvartal (`department_history.csv`) og nu pr. person (`employee_load.csv`).
+- `capacity.py` beregner belastningen nu pr. person (`employee_load.csv`). Afdelingsfanerne i Power BI viser kun antal sager og overskredne frister pr. fagudvalg, ingen timer.
 - CSV-filerne i `analyse/data/` indlæses i Power BI.
 
 Hele forklaringen, inklusive hvordan dashboardet bygges, står i [power-bi.md](power-bi.md).
