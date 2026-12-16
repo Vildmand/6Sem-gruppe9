@@ -112,8 +112,10 @@ def test_sagsbehandler_vaelges_sammen_med_raadsmoedet():
     second = service.create_case("EMS002", "Demo Pharma", "Test B", date(2026, 10, 15), date(2027, 1, 15))
     assert service.assign_meeting(first["case_id"], caseworker="Mie")["caseworker"] == "Mie"
     workers = service.list_caseworkers()
-    assert {"name": "Mie", "cases": 1, "remaining_hours": 52, "suggested": False} in workers
-    assert {"name": "Brian", "cases": 0, "remaining_hours": 0, "suggested": True} in workers   # færrest timer
+    mie = next(w for w in workers if w["name"] == "Mie")
+    assert (mie["cases"], mie["remaining_hours"], mie["suggested"]) == (1, 62, False)   # 95 % af 65 t
+    brian = next(w for w in workers if w["name"] == "Brian")
+    assert (brian["cases"], brian["remaining_hours"], brian["suggested"]) == (0, 0, True)   # færrest timer
     assert service.assign_meeting(second["case_id"])["caseworker"] == "Brian"   # uden navn: forslaget
 
 
@@ -122,8 +124,9 @@ def test_estimatet_stiger_ved_hver_supplering():
     case_id = opret()["case_id"]
     service.assign_meeting(case_id)
     start = service.estimate_case(case_id)
-    assert start == {"case_id": case_id, "supplements": 0, "estimated_hours": 65, "remaining_hours": 52,
-                     "preliminary": True}                    # foreløbigt: sundhedsøkonomi m.m. kendes ikke endnu
+    assert (start["estimated_hours"], start["remaining_hours"], start["phase"]) == (65, 62, "Ansøgning")
+    assert start["supplements"] == 0
+    assert start["preliminary"] is True                      # foreløbigt: sundhedsøkonomi m.m. kendes ikke endnu
     service.receive_application(case_id)
     service.validate_application(case_id, False)             # første supplering
     service.receive_application(case_id)
@@ -151,6 +154,24 @@ def test_forslag_efter_resterende_timer_ikke_antal_sager():
     assert load["Brian"]["cases"] == 1 and load["Mie"]["cases"] == 2
     assert load["Mie"]["remaining_hours"] < load["Brian"]["remaining_hours"]
     assert load["Mie"]["suggested"] is True
+
+
+def test_timerne_ligger_op_til_raadsmoedet():
+    # Sagen afventer ansøgning: 95 % af timerne er tilbage, og de fleste ligger i ugerne før rådsmødet.
+    case_id = opret()["case_id"]
+    service.assign_meeting(case_id)
+    weeks = service.estimate_case(case_id)["weekly_hours"]
+    assert round(sum(w["hours"] for w in weeks)) == 62
+    assert max(weeks, key=lambda w: w["hours"]) in weeks[-3:]      # travlest lige før mødet
+    assert weeks[0]["hours"] < weeks[-2]["hours"]
+
+
+def test_timer_de_naeste_uger_pr_sagsbehandler():
+    # En sag der lige er tildelt et møde langt ude, giver kun få timer de næste 4 uger.
+    case_id = opret()["case_id"]
+    service.assign_meeting(case_id, caseworker="Tobias")
+    tobias = next(w for w in service.list_caseworkers() if w["name"] == "Tobias")
+    assert 0 < tobias["hours_next_weeks"] < tobias["remaining_hours"] / 4
 
 
 def test_ukendt_sagsbehandler_afvises():

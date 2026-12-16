@@ -208,7 +208,7 @@ async function showCase(caseId) {
   $("fact-meeting").className = c.overdue ? "overdue" : "";
   $("fact-caseworker").textContent = c.caseworker ?? "Tildeles i trin 2";
   // ML-estimatet: hele sagens timer og den resterende del. Foreløbigt, indtil alle oplysninger kendes.
-  $("fact-estimate").textContent = `${estimate.estimated_hours} t, heraf ${estimate.remaining_hours} t tilbage`
+  $("fact-estimate").textContent = `${estimate.estimated_hours} t, heraf ${estimate.remaining_hours} t tilbage (trin: ${estimate.phase})`
     + (estimate.preliminary ? " (foreløbigt)" : "");
 
   // Kun de handlinger som den aktuelle status tillader.
@@ -236,7 +236,7 @@ async function showCase(caseId) {
     const [meetings, workers] = await Promise.all([api(`/sager/${caseId}/raadsmoeder`), api("/sagsbehandlere")]);
     if (selectedId !== caseId) return;
     const meeting = dropdown("Vælg rådsmøde", meetings.map(m => [m.meeting_id, formatDate(m.council_meeting_date), m.suggested]));
-    const worker = dropdown("Vælg sagsbehandler", workers.map(w => [w.name, `${w.name} (${w.cases} sager, ${w.remaining_hours} t tilbage)`, w.suggested]));
+    const worker = dropdown("Vælg sagsbehandler", workers.map(w => [w.name, `${w.name} (${w.cases} sager, ${w.remaining_hours} t tilbage, ${w.hours_next_weeks} t de næste 4 uger)`, w.suggested]));
     actions.append(meeting, worker, button("Tildel rådsmøde", () => api(`/sager/${caseId}/raadsmoede`, "POST",
       { meeting_id: Number(meeting.value), caseworker: worker.value }), "primary"));
   }

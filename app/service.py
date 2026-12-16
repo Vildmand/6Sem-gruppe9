@@ -5,12 +5,12 @@
 # Et kald fra API'et går hertil. Service henter sagen via repository, spørger domænet
 # om statusskiftet er lovligt, opdaterer næste aktivitet og frist, og gemmer det hele samlet.
 # Fejl: KeyError = ukendt sag/møde (404), ValueError = dublet eller brudt regel (409).
-from datetime import date
+from datetime import date, timedelta
 
 from app.database import repository as repo
 from app.database.models import Case
 from app.domain import case as rules
-from app.domain import timeline
+from app.domain import estimation, timeline
 from app.domain.estimation import ResourceEstimationService
 
 # Domain service med ML-modellens koefficienter (indlæses én gang ved opstart).
@@ -43,23 +43,42 @@ def _change(db, case, event_type):
     return _out(case)
 
 
-def _estimate(db, case):
+# Hvor mange uger frem "travlhed de næste uger" på /sagsbehandlere ser.
+NEXT_WEEKS = 4
+
+
+def _estimate(db, case, today=None):
     """ML-estimatet for sagen. Antal suppleringer tælles i historikken. Sundhedsøkonomisk model og
-    andet fagudvalgsmøde registreres endnu ikke, så estimatet er foreløbigt (se estimation.py)."""
+    andet fagudvalgsmøde registreres endnu ikke, så estimatet er foreløbigt (se estimation.py).
+    De resterende timer fordeles også på uger, så det tunge arbejde ligger op til rådsmødet."""
     supplements = repo.count_events(db, case.case_id, "supplement_requested")
     result = estimator.estimate(supplements)
+    meeting_date = repo.get_meeting(db, case.meeting_id).council_meeting_date if case.meeting_id else None
+    plan = estimator.weekly_plan(result["hours"], case.status, meeting_date, today)
     return {"case_id": case.case_id, "supplements": supplements, "estimated_hours": result["hours"],
             "remaining_hours": estimator.remaining(result["hours"], case.status),
+            "phase": estimation.CURRENT_PHASE[case.status],
+            "weekly_hours": [{"week": week, "hours": round(h, 1)} for week, h in plan.items()],
             "preliminary": result["preliminary"]}
+
+
+def _load(db, today=None):
+    """Pr. sagsbehandler: resterende estimerede timer i alt og timer de næste NEXT_WEEKS uger."""
+    today = today or date.today()
+    horizon = today + timedelta(weeks=NEXT_WEEKS)
+    load = {}
+    for case in repo.list_cases(db):
+        if case.caseworker:
+            estimate = _estimate(db, case, today)
+            person = load.setdefault(case.caseworker, {"remaining": 0, "next_weeks": 0.0})
+            person["remaining"] += estimate["remaining_hours"]
+            person["next_weeks"] += sum(w["hours"] for w in estimate["weekly_hours"] if w["week"] < horizon)
+    return load
 
 
 def _remaining_hours(db):
     """Resterende estimerede timer pr. sagsbehandler, fx {"Brian": 120, "Mie": 31}."""
-    load = {}
-    for case in repo.list_cases(db):
-        if case.caseworker:
-            load[case.caseworker] = load.get(case.caseworker, 0) + _estimate(db, case)["remaining_hours"]
-    return load
+    return {name: person["remaining"] for name, person in _load(db).items()}
 
 
 # ---------- Funktionerne fra kontrakten ----------
@@ -120,12 +139,14 @@ def estimate_case(case_id):
 
 
 def list_caseworkers():
-    """GET /sagsbehandlere: hver sagsbehandler med antal sager og resterende estimerede timer.
-    suggested = færrest resterende timer ifølge ML-estimatet (ikke blot færrest sager)."""
+    """GET /sagsbehandlere: hver sagsbehandler med antal sager, resterende estimerede timer og timer
+    de næste 4 uger (efter trinfordelingen). suggested = færrest resterende timer ifølge ML-estimatet."""
     with repo.new_session() as db:
-        counts, load = repo.caseworker_counts(db), _remaining_hours(db)
-    suggested = rules.suggest_caseworker(load)
-    return [{"name": n, "cases": counts.get(n, 0), "remaining_hours": load.get(n, 0), "suggested": n == suggested}
+        counts, load = repo.caseworker_counts(db), _load(db)
+    suggested = rules.suggest_caseworker({n: p["remaining"] for n, p in load.items()})
+    empty = {"remaining": 0, "next_weeks": 0}
+    return [{"name": n, "cases": counts.get(n, 0), "remaining_hours": load.get(n, empty)["remaining"],
+             "hours_next_weeks": round(load.get(n, empty)["next_weeks"]), "suggested": n == suggested}
             for n in rules.CASEWORKERS]
 
 

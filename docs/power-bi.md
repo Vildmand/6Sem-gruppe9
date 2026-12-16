@@ -31,7 +31,8 @@ python analyse/generate_data.py
 | `employees.csv` | 5 testsagsbehandlere med gruppens fornavne: Brian, Mie og Nicklas i Kræft, René og Tobias i Kronisk. Hver har 180 timers kapacitet (10 timer sagsarbejde om ugen i 18 uger). |
 | `history.csv` | 80 afsluttede sager fra de sidste 2 år med afdeling, afslutningsdato og kendt timeforbrug. Bruges til at træne ML-modellen. |
 | `forecast.csv` | ML-modellens forventede timer pr. sag (lavet af `train_model.py`). |
-| `employee_load.csv` | Belastning nu pr. sagsbehandler (lavet af `capacity.py`). |
+| `employee_load.csv` | Belastning pr. sagsbehandler de næste 18 uger (lavet af `capacity.py`). |
+| `employee_weekly_load.csv` | Timer pr. sagsbehandler pr. uge de næste 18 uger (lavet af `capacity.py`). |
 
 Status, næste aktivitet og frist beregnes med webappens egne domæneregler (`app/domain/case.py` og `timeline.py`), så tallene i Power BI betyder det samme som i appen. "I dag" er fastsat til 12. december 2026 i scriptet, så filerne altid bliver ens. DAX-målingerne bruger samme dato (`DATE(2026, 12, 12)`) i stedet for `TODAY()`, så tallene i dashboardet ikke ændrer sig efter afleveringen (ellers ville rådsmødet 16. december forsvinde fra grafen, og flere sager blive "overskredet" for hver dag). Ændres datoen i scriptet, skal den også ændres i målingerne.
 
@@ -81,7 +82,7 @@ python analyse/capacity.py
 ```
 
 1. `train_model.py` træner en lineær regression på de 80 afsluttede sager og forudsiger, hvor mange timer hver nuværende sag kræver i alt. Den bruger antal suppleringer, om der kræves en sundhedsøkonomisk model, og om der kræves et ekstra fagudvalgsmøde. Den rammer i gennemsnit cirka 4-5 timer ved siden af (MAE).
-2. `capacity.py` laver `employee_load.csv`, **belastning nu pr. person**: timer der er tilbage på personens åbne sager ÷ (10 timer om ugen × 18 uger). De 18 uger er Medicinrådets tidsbegrænsning. Hvor meget der er tilbage af en sag, afhænger af status (vores antagelse): afventer processpor 100 %, afventer ansøgning 80 %, afventer supplement 70 %, klar til validering 60 %, under vurdering 30 %, klar til rådsmøde 10 % (se afsnit 5).
+2. `capacity.py` laver `employee_load.csv` og `employee_weekly_load.csv`. Hver sags forventede timer fordeles på trinene med webappens egen regel (`app/domain/estimation.py`, gruppens antagelse): processpor 5 %, ansøgning 5 %, teknisk validering 10 %, vurdering 70 % og rådsmøde 10 %. Vurderingen ligger i de sidste 90 dage før rådsmødet, hvor fagudvalget arbejder, og stiger uge for uge frem mod mødet. Hvert trin lægges i sit tidsvindue regnet baglæns fra rådsmødet, så timerne falder i de uger, arbejdet faktisk sker. **Belastning pr. person** = timer der falder i de næste 18 uger ÷ (10 timer om ugen × 18 uger). De 18 uger er Medicinrådets tidsbegrænsning. Sager uden rådsmøde har kun processporet med, fordi resten ligger mere end 18 uger ude.
 
 Tallene er en demonstration på syntetiske data, ikke en dokumenteret forudsigelse. Derfor ligger de på deres egen side og ikke blandt de fire tal på overblikssiden.
 
@@ -96,12 +97,13 @@ Der er 2 afdelinger med 5 af Medicinrådets fagudvalg hver (udvalgt fra medicinr
 
 ## 5. Siden "Ressourcer pr. person"
 
-Timer der er tilbage på personens åbne sager ÷ 180 timer (10 timer om ugen × 18 uger). Siden viser mest pressede person, antal personer over 100 %, belastningen samlet, en søjle pr. person (rød over 100 %) og en tabel med personens sager, fagudvalg, status og frist. Så kan koordinatoren se, hvem der kan tage en sag fra en kollega.
+Timer der falder i de næste 18 uger på personens åbne sager ÷ 180 timer (10 timer om ugen × 18 uger). Siden viser mest pressede person, antal personer over 100 %, belastningen samlet, en søjle pr. person (rød over 100 %), en linje pr. person med timer pr. uge de næste 18 uger og en tabel med personens sager, fagudvalg, status og frist. Linjen viser, hvornår arbejdet topper (op til personens rådsmøder), så koordinatoren kan se, hvem der snart får travlt, og ikke kun hvem der har mange timer i alt. Klik på en person i søjlerne for kun at se den persons linje.
 
 | Målinger i `employee_load` | DAX |
 |---|---|
-| Belastning person | `DIVIDE(SUM(employee_load[remaining_hours]), SUM(employee_load[available_hours]))` |
+| Belastning person | `DIVIDE(SUM(employee_load[hours_18_weeks]), SUM(employee_load[available_hours]))` |
 | Mest presset person | `FIRSTNONBLANK(TOPN(1, VALUES(employee_load[employee_name]), [Belastning person]), 1)` |
+| Timer pr. uge (i `employee_weekly_load`) | `SUM(employee_weekly_load[hours])` |
 | Personer over 100 % | `COUNTROWS(FILTER(VALUES(employee_load[employee_name]), [Belastning person] > 1))` |
 
 ## 6. Opdatér data

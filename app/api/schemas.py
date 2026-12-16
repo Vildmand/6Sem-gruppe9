@@ -98,10 +98,18 @@ class MeetingOption(Meeting):
 class Caseworker(BaseModel):
     # En sagsbehandler med antal sager og resterende estimerede timer (ML-modellen).
     # suggested = færrest resterende timer.
+    # hours_next_weeks = estimerede timer de næste 4 uger, så man kan se hvem der snart får travlt.
     name: str
     cases: int
     remaining_hours: int
+    hours_next_weeks: int
     suggested: bool
+
+
+class WeekHours(BaseModel):
+    # Estimerede timer i én kalenderuge (week = ugens mandag).
+    week: date
+    hours: float
 
 
 class Estimate(BaseModel):
@@ -111,6 +119,8 @@ class Estimate(BaseModel):
     supplements: int
     estimated_hours: int
     remaining_hours: int
+    phase: str
+    weekly_hours: list[WeekHours]
     preliminary: bool
 
 

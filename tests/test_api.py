@@ -276,7 +276,9 @@ def test_choose_other_meeting(client):
 
     # Sagsbehandlerlisten viser antal sager og resterende estimerede timer pr. person.
     response = client.get("/sagsbehandlere")
-    assert {"name": "René", "cases": 1, "remaining_hours": 52, "suggested": False} in response.json()
+    rene = next(w for w in response.json() if w["name"] == "René")
+    assert (rene["cases"], rene["remaining_hours"], rene["suggested"]) == (1, 62, False)
+    assert "hours_next_weeks" in rene
 
 
 # ML-estimatet for en sag (ResourceEstimationService) og 404 for en ukendt sag.
@@ -288,6 +290,8 @@ def test_estimate(client):
     assert response.status_code == 200
     assert response.json()["estimated_hours"] == 65
     assert response.json()["preliminary"] is True
+    assert response.json()["phase"] == "Processpor"
+    assert len(response.json()["weekly_hours"]) == 1            # uden rådsmøde kan kun processporet placeres
 
     response = client.get("/sager/999/estimat")
     assert response.status_code == 404

@@ -2,12 +2,13 @@
 #
 # Tests af domænet (case.py og timeline.py). Kør med: pytest
 # Ingen database eller API, kun ren Python, så de er hurtige.
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
 from app.domain import case, timeline
-from app.domain.estimation import ResourceEstimationService
+from app.domain.case import STATUSES
+from app.domain.estimation import CURRENT_PHASE, PHASES, ResourceEstimationService
 
 
 def test_hele_forloebet_i_6_trin():
@@ -121,7 +122,41 @@ def test_estimat_med_manglende_oplysninger_er_foreloebigt():
 def test_resterende_timer_foelger_status():
     service = ResourceEstimationService(TEST_MODEL)
     assert service.remaining(100, "awaiting_plan") == 100
+    assert service.remaining(100, "awaiting_application") == 95
+    assert service.remaining(100, "under_assessment") == 80          # vurderingen er det tunge trin
     assert service.remaining(100, "ready_for_meeting") == 10
+
+
+def test_trinfordelingen_summer_til_hele_sagen():
+    assert round(sum(share for _, share in PHASES), 2) == 1.0
+    assert set(CURRENT_PHASE) == set(STATUSES)
+
+
+MEETING = date(2027, 6, 16)                       # rådsmøde, ansøgningsdag 10. feb. 2027
+TODAY = date(2026, 12, 16)
+
+
+def test_ugeplan_summer_til_resterende_timer():
+    service = ResourceEstimationService(TEST_MODEL)
+    for status in STATUSES:
+        plan = service.weekly_plan(100, status, MEETING, TODAY)
+        assert round(sum(plan.values())) == service.remaining(100, status)
+        assert all(week.weekday() == 0 and week >= date(2026, 12, 14) for week in plan)   # mandage fra nu
+
+
+def test_vurderingen_stiger_frem_mod_raadsmoedet():
+    plan = ResourceEstimationService(TEST_MODEL).weekly_plan(100, "awaiting_application", MEETING, TODAY)
+    last_90_days = sum(h for week, h in plan.items() if week >= MEETING - timedelta(days=90))
+    assert last_90_days >= 75                                         # vurdering + rådsmøde
+    assessment = [h for week, h in plan.items() if MEETING - timedelta(days=90) <= week < date(2027, 6, 7)]
+    assert assessment == sorted(assessment)                           # hver uge mindst lige så travl som ugen før
+
+
+def test_ugeplan_uden_raadsmoede_og_efter_fristen():
+    service = ResourceEstimationService(TEST_MODEL)
+    assert service.weekly_plan(100, "awaiting_plan", None, TODAY) == {date(2026, 12, 14): 5}   # kun processpor
+    late = service.weekly_plan(100, "ready_for_meeting", date(2026, 12, 2), TODAY)
+    assert late == {date(2026, 12, 14): 10}                           # passeret vindue: denne uge
 
 
 def test_den_traenede_model_kan_indlaeses():

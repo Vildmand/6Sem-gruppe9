@@ -86,7 +86,7 @@ Forløbet har **6 trin**: 1 Anmodning, 2 Processpor (rådsmøde og sagsbehandler
 - `validation_event(approved)` oversætter teknisk validering: `True` giver `validation_approved`, og `False` giver `supplement_requested`.
 - `assessment_event(approved)` gør det samme for vurderingen (trin 5): `True` giver `assessment_approved`, og `False` giver `supplement_requested`.
 - `CASEWORKERS` er sagsbehandlerne (gruppens navne som testpersoner). `suggest_caseworker(load)` foreslår den med **lavest belastning**, dvs. færrest resterende estimerede timer fra ML-modellen.
-- `estimation.py` er **ResourceEstimationService** (domain service): beregner sagens timer ud fra ML-modellens koefficienter i `estimation_model.json` (antal suppleringer, sundhedsøkonomisk model, andet fagudvalgsmøde). Ukendte oplysninger erstattes af deres andel i træningsdata, og estimatet markeres som foreløbigt. `remaining()` giver den del, der er tilbage i sagens status.
+- `estimation.py` er **ResourceEstimationService** (domain service): beregner sagens timer ud fra ML-modellens koefficienter i `estimation_model.json` (antal suppleringer, sundhedsøkonomisk model, andet fagudvalgsmøde). Ukendte oplysninger erstattes af deres andel i træningsdata, og estimatet markeres som foreløbigt. `remaining()` giver den del, der er tilbage i sagens status, efter en fast trinfordeling (gruppens antagelse: processpor 5 %, ansøgning 5 %, teknisk validering 10 %, vurdering 70 %, rådsmøde 10 %). `weekly_plan()` lægger de resterende timer i kalenderuger regnet baglæns fra rådsmødet: vurderingen ligger i de sidste 90 dage og stiger frem mod mødet. Fordelingen er et planlægningsgrundlag, ikke en præcis forudsigelse, fordi hver sag afhænger af sagsbehandleren, fagudvalget og sagen selv.
 
 | Fra | Hændelse | Til |
 |---|---|---|
@@ -170,8 +170,8 @@ Service er "dirigenten". Hver funktion svarer til ét HTTP-kald i kontrakten.
 | POST /sager/{id}/ansoegning | `receive_application(case_id)` | Trin 3. Ansøgning eller supplement modtaget. Første gang sættes `application_date` til dags dato |
 | POST /sager/{id}/validering | `validate_application(case_id, approved)` | Trin 4. Godkend eller afvis materialet |
 | POST /sager/{id}/vurdering | `assess_application(case_id, approved)` | Trin 5. Sagsbehandleren vurderer, om materialet er tilstrækkeligt til rådsmødet (ellers supplement) |
-| GET /sagsbehandlere | `list_caseworkers()` | Hver sagsbehandler med antal sager og resterende estimerede timer; `suggested` = færrest timer |
-| GET /sager/{id}/estimat | `estimate_case(case_id)` | ML-estimatet for sagen: suppleringer, estimerede timer, resterende timer og `preliminary` |
+| GET /sagsbehandlere | `list_caseworkers()` | Hver sagsbehandler med antal sager, resterende estimerede timer og timer de næste 4 uger (`hours_next_weeks`); `suggested` = færrest resterende timer |
+| GET /sager/{id}/estimat | `estimate_case(case_id)` | ML-estimatet for sagen: suppleringer, estimerede timer, resterende timer, sagens trin (`phase`), timer pr. uge (`weekly_hours`) og `preliminary` |
 | GET /raadsmoeder | `list_meetings()` | Alle rådsmøder |
 | GET /sager/{id}/raadsmoeder | `meeting_choices(case_id)` | Trin 2. Forslaget (`suggested: true`) og de næste 3 møder, som koordinatoren kan vælge |
 | POST /sager/{id}/raadsmoede | `assign_meeting(case_id, meeting_id=None, caseworker=None)` | Trin 2. Valgfri body `{"meeting_id": 18, "caseworker": "Mie"}`. Uden sagsbehandler vælges den med færrest resterende estimerede timer. Uden den tildeles forslaget (mødet nærmest ønsket dag 0). Et møde uden for valgmulighederne giver 409. Fristen bliver ansøgningsdagen |
