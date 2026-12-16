@@ -1,6 +1,6 @@
-﻿employee_name,department,cases,remaining_hours,available_hours,utilization
-Brian,Kræft,6,357,180,1.984
-Mie,Kræft,1,12,180,0.065
-Nicklas,Kræft,1,90,180,0.5
-René,Kronisk,6,214,180,1.188
-Tobias,Kronisk,3,137,180,0.763
+﻿employee_name,department,cases,remaining_hours,hours_18_weeks,available_hours,utilization
+Brian,Kræft,6,393,146,180,0.812
+Mie,Kræft,1,31,31,180,0.173
+Nicklas,Kræft,1,90,4,180,0.025
+René,Kronisk,6,329,329,180,1.826
+Tobias,Kronisk,3,167,116,180,0.643

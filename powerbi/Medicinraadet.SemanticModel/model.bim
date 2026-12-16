@@ -177,6 +177,13 @@
         "fromTable": "forecast",
         "toColumn": "case_id",
         "toTable": "cases"
+      },
+      {
+        "name": "weekly_employee_load",
+        "fromColumn": "employee_name",
+        "fromTable": "employee_weekly_load",
+        "toColumn": "employee_name",
+        "toTable": "employee_load"
       }
     ],
     "sourceQueryCulture": "en-GB",
@@ -601,6 +608,13 @@
             "summarizeBy": "none"
           },
           {
+            "name": "hours_18_weeks",
+            "dataType": "int64",
+            "lineageTag": "6a71c615-76ca-45ea-a2dd-9e745f5b2438",
+            "sourceColumn": "hours_18_weeks",
+            "summarizeBy": "none"
+          },
+          {
             "name": "available_hours",
             "dataType": "int64",
             "lineageTag": "ab16d8cc-e110-4fa1-bccd-5144d3343b47",
@@ -619,7 +633,7 @@
         "measures": [
           {
             "name": "Belastning person",
-            "expression": "DIVIDE(SUM('employee_load'[remaining_hours]), SUM('employee_load'[available_hours]))",
+            "expression": "DIVIDE(SUM('employee_load'[hours_18_weeks]), SUM('employee_load'[available_hours]))",
             "formatString": "0%",
             "lineageTag": "6b07ddcd-30c8-4d7d-9c1c-ba91189e9120"
           },
@@ -650,7 +664,80 @@
                 "let",
                 "    Source = Csv.Document(File.Contents(DataFolder & \"employee_load.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
                 "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
-                "    Typed = Table.TransformColumnTypes(Headers, {{\"employee_name\", type text}, {\"department\", type text}, {\"cases\", Int64.Type}, {\"remaining_hours\", Int64.Type}, {\"available_hours\", Int64.Type}, {\"utilization\", type number}})",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"employee_name\", type text}, {\"department\", type text}, {\"cases\", Int64.Type}, {\"remaining_hours\", Int64.Type}, {\"hours_18_weeks\", Int64.Type}, {\"available_hours\", Int64.Type}, {\"utilization\", type number}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "employee_weekly_load",
+        "columns": [
+          {
+            "name": "employee_name",
+            "dataType": "string",
+            "lineageTag": "ae7eeacc-6cf4-4224-adfe-b625c57dc38f",
+            "sourceColumn": "employee_name",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "department",
+            "dataType": "string",
+            "lineageTag": "0ffc6c3a-8c58-4f8d-b6b7-ff05dc6de791",
+            "sourceColumn": "department",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "week_start",
+            "annotations": [
+              {
+                "name": "UnderlyingDateTimeDataType",
+                "value": "Date"
+              }
+            ],
+            "dataType": "dateTime",
+            "formatString": "d. mmm yyyy",
+            "lineageTag": "f25f6f23-8326-460a-b806-75b122ae4dc0",
+            "sourceColumn": "week_start",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "hours",
+            "dataType": "double",
+            "lineageTag": "0a908e0b-50fa-4ca7-a581-574092a7ae08",
+            "sourceColumn": "hours",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "available_hours",
+            "dataType": "int64",
+            "lineageTag": "c607ad65-b0f1-474a-a690-58d04ec5835f",
+            "sourceColumn": "available_hours",
+            "summarizeBy": "none"
+          }
+        ],
+        "lineageTag": "2a66a755-32d6-4a17-b160-e0afc7b4d23f",
+        "measures": [
+          {
+            "name": "Timer pr. uge",
+            "expression": "SUM('employee_weekly_load'[hours])",
+            "formatString": "0",
+            "lineageTag": "86bd7856-572c-4868-abd1-8573f464c69f"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "employee_weekly_load",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(DataFolder & \"employee_weekly_load.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"employee_name\", type text}, {\"department\", type text}, {\"week_start\", type date}, {\"hours\", type number}, {\"available_hours\", Int64.Type}}, \"en-US\")",
                 "in",
                 "    Typed"
               ]
