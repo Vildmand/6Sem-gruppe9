@@ -199,8 +199,9 @@ Hele forklaringen, inklusive hvordan dashboardet bygges, står i [power-bi.md](p
 
 ### 4.5 Frontend (`frontend/`)
 
-- `index.html` har en **topbar** og **fire nøgletal** øverst (samme regler som de fire tal i Power BI; klik på et tal filtrerer tabellen), tabellen med alle sager og søgefelt, og sagsdetaljer med **procestrin**, næste aktivitet/frist/rådsmøde, knapperne og historikken som tidslinje.
-- `opret.html` og `opret.js` er en side for sig til at oprette testsager (reference, ansøger, lægemiddel, anmodningsdato og ønsket dag 0). Den sender `POST /sager` og går til sagsoverblikket med den nye sag åben (`index.html?sag=7`). Normalt kommer anmodningen fra ansøgerportalen.
+- `index.html` har en **topbar** (Sagsoverblik og Ansøgerportal i midten, API-status og **+** for at oprette en testsag til højre) og **fire nøgletal** øverst (samme regler som de fire tal i Power BI; klik på et tal filtrerer tabellen), tabellen med alle sager og søgefelt, og sagsdetaljer med **procestrin**, næste aktivitet/frist/rådsmøde, knapperne og historikken som tidslinje.
+- `opret.html` og `opret.js` (knappen **+** i topbaren) er en side for sig til at oprette testsager (reference, ansøger, lægemiddel, anmodningsdato og ønsket dag 0). Den sender `POST /sager` og går til sagsoverblikket med den nye sag åben (`index.html?sag=7`). Normalt kommer anmodningen fra ansøgerportalen.
+- `ansoegerportal.html` er en **mockup uden funktioner** af ansøgerportalen set fra lægemiddelvirksomhedens side: virksomhedens egne sager med de seks trin, opgaver med frist (upload ansøgning, svar på supplement), ny anmodning, beskeder og upload. Siden kalder ikke API'et, data er fiktive, og alle knapper er slået fra. Den viser, hvordan løsningen kan udvides: anmodningen kunne sendes til `POST /sager`, upload til `POST /sager/{id}/ansoegning`, og status kunne hentes fra `GET /sager/{id}` filtreret på virksomheden (kræver login og roller).
 - `style.css` er styling uden frameworks i Power BI-dashboardets farver (mørkegrøn, lys grågrøn og rød kun til overskredne frister).
 - `app.js`:
   - `api(path, method, body)` er ét sted til alle kald. Ved fejl vises en dansk besked: 404 "findes ikke", 409 serverens egen tekst, 422 "Udfyld felterne korrekt" og "Kan ikke få kontakt til API'et", hvis serveren ikke svarer.

@@ -9,14 +9,17 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- Topbar: navn til venstre, sider i midten, forbindelse til API'et til højre -->
+  <!-- Topbar: navn til venstre, sider i midten, forbindelse til API'et og + (opret testsag) til højre -->
   <header class="topbar">
     <div class="brand">
       <span class="logo" aria-hidden="true">M</span>
       <div>Medicinrådet<small>Sagskoordinering</small></div>
     </div>
-    <nav class="nav"><a href="index.html" class="active">Sagsoverblik</a><a href="opret.html">Opret sag</a></nav>
-    <span id="api-status" class="api-status">Forbinder…</span>
+    <nav class="nav"><a href="index.html" class="active">Sagsoverblik</a><a href="ansoegerportal.html">Ansøgerportal</a></nav>
+    <div class="topbar-right">
+      <span id="api-status" class="api-status">Forbinder…</span>
+      <a href="opret.html" class="add" title="Opret testsag" aria-label="Opret testsag">+</a>
+    </div>
   </header>
 
   <main>
