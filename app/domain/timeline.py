@@ -1,3 +1,6 @@
+# Kort fortalt: Holder styr på kalenderen: hvornår rådsmøderne ligger, hvornår ansøgningen senest skal
+# komme, og hvad der skal ske som det næste i sagen.
+#
 # Tidslinjen (domænet): næste aktivitet, frist, ansøgningsdag, 90-dages-reglen og rådsmødekalenderen.
 # Teksterne er danske, fordi de vises direkte i brugerfladen.
 from datetime import date, timedelta

@@ -1,3 +1,6 @@
+# Kort fortalt: Laver opdigtede, men realistiske sager og medarbejdere, så dashboardet og modellen kan
+# vises uden rigtige data.
+#
 # Laver en lille fake database til Power BI. Ingen rigtige data.
 # Kør fra projektets rod: python analyse/generate_data.py
 #

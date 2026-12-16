@@ -1,3 +1,6 @@
+# Kort fortalt: Opskriften på den programpakke (et container-image), som både API'et og
+# baggrundsprogrammet kører i.
+#
 # Ét image til både API og worker (compose.yaml vælger hvilken kommando der køres).
 FROM python:3.12-slim
 WORKDIR /code

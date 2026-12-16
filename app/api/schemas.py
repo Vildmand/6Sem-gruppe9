@@ -1,3 +1,6 @@
+# Kort fortalt: Beskriver, hvordan de oplysninger, der sendes ind i og ud af systemet, skal se ud, og
+# afviser fx tomme felter.
+
 from datetime import date, datetime
 from typing import Annotated
 

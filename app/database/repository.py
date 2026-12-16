@@ -1,3 +1,6 @@
+# Kort fortalt: Systemets arkiv. Det er det eneste sted, hvor oplysninger hentes fra og gemmes i
+# databasen.
+#
 # Repository: den eneste fil der taler med databasen.
 # service.py og worker.py kalder funktionerne her i stedet for at skrive SQL selv.
 import os

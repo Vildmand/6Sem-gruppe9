@@ -1,3 +1,6 @@
+# Kort fortalt: Listen over de ekstra programbiblioteker, der kun bruges, når forudsigelsesmodellen
+# trænes.
+#
 # Kun til ML-scriptet (train_model.py), som køres lokalt før Power BI.
 # Holdes ude af app-imaget: appen bruger kun de gemte koefficienter (app/domain/estimation_model.json).
 scikit-learn==1.10.0

@@ -1,3 +1,7 @@
+# Kort fortalt: Systemets indgang udefra. Filen bestemmer, hvilke adresser hjemmesiden og
+# ansøgerportalen kan kalde, fx opret sag eller tildel rådsmøde, og sender opgaven videre til
+# servicelaget.
+
 from fastapi import APIRouter, HTTPException
 
 from app import service

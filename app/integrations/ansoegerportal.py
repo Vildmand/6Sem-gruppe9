@@ -1,3 +1,6 @@
+# Kort fortalt: Efterligner den eksterne ansøgerportal, der sender en ny anmodning ind, så forløbet
+# kan afprøves uden den rigtige portal.
+
 import os
 
 import httpx

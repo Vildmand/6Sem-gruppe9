@@ -1,3 +1,6 @@
+# Kort fortalt: Regner ud, hvor travlt hver sagsbehandler har, ved at sammenligne de forventede timer
+# på deres sager med den tid, de har til rådighed.
+#
 # Hvor presset er hver sagsbehandler lige nu?
 # Kør fra projektets rod (efter generate_data.py og train_model.py): python analyse/capacity.py
 #

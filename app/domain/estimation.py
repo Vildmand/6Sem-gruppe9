@@ -1,3 +1,6 @@
+# Kort fortalt: Giver et skøn over, hvor mange timer en sag vil kræve, ud fra det
+# forudsigelsesmodellen har lært af tidligere sager.
+#
 # ResourceEstimationService: ML-modellens estimat af sagens ressourcebehov, brugt i applikationen.
 # Modellen trænes i analyse/train_model.py (lineær regression på afsluttede sager) og gemmer
 # sine koefficienter i estimation_model.json. Her beregnes estimatet blot ud fra dem,

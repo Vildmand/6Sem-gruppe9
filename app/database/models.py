@@ -1,3 +1,6 @@
+# Kort fortalt: Beskriver databasens tabeller: sager, rådsmøder, hændelser og køen af hændelser, der
+# venter på at blive journaliseret.
+#
 # Tabellerne i databasen, beskrevet med SQLAlchemy.
 # Hver klasse er én tabel, og hver Column er én kolonne. Alle ID'er er heltal.
 from datetime import datetime, timezone

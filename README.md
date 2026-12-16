@@ -32,6 +32,7 @@ ML-modellen bruges også i appen: `ResourceEstimationService` (`app/domain/estim
 
 ## Dokumentation
 
+- [docs/repo-struktur.md](docs/repo-struktur.md): repositoriets mapper og filer, og hvordan de hænger sammen (ikke-teknisk)
 - [docs/arkitektur.md](docs/arkitektur.md): lagene, hver fil, et klik hele vejen igennem og hvordan man tester
 - [docs/ubiquitous-language.md](docs/ubiquitous-language.md): fælles navne
 - [docs/power-bi.md](docs/power-bi.md): fake sager, ressource-ML og Power BI-dashboard
