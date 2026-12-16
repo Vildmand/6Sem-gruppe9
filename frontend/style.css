@@ -1,3 +1,4 @@
+/* Kort fortalt: Bestemmer udseendet, dvs. farver, skrift og placering, for alle siderne. */
 /* Enkel styling uden frameworks. Farverne er de samme som i Power BI-dashboardet:
    mørkegrøn #005B50, lys grågrøn baggrund #F4F7F6 og dæmpet rød #B42318 kun til overskredne frister. */
 :root {

@@ -1,3 +1,6 @@
+# Kort fortalt: Et baggrundsprogram, der løbende sender nye hændelser fra køen til journalsystemet og
+# prøver igen, hvis det fejler.
+
 import logging
 import os
 import time

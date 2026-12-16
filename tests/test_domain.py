@@ -1,3 +1,5 @@
+# Kort fortalt: Automatiske tests af sagens spilleregler og kalender.
+#
 # Tests af domænet (case.py og timeline.py). Kør med: pytest
 # Ingen database eller API, kun ren Python, så de er hurtige.
 from datetime import date

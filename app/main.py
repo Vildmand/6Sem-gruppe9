@@ -1,3 +1,6 @@
+# Kort fortalt: Startpunktet for API'et. Filen samler programmet, gør databasen klar og tillader, at
+# hjemmesiden må tale med API'et.
+
 import os
 from contextlib import asynccontextmanager
 

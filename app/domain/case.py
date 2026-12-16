@@ -1,3 +1,6 @@
+# Kort fortalt: Sagens spilleregler: hvilke skridt en sag må tage og i hvilken rækkefølge, og hvilken
+# sagsbehandler der foreslås.
+#
 # Sagens regler (domænet): hvilke statusskift er lovlige?
 # Filen kender intet til database eller API. Den får en status og en hændelse
 # og svarer med den nye status, eller afviser med ValueError.

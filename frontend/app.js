@@ -1,3 +1,6 @@
+// Kort fortalt: Får sagsoverblikket til at virke: henter sagerne, viser dem og sender koordinatorens
+// klik videre til systemet.
+//
 // Frontend-logik: almindelig JavaScript uden frameworks.
 // Alle data hentes fra FastAPI via fetch(). Ressource-dashboardet ligger i Power BI, ikke her.
 const API = "http://localhost:8000";

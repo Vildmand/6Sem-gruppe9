@@ -1,3 +1,5 @@
+// Kort fortalt: Sender formularen på opret-siden til systemet og viser derefter den nye sag.
+//
 // Opret sag: send formularen som POST /sager og gå til sagsoverblikket med den nye sag åben.
 const API = "http://localhost:8000";
 const form = document.getElementById("create-form");

@@ -1,3 +1,6 @@
+# Kort fortalt: Systemets dirigent. For hver handling, fx godkend materiale, sørger filen for, at
+# reglerne bliver tjekket, og at alt gemmes samlet.
+#
 # Service-laget: koordinerer hver handling.
 # Et kald fra API'et går hertil. Service henter sagen via repository, spørger domænet
 # om statusskiftet er lovligt, opdaterer næste aktivitet og frist, og gemmer det hele samlet.

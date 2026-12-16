@@ -1,3 +1,6 @@
+# Kort fortalt: Lærer af afsluttede sager, hvor mange timer en sag typisk kræver, og forudsiger på den
+# baggrund timerne for de åbne sager.
+#
 # Forudsiger ressourcebehov: hvor mange timer vil hver åben sag kræve?
 # Modellen lærer af de afsluttede sager i history.csv (hvor timeforbruget er kendt) og
 # forudsiger timerne for de nuværende sager i cases.csv. Power BI lægger dem sammen pr. person og afdeling.

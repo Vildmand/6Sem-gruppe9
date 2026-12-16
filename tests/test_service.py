@@ -1,3 +1,6 @@
+# Kort fortalt: Automatiske tests af hele sagsforløbet med en rigtig database, herunder at intet går
+# tabt ved fejl.
+#
 # Tests af service.py og repository.py mod en rigtig (SQLite-)database. Kør med: pytest
 # Hver test får sin egen midlertidige databasefil, så testene aldrig kan slette
 # data i den database, som DATABASE_URL peger på.

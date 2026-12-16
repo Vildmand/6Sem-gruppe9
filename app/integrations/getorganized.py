@@ -1,3 +1,6 @@
+# Kort fortalt: Efterligner journalsystemet GetOrganized, hvor sagens hændelser arkiveres. Kan også
+# efterligne, at systemet er nede.
+#
 # Simulerer journalisering af en hændelse i GetOrganized.
 # Funktionen modtager en hændelse fra workeren.
 # simulate_failure gør det muligt at fremprovokere en fejl.

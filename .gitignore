@@ -1,3 +1,6 @@
+# Kort fortalt: En liste over filer, som Git ikke skal gemme i projektet, fx lokale databaser,
+# hemmeligheder og midlertidige filer.
+#
 # Python
 __pycache__/
 *.pyc

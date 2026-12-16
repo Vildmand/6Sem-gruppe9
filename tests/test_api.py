@@ -1,3 +1,6 @@
+# Kort fortalt: Automatiske tests, der afprøver systemet udefra, på samme måde som hjemmesiden bruger
+# det.
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
