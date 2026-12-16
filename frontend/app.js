@@ -159,7 +159,7 @@ function renderTable() {
     tr.onclick = () => showCase(c.case_id);
     return tr;
   }));
-  $("empty").textContent = allCases.length ? "Ingen sager matcher filteret." : "Ingen sager endnu. Opret den første under Opret sag.";
+  $("empty").textContent = allCases.length ? "Ingen sager matcher filteret." : "Ingen sager endnu. Opret den første med + øverst til højre.";
   $("empty").hidden = visible.length > 0;
 }
 
@@ -252,7 +252,7 @@ async function showCase(caseId) {
 
 $("search").oninput = renderTable;
 document.querySelectorAll(".kpi").forEach(k => { k.onclick = () => setFilter(k.dataset.filter); });
-// Kommer man fra "Opret sag", står den nye sag i adressen (index.html?sag=7) og vises med det samme.
+// Kommer man fra "Opret sag" (+), står den nye sag i adressen (index.html?sag=7) og vises med det samme.
 selectedId = Number(new URLSearchParams(location.search).get("sag")) || null;
 $("today").textContent = new Date().toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 loadCases();

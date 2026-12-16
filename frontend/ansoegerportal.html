@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<!-- Ansøgerportal: en ren frontend-mockup uden funktioner og uden kald til API'et.
+     Siden viser, hvordan portalen kunne se ud for en lægemiddelvirksomhed (ansøgeren), ikke for sekretariatet.
+     Data er fiktive og skrevet direkte i HTML. Alle knapper og felter er slået fra.
+     I MVP'en sender den simulerede ansøgerportal (app/integrations/ansoegerportal.py) anmodninger til POST /sager. -->
+<html lang="da">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ansøgerportal (demo) · Medicinrådet</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">M</span>
+      <div>Medicinrådet<small>Sagskoordinering</small></div>
+    </div>
+    <nav class="nav"><a href="index.html">Sagsoverblik</a><a href="ansoegerportal.html" class="active">Ansøgerportal</a></nav>
+    <div class="topbar-right">
+      <span class="api-status demo">Demo uden API</span>
+      <a href="opret.html" class="add" title="Opret testsag" aria-label="Opret testsag">+</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <h1>Ansøgerportal</h1>
+      <span class="today">Set fra lægemiddelvirksomhedens side</span>
+    </div>
+
+    <p class="demo-banner"><strong>Demo:</strong> Mockup af ansøgerportalen, som kun lægemiddelvirksomheder bruger.
+      Siden har ingen funktioner og henter ingen data. Den viser, hvordan løsningen kan udvides, så virksomheden selv
+      kan følge sine sager, sende anmodninger, uploade ansøgninger og svare på supplementer.</p>
+
+    <!-- Portalens egen ramme: virksomheden er logget ind og ser kun sine egne sager -->
+    <div class="portal">
+      <div class="portal-head">
+        <div>
+          <p class="eyebrow">Logget ind som virksomhed</p>
+          <h2>Demo Pharma A/S</h2>
+        </div>
+        <div class="portal-user">
+          <span class="pill demo-tag">MitID Erhverv</span>
+          <button class="secondary" disabled title="Demo, ikke aktiv">Log ud</button>
+        </div>
+      </div>
+
+      <!-- Tre nøgletal for virksomheden -->
+      <section class="kpis three" aria-label="Virksomhedens nøgletal">
+        <div class="kpi static"><span>Aktive sager</span><strong>4</strong></div>
+        <div class="kpi static alert"><span>Afventer handling fra jer</span><strong>2</strong></div>
+        <div class="kpi static"><span>Næste ansøgningsdag (dag 0)</span><strong class="date">13. jan. 2027</strong></div>
+      </section>
+
+      <!-- Det virksomheden skal gøre nu, med frist -->
+      <section class="panel">
+        <div class="panel-head"><h2>Kræver handling</h2><span class="hint">Sorteret efter frist</span></div>
+        <ul class="todo">
+          <li class="urgent">
+            <div><strong>EMS002 · Test C</strong>
+              <small>Medicinrådet har bedt om supplement til ansøgningen (manglende subgruppeanalyse).</small></div>
+            <span class="due">Svarfrist 6. jan. 2027</span>
+            <button class="primary" disabled title="Demo, ikke aktiv">Upload supplement</button>
+          </li>
+          <li>
+            <div><strong>EMS001 · Test B</strong>
+              <small>Processpor aftalt. Ansøgningen skal være modtaget senest på ansøgningsdagen.</small></div>
+            <span class="due">Ansøgningsdag 13. jan. 2027</span>
+            <button class="primary" disabled title="Demo, ikke aktiv">Upload ansøgning</button>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Virksomhedens sager med de samme seks trin som i sekretariatets sagsoverblik -->
+      <section class="panel">
+        <div class="panel-head"><h2>Mine sager</h2><span class="hint">Trin: Anmodning · Processpor · Ansøgning · Teknisk validering · Vurdering · Rådsmøde</span></div>
+        <table>
+          <thead><tr><th>Reference</th><th>Lægemiddel</th><th>Forløb</th><th>Status</th><th>Ansøgningsdag</th><th>Rådsmøde</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>EMS002</strong></td><td>Test C</td>
+              <td><span class="mini-steps" title="Trin 3 af 6"><i class="done"></i><i class="done"></i><i class="wait"></i><i></i><i></i><i></i></span></td>
+              <td><span class="pill awaiting_supplement">Supplement anmodet</span></td>
+              <td>11. nov. 2026</td><td>17. mar. 2027</td>
+            </tr>
+            <tr>
+              <td><strong>EMS001</strong></td><td>Test B</td>
+              <td><span class="mini-steps" title="Trin 3 af 6"><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i><i></i></span></td>
+              <td><span class="pill awaiting_application">Afventer jeres ansøgning</span></td>
+              <td>13. jan. 2027</td><td>19. maj 2027</td>
+            </tr>
+            <tr>
+              <td><strong>EMS004</strong></td><td>Test E</td>
+              <td><span class="mini-steps" title="Trin 5 af 6"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="now"></i><i></i></span></td>
+              <td><span class="pill under_assessment">Under vurdering</span></td>
+              <td>14. okt. 2026</td><td>17. feb. 2027</td>
+            </tr>
+            <tr>
+              <td><strong>EMS003</strong></td><td>Test D</td>
+              <td><span class="mini-steps" title="Trin 2 af 6"><i class="done"></i><i class="now"></i><i></i><i></i><i></i><i></i></span></td>
+              <td><span class="pill awaiting_plan">Afventer processpor</span></td>
+              <td>Aftales</td><td>Aftales</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <div class="portal-grid">
+        <!-- Ny anmodning: de samme felter som POST /sager tager imod i dag -->
+        <section class="panel">
+          <div class="panel-head"><h2>Ny anmodning</h2><span class="pill demo-tag">Demo</span></div>
+          <p class="hint">Anmodningen sendes mindst 3 måneder før den ønskede ansøgningsdag (dag 0).</p>
+          <form onsubmit="return false">
+            <fieldset disabled>
+              <label>Lægemiddel <input placeholder="Fx Test F"></label>
+              <label>Indikation <input placeholder="Sygdom og patientgruppe"></label>
+              <label>Ønsket ansøgningsdag (dag 0) <input type="date"></label>
+              <button class="primary" title="Demo, ikke aktiv">Send anmodning</button>
+            </fieldset>
+          </form>
+        </section>
+
+        <!-- Samlet kommunikation i stedet for mails til ansogning@ -->
+        <section class="panel">
+          <div class="panel-head"><h2>Beskeder fra Medicinrådet</h2><span class="pill demo-tag">Demo</span></div>
+          <ul class="messages">
+            <li><strong>EMS002: Anmodning om supplement</strong><small>9. dec. 2026 · Teknisk validering</small></li>
+            <li><strong>EMS004: Ansøgningen er valideret og sendt til vurdering</strong><small>25. nov. 2026</small></li>
+            <li><strong>EMS001: Processpor og rådsmøde 19. maj 2027 er aftalt</strong><small>4. nov. 2026</small></li>
+            <li><strong>EMS003: Anmodning modtaget</strong><small>2. dec. 2026</small></li>
+          </ul>
+          <div class="dropzone" aria-disabled="true">Træk dokumenter hertil (PDF, Excel-model)<small>Upload er ikke aktiv i demoen</small></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
